@@ -25,7 +25,11 @@ import {
   AppetiteLevel,
   PhysicalComfort,
   CycleEntry,
+  CycleBleedingType,
+  BleedingIntensity,
+  CycleSymptom,
 } from '../../types';
+import { BLEEDING_LABELS, SYMPTOM_LABELS, findSymptomPatterns, getCycleCertainty, upsertSymptomLog } from '../../lib/cycleInsights';
 import {
   calculateCycleStatus,
   hasValidCycleAnchor,
@@ -75,6 +79,39 @@ export const CycleView: React.FC<CycleViewProps> = ({
   const [cycleLengthInput, setCycleLengthInput] = useState(cycleProfile.averageCycleLength);
   const [periodLengthInput, setPeriodLengthInput] = useState(cycleProfile.averagePeriodLength);
   const [lastStartInput, setLastStartInput] = useState(cycleProfile.lastPeriodStartDate);
+  const [bleedingTypeInput, setBleedingTypeInput] = useState<CycleBleedingType>(cycleProfile.bleedingType || 'natural');
+  const certainty = getCycleCertainty(cycleProfile);
+  const noPhases = certainty.level === 'no_phases';
+  const symptomLogs = cycleProfile.symptomLogs || [];
+  const patterns = findSymptomPatterns(cycleProfile);
+  const [logDate, setLogDate] = useState(todayStr);
+  const logForDate = symptomLogs.find((l) => l.date === logDate);
+  const [logBleeding, setLogBleeding] = useState<BleedingIntensity | undefined>(logForDate?.bleeding);
+  const [logSymptoms, setLogSymptoms] = useState<CycleSymptom[]>(logForDate?.symptoms || []);
+  const [logNote, setLogNote] = useState(logForDate?.note || '');
+  const [logSaved, setLogSaved] = useState(false);
+  const loadLogDate = (date: string) => {
+    const existing = symptomLogs.find((l) => l.date === date);
+    setLogDate(date);
+    setLogBleeding(existing?.bleeding);
+    setLogSymptoms(existing?.symptoms || []);
+    setLogNote(existing?.note || '');
+  };
+  const saveSymptomLog = () => {
+    if (!logDate || logDate > todayStr) return;
+    onUpdateCycleProfile({
+      ...cycleProfile,
+      symptomLogs: upsertSymptomLog(symptomLogs, { id: logForDate?.id || `csl-${logDate}`, date: logDate, bleeding: logBleeding, symptoms: logSymptoms, note: logNote.trim() || undefined }),
+      lastUpdated: todayStr,
+    });
+    setLogSaved(true);
+    setTimeout(() => setLogSaved(false), 2500);
+  };
+  const deleteSymptomLog = (date: string) => {
+    if (!window.confirm('Deze notitie definitief wissen?')) return;
+    onUpdateCycleProfile({ ...cycleProfile, symptomLogs: symptomLogs.filter((l) => l.date !== date), lastUpdated: todayStr });
+    if (date === logDate) { setLogBleeding(undefined); setLogSymptoms([]); setLogNote(''); }
+  };
   const [overridePhaseInput, setOverridePhaseInput] = useState<CyclePhase | 'auto'>(
     cycleProfile.overridePhase || 'auto'
   );
@@ -121,6 +158,7 @@ export const CycleView: React.FC<CycleViewProps> = ({
       lastPeriodStartDate: lastStartInput,
       trackingEnabled: Boolean(lastStartInput),
       overridePhase: overridePhaseInput === 'auto' ? undefined : overridePhaseInput,
+      bleedingType: bleedingTypeInput,
       lastUpdated: todayStr,
     };
     onUpdateCycleProfile(updated);
@@ -243,7 +281,7 @@ export const CycleView: React.FC<CycleViewProps> = ({
             <span className="text-[11px] text-[#7E756C]">Deze waarden verfijnen de inschatting</span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
             <div>
               <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
                 Startdatum laatste menstruatie
@@ -283,6 +321,21 @@ export const CycleView: React.FC<CycleViewProps> = ({
                 required
                 className="w-full px-3 py-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-2)] text-xs text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent-secondary)]"
               />
+            </div>
+            <div>
+              <label htmlFor="cycle-bleeding-type" className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
+                Soort bloeding
+              </label>
+              <select
+                id="cycle-bleeding-type"
+                value={bleedingTypeInput}
+                onChange={(e) => setBleedingTypeInput(e.target.value as CycleBleedingType)}
+                className="w-full px-3 py-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-2)] text-xs text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent-secondary)]"
+              >
+                <option value="natural">Natuurlijke cyclus</option>
+                <option value="withdrawal">Onttrekkingsbloeding (pil, ring, pleister)</option>
+                <option value="irregular">Onregelmatig</option>
+              </select>
             </div>
             <div>
               <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
@@ -346,15 +399,20 @@ export const CycleView: React.FC<CycleViewProps> = ({
 
             <div>
               <h2 className="font-serif text-3xl sm:text-4xl text-[var(--text-primary)] font-normal tracking-tight">
-                {activePhaseDetails.title}
+                {noPhases ? `Dag ${cycleStatus.cycleDay} van je cyclus` : activePhaseDetails.title}
               </h2>
-              <p className="mt-1 text-xs sm:text-sm text-[var(--text-secondary)] font-light">
+              {!noPhases && <p className="mt-1 text-xs sm:text-sm text-[var(--text-secondary)] font-light">
                 {activePhaseDetails.subheading}
-              </p>
+              </p>}
             </div>
 
-            <p className="text-sm text-[var(--text-primary)] leading-relaxed max-w-lg font-normal">
+            {!noPhases && <p className="text-sm text-[var(--text-primary)] leading-relaxed max-w-lg font-normal">
               {activePhaseDetails.generalExperiences[0]}
+            </p>}
+
+            <p id="cycle-certainty" className="flex items-start gap-2 rounded-xl bg-[var(--surface-2)]/70 px-3 py-2 text-xs text-[var(--text-secondary)] max-w-lg">
+              <Info className="w-3.5 h-3.5 mt-0.5 shrink-0 text-[var(--accent-secondary)]" />
+              <span>{certainty.message}</span>
             </p>
 
             {/* Cycle Progress Bar */}
@@ -373,29 +431,29 @@ export const CycleView: React.FC<CycleViewProps> = ({
 
             {/* Next phase & next period metrics */}
             <div className="pt-2 grid grid-cols-2 gap-4 border-t border-[#E5DDCF]/80">
-              <div>
+              {!noPhases && <div>
                 <span className="block text-[11px] text-[var(--text-muted)] uppercase tracking-wider">Volgende fase</span>
                 <span className="text-xs font-medium text-[var(--text-primary)]">
                   {PHASE_DETAILS[cycleStatus.nextPhase.phase].title} over ~{cycleStatus.nextPhase.daysUntil} {cycleStatus.nextPhase.daysUntil > 1 ? 'dagen' : 'dag'}
                 </span>
-              </div>
+              </div>}
               <div>
-                <span className="block text-[11px] text-[var(--text-muted)] uppercase tracking-wider">Volgende menstruatie</span>
+                <span className="block text-[11px] text-[var(--text-muted)] uppercase tracking-wider">{noPhases ? 'Volgende bloeding' : 'Volgende menstruatie'}</span>
                 <span className="text-xs font-medium text-[var(--text-primary)]">
-                  Rond {cycleStatus.nextPeriodDate} (~{cycleStatus.daysUntilNextPeriod} dagen)
+                  {certainty.level === 'uncertain' ? 'Ruwe gok: ' : 'Rond '}{cycleStatus.nextPeriodDate} (~{cycleStatus.daysUntilNextPeriod} dagen)
                 </span>
               </div>
             </div>
           </div>
 
           {/* Right Column: 4 Phases Map */}
-          <div className="lg:col-span-5 bg-[var(--surface-2)]/70 rounded-2xl border border-[var(--border-subtle)] p-5 shadow-xs space-y-3">
+          {!noPhases && <div className="lg:col-span-5 bg-[var(--surface-2)]/70 rounded-2xl border border-[var(--border-subtle)] p-5 shadow-xs space-y-3">
             <span className="text-[11px] uppercase tracking-wider text-[var(--accent-secondary)] font-medium block">
               De vier fasen
             </span>
 
             <div className="space-y-2">
-              {(['menstrual', 'follicular', 'ovulatory', 'luteal'] as CyclePhase[]).map((phaseKey) => {
+              {(['menstrual', 'follicular', 'ovulatory', 'luteal'] as CyclePhase[]).filter((phaseKey) => certainty.showOvulation || phaseKey !== 'ovulatory').map((phaseKey) => {
                 const isCurrent = cycleStatus.activePhase === phaseKey;
                 const details = PHASE_DETAILS[phaseKey];
                 return (
@@ -427,7 +485,7 @@ export const CycleView: React.FC<CycleViewProps> = ({
                 );
               })}
             </div>
-          </div>
+          </div>}
         </div>
       </div>
 
@@ -585,6 +643,7 @@ export const CycleView: React.FC<CycleViewProps> = ({
       </div>
 
       {hasCycleAnchor && <>
+      {!noPhases && <>
       {/* Weekly Cycle Insight Section: "Your Week" */}
       <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-2)] p-6 shadow-xs space-y-4">
         <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
@@ -687,6 +746,62 @@ export const CycleView: React.FC<CycleViewProps> = ({
       </div>
 
       </>}
+
+      </>}
+
+      <section id="cycle-symptoms" className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-6 shadow-xs space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h3 className="font-serif text-lg font-medium text-[var(--text-primary)]">Hoe voelt je lichaam?</h3>
+            <p className="text-xs text-[var(--text-secondary)]">Tik aan wat klopt. Alleen in Privé; je kunt alles aanpassen of wissen.</p>
+          </div>
+          <label className="text-xs text-[var(--text-secondary)]">Datum 
+            <input type="date" value={logDate} max={todayStr} onChange={(e) => e.target.value && loadLogDate(e.target.value)} className="ml-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-2)] px-2 py-1 text-xs text-[var(--text-primary)]" />
+          </label>
+        </div>
+        <div>
+          <div className="mb-2 text-[11px] uppercase tracking-wider text-[var(--text-muted)]">Bloeding</div>
+          <div className="flex flex-wrap gap-2">
+            {(Object.keys(BLEEDING_LABELS) as BleedingIntensity[]).map((b) => <button key={b} type="button" aria-pressed={logBleeding === b} onClick={() => setLogBleeding(logBleeding === b ? undefined : b)} className={`rounded-full border px-3 py-1.5 text-xs transition ${logBleeding === b ? 'border-[var(--accent-secondary)] bg-[var(--surface-2)] font-medium text-[var(--text-primary)]' : 'border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--surface-2)]'}`}>{BLEEDING_LABELS[b]}</button>)}
+          </div>
+        </div>
+        <div>
+          <div className="mb-2 text-[11px] uppercase tracking-wider text-[var(--text-muted)]">Klachten of signalen</div>
+          <div className="flex flex-wrap gap-2">
+            {(Object.keys(SYMPTOM_LABELS) as CycleSymptom[]).map((sym) => {
+              const active = logSymptoms.includes(sym);
+              return <button key={sym} type="button" aria-pressed={active} onClick={() => setLogSymptoms(active ? logSymptoms.filter((x) => x !== sym) : [...logSymptoms, sym])} className={`rounded-full border px-3 py-1.5 text-xs transition ${active ? 'border-[var(--accent-secondary)] bg-[var(--surface-2)] font-medium text-[var(--text-primary)]' : 'border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--surface-2)]'}`}>{SYMPTOM_LABELS[sym]}</button>;
+            })}
+          </div>
+        </div>
+        <textarea value={logNote} onChange={(e) => setLogNote(e.target.value)} rows={2} placeholder="Notitie (optioneel)" className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-2)] px-3 py-2 text-xs text-[var(--text-primary)]" />
+        <div className="flex items-center justify-end gap-3">
+          {logSaved && <span className="text-xs text-[var(--accent-secondary)]">Bewaard</span>}
+          <button type="button" id="cycle-symptoms-save" onClick={saveSymptomLog} className="px-4 py-2 rounded-xl bg-[#74334D] text-[#FFF4F0] text-xs font-medium hover:bg-[#87405B]">Bewaar</button>
+        </div>
+
+        {symptomLogs.length > 0 && <div className="border-t border-[var(--border-subtle)] pt-3">
+          <div className="mb-2 text-[11px] uppercase tracking-wider text-[var(--text-muted)]">Laatste notities</div>
+          <ul className="space-y-1.5">
+            {symptomLogs.slice(0, 7).map((l) => <li key={l.date} className="flex items-start justify-between gap-2 text-xs">
+              <button type="button" onClick={() => loadLogDate(l.date)} className="min-w-0 flex-1 text-left text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
+                <span className="font-mono text-[var(--text-primary)]">{l.date}</span>
+                {l.bleeding && l.bleeding !== 'none' ? ` · bloeding: ${BLEEDING_LABELS[l.bleeding].toLowerCase()}` : ''}
+                {l.symptoms.length ? ` · ${l.symptoms.map((x) => SYMPTOM_LABELS[x].toLowerCase()).join(', ')}` : ''}
+              </button>
+              <button type="button" onClick={() => deleteSymptomLog(l.date)} aria-label={`Wis notitie van ${l.date}`} className="shrink-0 rounded-full px-2 py-0.5 text-[11px] text-[var(--text-muted)] hover:bg-[var(--surface-2)]">Wis</button>
+            </li>)}
+          </ul>
+        </div>}
+
+        <div id="cycle-patterns" className="border-t border-[var(--border-subtle)] pt-3">
+          <div className="mb-1 text-[11px] uppercase tracking-wider text-[var(--text-muted)]">Mogelijke patronen</div>
+          {patterns.length
+            ? <ul className="space-y-1 text-xs text-[var(--text-secondary)]">{patterns.slice(0, 5).map((p) => <li key={p.symptom + p.window}>• {p.text}</li>)}</ul>
+            : <p className="text-xs text-[var(--text-muted)]">{noPhases ? 'Bij een onttrekkingsbloeding zoekt Alchemy geen cycluspatronen.' : 'Nog geen patroon. Na minstens twee cycli met notities verschijnt hier wat opvalt.'}</p>}
+          <p className="mt-2 text-[11px] text-[var(--text-muted)]">Dit zijn observaties uit je eigen notities, geen diagnose. Twijfel je of heb je veel last, bespreek het met je huisarts of gynaecoloog.</p>
+        </div>
+      </section>
 
       {/* Cycle History & Privacy Safeguards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

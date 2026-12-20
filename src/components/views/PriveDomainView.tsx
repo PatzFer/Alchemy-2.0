@@ -294,7 +294,7 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
                 <Activity className="w-3.5 h-3.5" />
               </div>
               <div className="font-serif text-lg text-[var(--text-primary)] capitalize">
-                {cycleProfile.trackingEnabled ? PHASE_DETAILS[cycleStatus.activePhase].title : 'Niet geactiveerd'}
+                {cycleProfile.trackingEnabled ? (cycleProfile.bleedingType === 'withdrawal' ? `Dag ${cycleStatus.cycleDay}` : PHASE_DETAILS[cycleStatus.activePhase].title) : 'Niet geactiveerd'}
               </div>
               <p className="text-[11px] text-[var(--text-secondary)]">
                 {cycleProfile.trackingEnabled

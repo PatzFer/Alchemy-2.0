@@ -610,6 +610,22 @@ export interface CycleEntry {
   confirmedByUser: boolean;
 }
 
+/** What kind of bleeding she has: only a natural cycle has an ovulation phase. */
+export type CycleBleedingType = 'natural' | 'withdrawal' | 'irregular';
+export type BleedingIntensity = 'none' | 'spotting' | 'light' | 'medium' | 'heavy';
+export type CycleSymptom =
+  | 'cramps' | 'headache' | 'fatigue' | 'bad_sleep' | 'cravings'
+  | 'tender_breasts' | 'skin' | 'bloating' | 'low_mood' | 'irritable' | 'other';
+
+/** One day of cycle notes. Privé only; she can correct or delete every entry. */
+export interface CycleSymptomLog {
+  id: string;
+  date: string; // YYYY-MM-DD
+  bleeding?: BleedingIntensity;
+  symptoms: CycleSymptom[];
+  note?: string;
+}
+
 export interface CycleProfile {
   lastPeriodStartDate: string; // YYYY-MM-DD
   averageCycleLength: number;  // typically 26-35 days, default 28
@@ -620,6 +636,9 @@ export interface CycleProfile {
   privacyLocked: boolean;      // ensures cycle stays in Personal realm only
   /** Opt-in (default off): show only the current cycle phase as planning context in Mariluna. Dates never leave Privé. */
   shareWithMariluna?: boolean;
+  /** Natural cycle, withdrawal bleeding (pill/ring/patch) or irregular. Default: natural. */
+  bleedingType?: CycleBleedingType;
+  symptomLogs?: CycleSymptomLog[];
   lastUpdated: string;
 }
 

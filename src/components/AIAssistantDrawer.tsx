@@ -135,7 +135,8 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
     return {
       currentDate: todayStr,
       currentDayOfWeek: now.toLocaleDateString('nl-NL', { weekday: 'long' }),
-      cyclePhase: cycleStatus?.activePhase,
+      // A withdrawal bleed has no hormonal phases: share only the day.
+      cyclePhase: cycleProfile?.bleedingType === 'withdrawal' ? undefined : cycleStatus?.activePhase,
       cycleDay: cycleStatus?.cycleDay,
       cyclePhaseConfidence: cycleStatus?.phaseConfidence,
       moonPhase: lunarStatus.phaseNameNl,

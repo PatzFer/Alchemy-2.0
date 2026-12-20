@@ -1,3 +1,4 @@
+import { getCycleCertainty } from './cycleInsights';
 import { CyclePhase, CycleProfile, DailyCheckIn, EnergyLevel } from '../types';
 
 export interface CalculatedCycleStatus {
@@ -62,7 +63,7 @@ export const PHASE_DETAILS: Record<CyclePhase, PhaseEducationalDetails> = {
       'Goed moment om projecten te starten en iets nieuws te leren.',
       'Zet haalbare stappen uit zolang je energie hebt, zonder je volgende weken vol te plannen.',
     ],
-    nourishmentNuance: 'Vers en kleurrijk eten, lichte eiwitten, volkoren voor stabiele energie.',
+    nourishmentNuance: 'Lichte eiwitten (vis, ei, kip), gegaarde groenten in soep of saus, witte rijst of pasta voor stabiele energie.',
     suggestedFocus: 'Begin met nieuwe ideeën, brainstorm en plan.',
     gentleCaveat:
       'Meer energie komt vaak voor, maar is geen verplichting. Werk in je eigen tempo.',
@@ -81,7 +82,7 @@ export const PHASE_DETAILS: Record<CyclePhase, PhaseEducationalDetails> = {
       'Gebruik je uitstraling voor zichtbare content en netwerken.',
       'Drink voldoende en plan pauzes, zodat je niet leegloopt.',
     ],
-    nourishmentNuance: 'Lichte, voedzame maaltijden, verkoelende kruiden, veel groenten en fruit.',
+    nourishmentNuance: 'Lichte, voedzame maaltijden met vis of ei, verkoelende kruiden, groenten in een soep of saus.',
     suggestedFocus: 'Naar buiten communiceren, klanten begeleiden en belangrijke gesprekken.',
     gentleCaveat:
       'Sociaal zijn is geen verplichting. Doe wat echt bij je past.',
@@ -100,7 +101,7 @@ export const PHASE_DETAILS: Record<CyclePhase, PhaseEducationalDetails> = {
       'Maak eerst af wat loopt, in plaats van vijf nieuwe projecten te starten.',
       'Plan meer pauzes en vermijd veel sociale afspraken na elkaar als je gevoelig bent.',
     ],
-    nourishmentNuance: 'Warme volkoren (zoete aardappel, haver), cacao met magnesium, gezonde vetten.',
+    nourishmentNuance: 'Warme stoofpotjes en ovenschotels, zoete aardappel, cacao met magnesium, genoeg eiwit.',
     suggestedFocus: 'Verfijn, werk af en maak ruimte voor rust.',
     gentleCaveat:
       'Je energie kan per dag wisselen. Voel je minder, maak je dag eenvoudiger.',
@@ -174,6 +175,12 @@ export function calculateCycleStatus(profile: CycleProfile, currentDateStr?: str
     estimatedPhase = 'luteal';
   }
 
+  // Without a trustworthy natural cycle there is no honest ovulation estimate.
+  const noOvulation = !getCycleCertainty(profile).showOvulation;
+  if (noOvulation && estimatedPhase === 'ovulatory') {
+    estimatedPhase = cycleDay <= ovulationDay ? 'follicular' : 'luteal';
+  }
+
   const activePhase = profile.overridePhase || estimatedPhase;
   const isOverridden = !!profile.overridePhase;
 
@@ -199,8 +206,8 @@ export function calculateCycleStatus(profile: CycleProfile, currentDateStr?: str
     const dur = follicularEnd - periodLen;
     const progress = cycleDay - periodLen;
     phaseProgressPercent = Math.round((progress / dur) * 100);
-    nextPhaseName = 'ovulatory';
-    daysUntilNextPhase = Math.max(1, follicularEnd - cycleDay + 1);
+    nextPhaseName = noOvulation ? 'luteal' : 'ovulatory';
+    daysUntilNextPhase = Math.max(1, (noOvulation ? ovulationDay : follicularEnd) - cycleDay + 1);
   } else if (activePhase === 'ovulatory') {
     const dur = ovulatoryEnd - follicularEnd;
     const progress = cycleDay - follicularEnd;
@@ -438,6 +445,8 @@ export function getMarilunaCycleHint(
   currentDateStr?: string
 ): { title: string; focus: string } | undefined {
   if (!profile || profile.shareWithMariluna !== true || !profile.trackingEnabled) return undefined;
+  // A withdrawal bleed has no hormonal phases to plan around.
+  if (profile.bleedingType === 'withdrawal') return undefined;
   if (!hasValidCycleAnchor(profile, currentDateStr)) return undefined;
   const status = calculateCycleStatus(profile, currentDateStr);
   const details = PHASE_DETAILS[status.activePhase];

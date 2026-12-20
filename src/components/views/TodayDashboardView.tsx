@@ -49,6 +49,7 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
     }
     if (!cycleProfile.trackingEnabled || !hasValidCycleAnchor(cycleProfile, todayStr)) return null;
     const st = calculateCycleStatus(cycleProfile, todayStr);
+    if (cycleProfile.bleedingType === 'withdrawal') return `dag ${st.cycleDay} van je cyclus`;
     const d = PHASE_DETAILS[st.activePhase];
     return `${d.title} · dag ${st.cycleDay} · ${d.suggestedFocus}`;
   })();
