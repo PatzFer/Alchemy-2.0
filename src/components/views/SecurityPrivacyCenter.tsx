@@ -1297,7 +1297,13 @@ export const SecurityPrivacyCenter: React.FC<SecurityPrivacyCenterProps> = ({
                 </div>
 
                 <button
-                  onClick={() => onDeleteMemory(m.id)}
+                  type="button"
+                  onClick={() => {
+                    const confirmed = typeof window !== 'undefined' &&
+                      window.confirm('Wil je deze AI-herinnering definitief verwijderen? Dit kan niet ongedaan worden gemaakt.');
+                    if (confirmed) onDeleteMemory(m.id);
+                  }}
+                  aria-label={`AI-herinnering verwijderen: ${m.content}`}
                   className="p-1 text-[#8C8377] hover:text-[#9E362A] transition cursor-pointer"
                   title="Forget Memory"
                 >
