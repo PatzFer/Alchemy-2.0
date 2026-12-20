@@ -272,7 +272,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             }`}
           >
             <Link2 className="w-3.5 h-3.5" />
-            <span>{isNl ? 'Integraties (4)' : 'Integrations (4)'}</span>
+            <span>{isNl ? 'Koppelingen' : 'Integrations'}</span>
           </button>
           <button
             onClick={() => setActiveTab('data')}

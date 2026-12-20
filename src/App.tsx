@@ -1401,9 +1401,10 @@ export default function App() {
           />
         )}
 
-        {(currentTab === 'settings' || currentTab === 'integrations') && (
+        {(currentTab === 'settings' || currentTab === 'integrations' || currentTab === 'jarvis-settings') && (
           <SettingsView
-            initialTab={currentTab === 'integrations' ? 'integrations' : 'foundation'}
+            key={currentTab}
+            initialTab={currentTab === 'integrations' ? 'integrations' : currentTab === 'jarvis-settings' ? 'memory' : 'foundation'}
             onOpenSetupWizard={() => setIsSetupWizardOpen(true)}
             memories={state.memories}
             lastSavedAt={lastSavedAt}
@@ -1501,7 +1502,7 @@ export default function App() {
           setIsAssistantOpen(false);
           setActiveContextItem(null);
         }}
-        onOpenSecuritySettings={() => { setIsAssistantOpen(false); setCurrentTab('security'); }}
+        onOpenSecuritySettings={() => { setIsAssistantOpen(false); setCurrentTab('jarvis-settings'); }}
         messages={state.chatHistory}
         onAddMessage={handleAddAssistantMessage}
         tasks={state.tasks}

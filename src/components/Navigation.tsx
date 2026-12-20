@@ -32,6 +32,7 @@ export type NavTab =
   | 'cycle'
   | 'mylife'
   | 'settings'
+  | 'jarvis-settings'
   | 'security';
 
 interface NavigationProps {
@@ -208,7 +209,7 @@ export const Navigation: React.FC<NavigationProps> = ({
             id="settings-tab-btn"
             title={isNl ? "Instellingen & systeemgeheugen" : "Settings & System Memory"}
             className={`p-2 rounded-full border border-transparent transition cursor-pointer ${
-              currentTab === 'settings'
+              (currentTab === 'settings' || currentTab === 'jarvis-settings')
                 ? 'bg-[#302B33] text-[#E8DCC7]'
                 : 'text-[#BDB3AA] hover:text-[#E8DCC7] hover:bg-[#302B33]'
             }`}

@@ -626,25 +626,20 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
               </p>
             </div>
 
+            {/* Metrics stay hidden while Mariluna is starting up; the brain dump matters more now. */}
             <div
-              onClick={() => setActiveSubTab('metrics')}
+              onClick={() => setActiveSubTab('brainstorm')}
               className="p-3.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-1)] hover:border-[var(--accent-secondary)] transition cursor-pointer space-y-1 shadow-xs"
             >
               <div className="flex items-center justify-between text-[10px] text-[var(--accent-secondary)] font-medium uppercase tracking-wider">
-                <span>{isNl ? 'Cijfers & KPI’s' : 'Metrics'}</span>
-                <TrendingUp className="w-3.5 h-3.5" />
+                <span>{isNl ? 'Braindump' : 'Brain dump'}</span>
+                <Lightbulb className="w-3.5 h-3.5" />
               </div>
               <div className="font-serif text-lg text-[var(--text-primary)]">
-                {recentMetric
-                  ? recentMetric.unit === '€'
-                    ? `€${Number(recentMetric.value).toLocaleString('nl-NL')}`
-                    : `${recentMetric.value} ${recentMetric.unit || ''}`
-                  : '—'}
+                {marilunaIdeas.length} {isNl ? (marilunaIdeas.length === 1 ? 'idee' : 'ideeën') : 'ideas'}
               </div>
               <p className="text-[10px] text-[var(--text-secondary)] truncate">
-                {recentMetric
-                  ? `${recentMetric.name}`
-                  : isNl ? 'Nog geen cijfers' : 'No metrics yet'}
+                {isNl ? 'Vang een gedachte of spar verder' : 'Capture a thought or keep sparring'}
               </p>
             </div>
 

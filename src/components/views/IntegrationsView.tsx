@@ -26,6 +26,10 @@ import {
   CalendarEvent,
 } from '../../types';
 import { IntegrationsService } from '../../lib/integrationsService';
+
+// Health Connect (no native Android bridge yet) and Instagram (no Graph API refresh) are not
+// working integrations. Keep their cards out of sight until they are.
+const SHOW_UNFINISHED_INTEGRATIONS = false;
 import {
   googleSignInForService,
   fetchRealCalendarEventsFromApi,
@@ -540,6 +544,8 @@ export const IntegrationsView: React.FC<IntegrationsViewProps> = ({
         {/* ============================================================ */}
         {/* 2. GOOGLE HEALTH CONNECT                                    */}
         {/* ============================================================ */}
+        {/* Hidden until a real connection exists, so the app never suggests a live link. */}
+        {SHOW_UNFINISHED_INTEGRATIONS && (
         <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-5 sm:p-6 space-y-4 shadow-xs">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-start gap-3.5">
@@ -570,10 +576,12 @@ export const IntegrationsView: React.FC<IntegrationsViewProps> = ({
 
 
         </div>
+        )}
 
         {/* ============================================================ */}
         {/* 4. MARILUNA INSTAGRAM                                        */}
         {/* ============================================================ */}
+        {SHOW_UNFINISHED_INTEGRATIONS && (
         <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-5 sm:p-6 space-y-4 shadow-xs">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-start gap-3.5">
@@ -628,6 +636,7 @@ export const IntegrationsView: React.FC<IntegrationsViewProps> = ({
             </div>
           </div>
         </div>
+        )}
 
         {/* ============================================================ */}
         {/* 5. PUSH NOTIFICATIES                                         */}
