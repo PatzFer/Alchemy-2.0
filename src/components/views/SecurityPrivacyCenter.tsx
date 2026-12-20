@@ -423,7 +423,8 @@ export const SecurityPrivacyCenter: React.FC<SecurityPrivacyCenterProps> = ({
 
   // Update Permissions
   const handleUpdatePermission = (key: string, value: any) => {
-    const isDestructive = ['calendarWrite', 'allowCycleDataToAI', 'allowWellbeingDataToAI', 'allowPersonalDataToAI', 'allowMarilunaDataToAI', 'allowFinancialDataToAI'].includes(key);
+    // Matches the server: enabling cycle, wellbeing, financial or calendar-write access needs Level 3.
+    const isDestructive = value === true && ['calendarWrite', 'allowCycleDataToAI', 'allowWellbeingDataToAI', 'allowFinancialDataToAI'].includes(key);
     const execute = async () => {
       try {
         const res = await fetch('/api/security/permissions', {
@@ -431,9 +432,14 @@ export const SecurityPrivacyCenter: React.FC<SecurityPrivacyCenterProps> = ({
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ [key]: value }),
         });
-        if (res.ok) {
-          fetchSecurityData();
-          setNotificationMsg({ type: 'success', text: 'Privacy & permission rules updated on server.' });
+        const result = await res.json().catch(() => ({}));
+        fetchSecurityData();
+        if (res.ok && result.success) {
+          setNotificationMsg({ type: 'success', text: result.durable === false
+            ? 'Opgeslagen tot de server herstart (Supabase is nog niet gekoppeld).'
+            : 'Privacy- en toestemmingsregels opgeslagen.' });
+        } else {
+          setNotificationMsg({ type: 'error', text: result.error || 'De instelling kon niet worden opgeslagen.' });
         }
       } catch (err) {
         console.error(err);

@@ -91,6 +91,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [aiProviderReady, setAiProviderReady] = useState<{ gemini: boolean; openai: boolean }>({ gemini: false, openai: false });
   const [aiProviderBusy, setAiProviderBusy] = useState(false);
   const [aiProviderMessage, setAiProviderMessage] = useState('');
+  const [aiDomainConsent, setAiDomainConsent] = useState<{ allowPersonalDataToAI: boolean; allowMarilunaDataToAI: boolean }>({ allowPersonalDataToAI: false, allowMarilunaDataToAI: false });
 
   useEffect(() => {
     let cancelled = false;
@@ -102,11 +103,28 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       .then((data) => {
         if (cancelled) return;
         if (data.permissions?.activeAiProvider) setAiProvider(data.permissions.activeAiProvider);
+        if (data.permissions) setAiDomainConsent({
+          allowPersonalDataToAI: Boolean(data.permissions.allowPersonalDataToAI),
+          allowMarilunaDataToAI: Boolean(data.permissions.allowMarilunaDataToAI),
+        });
         setAiProviderReady({ gemini: Boolean(data.aiProviderStatus?.geminiConfigured), openai: Boolean(data.aiProviderStatus?.openAiConfigured) });
       })
       .catch(() => { if (!cancelled) setAiProviderMessage('Jarvis-instellingen zijn momenteel niet bereikbaar.'); });
     return () => { cancelled = true; };
   }, []);
+
+  const NON_DURABLE_NOTE = ' Let op: zolang Supabase niet gekoppeld is, geldt dit tot de server herstart; daarna valt Jarvis veilig terug op de lokale privacymodus.';
+
+  const saveAiPermissions = async (updates: Record<string, unknown>) => {
+    const response = await fetch('/api/security/permissions', {
+      method: 'PUT', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(updates),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.success) throw new Error(result.error || 'De AI-instelling kon niet veilig worden opgeslagen.');
+    return result as { success: true; durable?: boolean; permissions?: Record<string, any> };
+  };
 
   const handleAiProviderChange = async (provider: 'local-rules' | 'gemini-server' | 'openai-server') => {
     const previous = aiProvider;
@@ -114,18 +132,33 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     setAiProviderBusy(true);
     setAiProviderMessage('');
     try {
-      const response = await fetch('/api/security/permissions', {
-        method: 'PUT', credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ activeAiProvider: provider }),
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok || !result.success) throw new Error(result.error || 'De AI-keuze kon niet veilig worden opgeslagen.');
+      const result = await saveAiPermissions({ activeAiProvider: provider });
       setAiProvider(result.permissions?.activeAiProvider ?? provider);
-      setAiProviderMessage(provider === 'local-rules' ? 'Lokale privacyverwerking is actief.' : 'AI-providerkeuze opgeslagen. Afzonderlijke domeintoestemming blijft vereist.');
+      const base = provider === 'local-rules' ? 'Lokale privacyverwerking is actief.' : 'AI-providerkeuze opgeslagen. Zet hieronder de domeinen aan waarvoor Jarvis deze provider mag gebruiken.';
+      setAiProviderMessage(base + (result.durable === false && provider !== 'local-rules' ? NON_DURABLE_NOTE : ''));
     } catch (error) {
       setAiProvider(previous);
       setAiProviderMessage(error instanceof Error ? error.message : 'De AI-keuze kon niet worden opgeslagen.');
+    } finally { setAiProviderBusy(false); }
+  };
+
+  const handleAiDomainConsentChange = async (key: 'allowPersonalDataToAI' | 'allowMarilunaDataToAI', enabled: boolean) => {
+    const label = key === 'allowPersonalDataToAI' ? 'Privé' : 'Mariluna';
+    if (enabled && !window.confirm(`Jarvis mag ${label}-gegevens (taken, agenda, projecten, ideeën) naar de gekozen externe AI-provider sturen. Cyclus-, welzijns- en financiële gegevens blijven afgeschermd. Doorgaan?`)) return;
+    const previous = aiDomainConsent;
+    setAiDomainConsent({ ...previous, [key]: enabled });
+    setAiProviderBusy(true);
+    setAiProviderMessage('');
+    try {
+      const result = await saveAiPermissions({ [key]: enabled });
+      setAiDomainConsent({
+        allowPersonalDataToAI: Boolean(result.permissions?.allowPersonalDataToAI),
+        allowMarilunaDataToAI: Boolean(result.permissions?.allowMarilunaDataToAI),
+      });
+      setAiProviderMessage(`${label}-toestemming ${enabled ? 'ingeschakeld' : 'uitgeschakeld'}.` + (result.durable === false && enabled ? NON_DURABLE_NOTE : ''));
+    } catch (error) {
+      setAiDomainConsent(previous);
+      setAiProviderMessage(error instanceof Error ? error.message : 'De toestemming kon niet worden opgeslagen.');
     } finally { setAiProviderBusy(false); }
   };
 
@@ -279,6 +312,22 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <option value="openai-server">OpenAI {aiProviderReady.openai ? '— serverkey en model gevonden' : '— serverkey/model niet bevestigd'}</option>
           </select>
           <p className="text-[11px] text-[var(--text-secondary)]">Gemini en OpenAI worden alleen gebruikt wanneer de relevante domeintoestemming actief is. Externe AI kan promptinhoud en toegestane context ontvangen; controleer de voorwaarden en mogelijke kosten van de gekozen provider.</p>
+          {aiProvider !== 'local-rules' && (
+            <fieldset className="space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-3">
+              <legend className="px-1 text-xs font-medium text-[var(--text-primary)]">Domeintoestemming</legend>
+              {([
+                ['allowPersonalDataToAI', 'Privé', 'Taken, agenda, projecten en ideeën uit Privé'],
+                ['allowMarilunaDataToAI', 'Mariluna', 'Zakelijke taken, agenda, projecten en ideeën'],
+              ] as const).map(([key, label, hint]) => (
+                <label key={key} className="flex items-start gap-3 text-xs text-[var(--text-primary)]">
+                  <input type="checkbox" className="mt-0.5 h-4 w-4" checked={aiDomainConsent[key]} disabled={aiProviderBusy}
+                    onChange={(event) => handleAiDomainConsentChange(key, event.target.checked)} />
+                  <span><span className="font-medium">{label}</span><span className="block text-[11px] text-[var(--text-secondary)]">{hint}</span></span>
+                </label>
+              ))}
+              <p className="text-[11px] text-[var(--text-secondary)]">Cyclus-, welzijns- en financiële gegevens blijven afgeschermd en vragen extra verificatie in Beveiliging & privacy.</p>
+            </fieldset>
+          )}
           {aiProviderMessage && <p role="status" className="text-[11px] text-[var(--text-secondary)]">{aiProviderMessage}</p>}
         </div>
       )}

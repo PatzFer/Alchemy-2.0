@@ -780,27 +780,51 @@ router.get('/permissions', requireAppAuth, (_req: Request, res: Response) => {
   res.json(permissions);
 });
 
+// Enabling these categories exposes highly sensitive records (cycle, wellbeing, finances)
+// or grants write access. The server enforces the step-up itself; a client-side dialog
+// alone is not an authorization boundary. Disabling them is always allowed.
+const STEP_UP_REQUIRED_TO_ENABLE = ['calendarWrite', 'allowCycleDataToAI', 'allowWellbeingDataToAI', 'allowFinancialDataToAI'] as const;
+
 router.put('/permissions', requireAppAuth, async (req: Request, res: Response) => {
+  const body = req.body ?? {};
+  const session = getOrCreateSession(req, res);
+  const now = Date.now();
+  const elevated = session.stepUpExpiresAt > now || session.sensitiveUnlockedUntil > now;
+  if (!elevated && STEP_UP_REQUIRED_TO_ENABLE.some((key) => body[key] === true)) {
+    return res.status(403).json({
+      error: 'Voor deze gevoelige toestemming is een extra verificatie (Level 3) vereist.',
+      stepUpRequired: true,
+      securityLevel: 3,
+    });
+  }
   const previous = securityVault.getPermissions();
-  const updated = securityVault.updatePermissions(req.body ?? {});
+  const updated = securityVault.updatePermissions(body);
+  let config;
   try {
-    const config = readSupabaseServerConfig();
-    if (config) {
-      const token = req.cookies?.pm_alchemy_session;
-      if (typeof token !== 'string') throw new Error('An active app session is required.');
-      const session = await new SupabaseDurableSessionStore(config).findActive(token);
-      if (!session) throw new Error('The durable app session is no longer active.');
-      await new SupabaseSecurityPreferencesStore(config).save(session.owner_id, {
-        ...updated,
-        // These safeguards are immutable in the security vault; narrow the runtime booleans
-        // to the durable store's literal-true contract before persisting them.
-        aiRequiresConfirmationForModifications: true,
-        aiRequiresConfirmationForDestructive: true,
-      });
-    } else if (process.env.NODE_ENV === 'production') {
-      throw new Error('Durable security preference storage is required in production.');
-    }
-    return res.json({ success: true, permissions: updated });
+    config = readSupabaseServerConfig();
+  } catch {
+    securityVault.updatePermissions(previous);
+    return res.status(503).json({ error: 'De AI-privacyinstellingen konden niet veilig worden opgeslagen. Er is niets gewijzigd.' });
+  }
+  if (!config) {
+    // Without a provisioned Supabase project the choice is kept in server memory only.
+    // A restart falls back to the strict defaults (local rules, no data sharing), which
+    // fails towards more privacy, so this is reported honestly instead of refused.
+    return res.json({ success: true, durable: false, permissions: updated });
+  }
+  try {
+    const token = req.cookies?.pm_alchemy_session;
+    if (typeof token !== 'string') throw new Error('An active app session is required.');
+    const durableSession = await new SupabaseDurableSessionStore(config).findActive(token);
+    if (!durableSession) throw new Error('The durable app session is no longer active.');
+    await new SupabaseSecurityPreferencesStore(config).save(durableSession.owner_id, {
+      ...updated,
+      // These safeguards are immutable in the security vault; narrow the runtime booleans
+      // to the durable store's literal-true contract before persisting them.
+      aiRequiresConfirmationForModifications: true,
+      aiRequiresConfirmationForDestructive: true,
+    });
+    return res.json({ success: true, durable: true, permissions: updated });
   } catch {
     securityVault.updatePermissions(previous);
     return res.status(503).json({ error: 'De AI-privacyinstellingen konden niet veilig worden opgeslagen. Er is niets gewijzigd.' });
