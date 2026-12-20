@@ -23,7 +23,9 @@ export function validateCalendarEventInput(candidate: {
   startTime: string;
   endTime: string;
 }): string | null {
-  if (!candidate.title.trim()) return 'Geef je afspraak een titel.';
+  const title = candidate.title.trim();
+  if (!title) return 'Geef je afspraak een titel.';
+  if (title.length > 160) return 'De titel mag maximaal 160 tekens bevatten.';
   if (!isValidCalendarDate(candidate.date)) return 'Kies een geldige datum.';
   return validateCalendarTimeRange(candidate.startTime, candidate.endTime);
 }
