@@ -76,19 +76,19 @@ export const Navigation: React.FC<NavigationProps> = ({
 
   // Retained Direct Access modules
   const secondaryNavItems: { id: NavTab; label: string; icon: React.FC<{ className?: string }> }[] = [
+    // Cycle and wellbeing live inside Privé only, so private tabs never sit in Mariluna's menu.
     { id: 'tasks', label: isNl ? 'Taken' : 'Tasks', icon: CheckSquare },
-    { id: 'cycle', label: isNl ? 'Cyclus' : 'Cycle', icon: Activity },
-    { id: 'wellbeing', label: isNl ? 'Welzijn' : 'Wellbeing', icon: Heart },
     { id: 'calendar', label: isNl ? 'Agenda' : 'Calendar', icon: Calendar },
   ];
 
-  // Mobile clean 5-tab bar: Start, Vandaag, Mariluna, Privé, Taken
+  // Mobile tab bar: Start, Vandaag, Mariluna, Privé, Taken, Agenda
   const mobileNavItems: { id: NavTab; label: string; icon: React.FC<{ className?: string }> }[] = [
     { id: 'home', label: isNl ? 'Start' : 'Home', icon: Sparkles },
     { id: 'today', label: isNl ? 'Vandaag' : 'Today', icon: Calendar },
     { id: 'mariluna', label: 'Mariluna', icon: Briefcase },
     { id: 'prive', label: isNl ? 'Privé' : 'Private', icon: Heart },
     { id: 'tasks', label: isNl ? 'Taken' : 'Tasks', icon: CheckSquare },
+    { id: 'calendar', label: isNl ? 'Agenda' : 'Calendar', icon: Calendar },
   ];
 
   return (
@@ -112,44 +112,6 @@ export const Navigation: React.FC<NavigationProps> = ({
             </span>
           </button>
 
-          {/* World Switcher: Balanced vs Personal vs Mariluna */}
-          <div className="hidden md:flex items-center rounded-full border border-[var(--border-subtle)] bg-[var(--surface-1)] p-0.5 text-xs">
-            <button
-              onClick={() => onSelectWorld('all')}
-              id="world-filter-all"
-              className={`px-3 py-1 rounded-full transition-all cursor-pointer ${
-                activeWorld === 'all'
-                  ? 'bg-[var(--surface-raised)] text-[var(--text-primary)] shadow-xs font-medium'
-                  : 'text-[#BDB3AA] hover:text-[#E8DCC7]'
-              }`}
-            >
-              Balanced
-            </button>
-            <button
-              onClick={() => onSelectWorld('personal')}
-              id="world-filter-personal"
-              className={`flex items-center gap-1.5 px-3 py-1 rounded-full transition-all cursor-pointer ${
-                activeWorld === 'personal'
-                  ? 'bg-[#24443D] text-[#E5F0E9] shadow-xs font-medium border border-[#52786B]'
-                  : 'text-[#BDB3AA] hover:text-[#E8DCC7]'
-              }`}
-            >
-              <span className="w-1.5 h-1.5 rounded-full bg-[#9A9B72]"></span>
-              {isNl ? 'Persoonlijk Domein' : 'Personal Sanctuary'}
-            </button>
-            <button
-              onClick={() => onSelectWorld('mariluna')}
-              id="world-filter-mariluna"
-              className={`flex items-center gap-1.5 px-3 py-1 rounded-full transition-all cursor-pointer ${
-                activeWorld === 'mariluna'
-                  ? 'bg-[#563044] text-[#F3E5E9] shadow-xs font-medium border border-[#805269]'
-                  : 'text-[#BDB3AA] hover:text-[#E8DCC7]'
-              }`}
-            >
-              <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-secondary)]"></span>
-              {isNl ? 'Mariluna Studio' : 'Mariluna Studio'}
-            </button>
-          </div>
         </div>
 
         {/* Desktop Primary Nav items: Clearly distinguishing Vandaag, Mariluna, Privé, Ideeën */}
@@ -186,7 +148,7 @@ export const Navigation: React.FC<NavigationProps> = ({
 
           <div className="h-4 w-px bg-[var(--border-strong)] mx-1"></div>
 
-          {/* Retained direct access modules: Taken, Cyclus, Welzijn, Agenda */}
+          {/* Shared tools, filtered to the active world: Taken, Agenda */}
           <div className="flex items-center gap-0.5">
             {secondaryNavItems.map((item) => {
               const isActive = currentTab === item.id;
@@ -216,7 +178,7 @@ export const Navigation: React.FC<NavigationProps> = ({
           <button
             onClick={onOpenNotifications}
             id="notification-center-btn"
-            title="Notification Center & Quiet Hours"
+            title={isNl ? "Meldingen & stille uren" : "Notifications & quiet hours"}
             className="relative p-2 rounded-full border border-transparent text-[#BDB3AA] hover:text-[#E8DCC7] hover:bg-[#302B33] transition cursor-pointer"
           >
             <Bell className="w-4 h-4" />
@@ -252,44 +214,6 @@ export const Navigation: React.FC<NavigationProps> = ({
             }`}
           >
             <Settings className="w-4 h-4" />
-          </button>
-        </div>
-      </div>
-
-      {/* Sub-bar on mobile for World Switcher */}
-      <div className="md:hidden px-4 py-2 border-t border-[var(--border-subtle)] flex items-center justify-between bg-[#1C191E]">
-        <div className="flex items-center gap-1 w-full justify-center">
-          <button
-            onClick={() => onSelectWorld('all')}
-            className={`px-3 py-1 rounded-full text-[11px] transition ${
-              activeWorld === 'all'
-                ? 'bg-[var(--surface-raised)] text-[var(--text-primary)] shadow-xs font-medium'
-                : 'text-[#BDB3AA]'
-            }`}
-          >
-            Balanced
-          </button>
-          <button
-            onClick={() => onSelectWorld('personal')}
-            className={`flex items-center gap-1 px-3 py-1 rounded-full text-[11px] transition ${
-              activeWorld === 'personal'
-                ? 'bg-[#24443D] text-[#E5F0E9] shadow-xs font-medium border border-[#52786B]'
-                : 'text-[#BDB3AA]'
-            }`}
-          >
-            <span className="w-1.5 h-1.5 rounded-full bg-[#A2A36B]"></span>
-            Personal
-          </button>
-          <button
-            onClick={() => onSelectWorld('mariluna')}
-            className={`flex items-center gap-1 px-3 py-1 rounded-full text-[11px] transition ${
-              activeWorld === 'mariluna'
-                ? 'bg-[#563044] text-[#F3E5E9] font-medium border border-[#805269]'
-                : 'text-[#BDB3AA]'
-            }`}
-          >
-            <span className="w-1.5 h-1.5 rounded-full bg-[#D6C69B]"></span>
-            Mariluna
           </button>
         </div>
       </div>

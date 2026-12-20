@@ -231,7 +231,7 @@ export const TasksView: React.FC<TasksViewProps> = ({
         <div>
           <h1 className="font-serif text-3xl font-normal text-[var(--text-primary)]">Focus & Taken</h1>
           <p className="text-xs text-[var(--text-secondary)] mt-1 font-light">
-            Bewuste afspraken voor je privéleven en Mariluna.
+            {activeWorld === 'mariluna' ? 'Je Mariluna-taken.' : activeWorld === 'personal' ? 'Je privétaken.' : 'Je taken uit Privé en Mariluna.'}
           </p>
         </div>
 

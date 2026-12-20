@@ -246,7 +246,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             Agenda & Ritme
           </h1>
           <p className="text-xs text-[var(--text-secondary)] mt-1 font-light">
-            Je agenda binnen je ingestelde werkuren ({lifeProfile.workingHoursStart} –{' '}
+            {activeWorld === 'mariluna' ? 'Je Mariluna-agenda' : activeWorld === 'personal' ? 'Je privé-agenda' : 'Je agenda'} binnen je ingestelde werkuren ({lifeProfile.workingHoursStart} –{' '}
             {lifeProfile.workingHoursEnd}).
           </p>
         </div>

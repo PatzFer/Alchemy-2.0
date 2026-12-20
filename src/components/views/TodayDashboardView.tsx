@@ -49,7 +49,7 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
       <div>
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--accent-secondary)]">{dateLabel}</p>
         <h1 className="mt-2 font-serif text-4xl sm:text-5xl">{nl ? 'Jouw dag, in balans.' : 'Your day, in balance.'}</h1>
-        <p className="mt-2 text-sm text-[var(--text-secondary)]">{nl ? 'Een helder overzicht van wat vandaag aandacht vraagt.' : 'A clear view of what needs your attention today.'}</p>
+        <p className="mt-2 text-sm text-[var(--text-secondary)]">{nl ? `Een helder overzicht van wat vandaag aandacht vraagt${activeWorld === 'mariluna' ? ' in Mariluna' : activeWorld === 'personal' ? ' in Privé' : ''}.` : 'A clear view of what needs your attention today.'}</p>
       </div>
       <button onClick={onOpenJarvis} className="inline-flex items-center gap-2 rounded-full border border-[var(--border-strong)] px-4 py-2 text-sm hover:bg-[var(--surface-2)]">
         <Sparkles size={16}/>{nl ? 'Sparren met Jarvis' : 'Talk with Jarvis'}
