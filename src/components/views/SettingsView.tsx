@@ -4,21 +4,10 @@ import {
   Database,
   Download,
   Upload,
-  RefreshCcw,
   Sparkles,
-  Shield,
-  Trash2,
-  Plus,
-  CheckCircle2,
   AlertCircle,
-  HelpCircle,
-  ExternalLink,
   Bell,
-  Volume2,
-  VolumeX,
   Clock,
-  Activity,
-  Lock,
   Layers,
   Link2,
 } from 'lucide-react';
@@ -97,17 +86,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [newMemoryContent, setNewMemoryContent] = useState('');
   const [newMemoryCategory, setNewMemoryCategory] = useState('Lifestyle & Energy');
   const [newMemoryRealm, setNewMemoryRealm] = useState<Realm>('personal');
-  const [backendHealth, setBackendHealth] = useState<{ status: string; hasApiKey: boolean } | null>(null);
   const [pushStatus, setPushStatus] = useState<string>('default');
 
   const isNl = foundation.aboutYou.preferredLanguage !== 'en';
 
   useEffect(() => {
-    fetch('/api/health')
-      .then((res) => res.json())
-      .then((data) => setBackendHealth(data))
-      .catch(() => setBackendHealth({ status: 'offline', hasApiKey: false }));
-
     if (typeof window !== 'undefined' && 'Notification' in window) {
       setPushStatus(Notification.permission);
     }
@@ -448,7 +431,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             {/* Notification Topics */}
             <div className="space-y-3 pt-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] block">
+                <span className="text-xs font-semibold text-[var(--text-muted)] block">
                   {isNl ? 'Welke meldingen wil je ontvangen?' : 'Which notifications should Alchemy send?'}
                 </span>
                 <button
@@ -463,7 +446,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   }}
                   className="text-xs text-[var(--accent-secondary)] hover:underline font-medium cursor-pointer"
                 >
-                  {isNl ? 'Testmelding versturen' : 'Send Testmelding'}
+                  {isNl ? 'Testmelding versturen' : 'Send test notification'}
                 </button>
               </div>
 
