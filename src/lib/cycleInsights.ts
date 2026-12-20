@@ -57,27 +57,44 @@ export type CycleCertainty = {
   range?: { min: number; max: number };
 };
 
+/**
+ * Only an explicit natural cycle gets phases. Everything else (light, irregular or no
+ * bleeding, e.g. with a hormonal IUD) is the default: no ovulation day, no fixed phases.
+ * Old 'withdrawal' data is treated the same way.
+ */
+export function usesCyclePhases(profile: CycleProfile): boolean {
+  return profile.bleedingType === 'natural';
+}
+
+/** Real days since the last logged bleeding start (no wrapping into a fake cycle). */
+export function daysSinceLastBleeding(profile: CycleProfile, today: string): number | undefined {
+  const starts = getPeriodStarts(profile);
+  if (!starts.length) return undefined;
+  const diff = daysBetween(starts[starts.length - 1], today);
+  return diff >= 0 ? diff + 1 : undefined;
+}
+
 /** How much the phase estimate can be trusted, stated honestly. */
 export function getCycleCertainty(profile: CycleProfile): CycleCertainty {
-  if (profile.bleedingType === 'withdrawal') {
+  if (!usesCyclePhases(profile)) {
     return {
       level: 'no_phases',
       showOvulation: false,
       message:
-        'Je kiest voor een onttrekkingsbloeding (pil, ring of pleister). Dan is er geen natuurlijke eisprong, dus Alchemy toont geen eisprong- of hormoonfases. Wat je zelf voelt en noteert, telt.',
+        'Je bloeding kan licht, onregelmatig of helemaal weg zijn. Een eisprong kan er nog steeds zijn, maar die valt niet op een dag te prikken. Dus geen eisprongdag en geen vaste fases hier. Wat je voelt en noteert, telt wel: daar zoekt Alchemy patronen in.',
     };
   }
   const lengths = getCycleLengths(profile);
   const range = lengths.length ? { min: Math.min(...lengths), max: Math.max(...lengths) } : undefined;
   const spread = range ? range.max - range.min : 0;
-  if (profile.bleedingType === 'irregular' || spread > 7) {
+  if (spread > 7) {
     return {
       level: 'uncertain',
       showOvulation: false,
       range,
       message: range
-        ? `Je cyclus wisselt (${range.min}–${range.max} dagen). De fase is daarom een ruwe gok; een eisprongdag tonen zou niet eerlijk zijn. Vertrouw op wat je voelt.`
-        : 'Je cyclus is onregelmatig. De fase is daarom een ruwe gok; een eisprongdag tonen zou niet eerlijk zijn. Vertrouw op wat je voelt.',
+        ? `Je cyclus schommelt (${range.min}–${range.max} dagen). De fase is dus een ruwe gok, en een eisprongdag tonen zou valsspelen zijn. Je lijf weet het beter.`
+        : 'Je cyclus schommelt. De fase is dus een ruwe gok, en een eisprongdag tonen zou valsspelen zijn. Je lijf weet het beter.',
     };
   }
   if (lengths.length < 2) {
@@ -85,14 +102,14 @@ export function getCycleCertainty(profile: CycleProfile): CycleCertainty {
       level: 'rough',
       showOvulation: true,
       range,
-      message: 'Nog weinig gegevens: de fases zijn een schatting op basis van een gemiddelde cyclus. Hoe meer menstruaties je noteert, hoe beter.',
+      message: 'Nog weinig gegevens, dus dit is een schatting op basis van een gemiddelde cyclus. Hoe meer je noteert, hoe slimmer het wordt.',
     };
   }
   return {
     level: 'reasonable',
     showOvulation: true,
     range,
-    message: `Gebaseerd op ${lengths.length} cycli (${range!.min}–${range!.max} dagen). Nog steeds een schatting, geen meting.`,
+    message: `Gebaseerd op ${lengths.length} cycli (${range!.min}–${range!.max} dagen). Nog altijd een schatting, geen meting.`,
   };
 }
 
@@ -103,7 +120,6 @@ export type SymptomPattern = { symptom: CycleSymptom; window: 'before_period' | 
  * two different cycles. Observations only, never a diagnosis.
  */
 export function findSymptomPatterns(profile: CycleProfile, minCycles = 2): SymptomPattern[] {
-  if (profile.bleedingType === 'withdrawal') return [];
   const starts = getPeriodStarts(profile);
   const logs: CycleSymptomLog[] = profile.symptomLogs || [];
   if (starts.length < 2 || !logs.length) return [];
@@ -131,6 +147,28 @@ export function findSymptomPatterns(profile: CycleProfile, minCycles = 2): Sympt
     patterns.push({ symptom, window, cycles: set.size, text: `${SYMPTOM_LABELS[symptom]} kwam in ${set.size} cycli voor ${where}.` });
   }
   return patterns.sort((a, b) => b.cycles - a.cycles);
+}
+
+export type RecurringSymptom = { symptom: CycleSymptom; count: number; text: string };
+
+/**
+ * Works without any cycle: symptoms noted on at least `min` days in the last `days` days.
+ * Observations only, never a diagnosis.
+ */
+export function findRecurringSymptoms(profile: CycleProfile, today: string, days = 60, min = 3): RecurringSymptom[] {
+  const counts = new Map<CycleSymptom, number>();
+  for (const log of profile.symptomLogs || []) {
+    const age = daysBetween(log.date, today);
+    if (age < 0 || age >= days) continue;
+    for (const symptom of new Set(log.symptoms)) {
+      if (symptom === 'other') continue;
+      counts.set(symptom, (counts.get(symptom) || 0) + 1);
+    }
+  }
+  return [...counts]
+    .filter(([, count]) => count >= min)
+    .sort((a, b) => b[1] - a[1])
+    .map(([symptom, count]) => ({ symptom, count, text: `${SYMPTOM_LABELS[symptom]}: ${count} dagen in de laatste ${days} dagen.` }));
 }
 
 /** Add or replace the log for one date; an empty log removes that date. */

@@ -1,4 +1,4 @@
-import { getCycleCertainty } from './cycleInsights';
+import { getCycleCertainty, usesCyclePhases } from './cycleInsights';
 import { CyclePhase, CycleProfile, DailyCheckIn, EnergyLevel } from '../types';
 
 export interface CalculatedCycleStatus {
@@ -445,8 +445,8 @@ export function getMarilunaCycleHint(
   currentDateStr?: string
 ): { title: string; focus: string } | undefined {
   if (!profile || profile.shareWithMariluna !== true || !profile.trackingEnabled) return undefined;
-  // A withdrawal bleed has no hormonal phases to plan around.
-  if (profile.bleedingType === 'withdrawal') return undefined;
+  // Without a natural cycle there are no phases to plan around.
+  if (!usesCyclePhases(profile)) return undefined;
   if (!hasValidCycleAnchor(profile, currentDateStr)) return undefined;
   const status = calculateCycleStatus(profile, currentDateStr);
   const details = PHASE_DETAILS[status.activePhase];

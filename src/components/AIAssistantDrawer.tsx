@@ -17,6 +17,7 @@ import {
 import { AssistantMessage, Task, Goal, Idea, LifeProfile, MemoryItem, Realm, WellbeingState, Project, CalendarEvent, ContentPlan, MarilunaOffering, DailyCheckIn, DailyIntention, CycleProfile } from '../types';
 import { sendChatMessage } from '../lib/aiService';
 import { calculateCycleStatus, hasValidCycleAnchor } from '../lib/cycleUtils';
+import { usesCyclePhases } from '../lib/cycleInsights';
 import { getAstronomicalMoonPhase } from '../lib/celestialUtils';
 
 interface AIAssistantDrawerProps {
@@ -135,9 +136,9 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
     return {
       currentDate: todayStr,
       currentDayOfWeek: now.toLocaleDateString('nl-NL', { weekday: 'long' }),
-      // A withdrawal bleed has no hormonal phases: share only the day.
-      cyclePhase: cycleProfile?.bleedingType === 'withdrawal' ? undefined : cycleStatus?.activePhase,
-      cycleDay: cycleStatus?.cycleDay,
+      // Without a natural cycle there are no phases: share neither phase nor a made-up cycle day.
+      cyclePhase: cycleProfile && usesCyclePhases(cycleProfile) ? cycleStatus?.activePhase : undefined,
+      cycleDay: cycleProfile && usesCyclePhases(cycleProfile) ? cycleStatus?.cycleDay : undefined,
       cyclePhaseConfidence: cycleStatus?.phaseConfidence,
       moonPhase: lunarStatus.phaseNameNl,
       moonIlluminationPct: lunarStatus.illuminationPct,

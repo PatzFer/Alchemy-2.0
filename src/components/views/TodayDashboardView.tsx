@@ -4,6 +4,7 @@ import { Task, CalendarEvent, ActiveWorldFilter, Idea, CycleProfile, EnergyLevel
 import { ENERGY_OPTIONS, isLowEnergy } from '../../lib/energyCheckIn';
 import { getMoonPhase } from '../../lib/moonPhase';
 import { calculateCycleStatus, hasValidCycleAnchor, PHASE_DETAILS, getMarilunaCycleHint } from '../../lib/cycleUtils';
+import { usesCyclePhases, daysSinceLastBleeding } from '../../lib/cycleInsights';
 import { getIsoWeekKey, getWeekFocusIdeas, getWeekNumber } from '../../lib/weekFocus';
 import { groupTasksForToday } from '../../lib/todayDashboardModel';
 import { calculateBusyMinutes } from '../../lib/scheduleCapacity';
@@ -49,7 +50,10 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
     }
     if (!cycleProfile.trackingEnabled || !hasValidCycleAnchor(cycleProfile, todayStr)) return null;
     const st = calculateCycleStatus(cycleProfile, todayStr);
-    if (cycleProfile.bleedingType === 'withdrawal') return `dag ${st.cycleDay} van je cyclus`;
+    if (!usesCyclePhases(cycleProfile)) {
+      const since = daysSinceLastBleeding(cycleProfile, todayStr);
+      return since ? `dag ${since} sinds je laatste bloeding · geen vaste fases, je lijf beslist` : null;
+    }
     const d = PHASE_DETAILS[st.activePhase];
     return `${d.title} · dag ${st.cycleDay} · ${d.suggestedFocus}`;
   })();

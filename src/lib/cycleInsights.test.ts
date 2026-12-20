@@ -1,19 +1,41 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CycleProfile } from '../types';
-import { findSymptomPatterns, getCycleCertainty, getCycleLengths, upsertSymptomLog } from './cycleInsights';
+import { daysSinceLastBleeding, findRecurringSymptoms, findSymptomPatterns, getCycleCertainty, getCycleLengths, upsertSymptomLog, usesCyclePhases } from './cycleInsights';
 
+// Tests that need phases use an explicit natural cycle; unset means "no fixed phases".
 const base = (extra: Partial<CycleProfile> = {}): CycleProfile => ({
   lastPeriodStartDate: '2026-12-01', averageCycleLength: 28, averagePeriodLength: 5,
-  history: [], trackingEnabled: true, privacyLocked: true, lastUpdated: '', ...extra,
+  history: [], trackingEnabled: true, privacyLocked: true, lastUpdated: '', bleedingType: 'natural', ...extra,
 });
 const h = (...dates: string[]) => dates.map((d, i) => ({ id: 'h' + i, startDate: d, confirmedByUser: true }));
 
-test('withdrawal bleeding never shows ovulation or patterns', () => {
-  const p = base({ bleedingType: 'withdrawal', history: h('2026-10-06', '2026-11-03') });
+test('default (e.g. hormonal IUD) has no ovulation day or phases, but notes still count', () => {
+  const p = base({ bleedingType: undefined, history: h('2026-10-06', '2026-11-03') });
+  assert.equal(usesCyclePhases(p), false);
   assert.equal(getCycleCertainty(p).showOvulation, false);
   assert.equal(getCycleCertainty(p).level, 'no_phases');
-  assert.deepEqual(findSymptomPatterns(p), []);
+  // Old 'withdrawal' data behaves the same.
+  assert.equal(getCycleCertainty(base({ bleedingType: 'withdrawal' })).level, 'no_phases');
+  assert.equal(getCycleCertainty(base({ bleedingType: 'irregular' })).level, 'no_phases');
+});
+
+test('without fixed phases, recurring symptoms and days since bleeding still work', () => {
+  const p = base({
+    bleedingType: 'irregular',
+    lastPeriodStartDate: '2026-12-10',
+    symptomLogs: [
+      { id: 'a', date: '2026-11-01', symptoms: ['headache'] },
+      { id: 'b', date: '2026-11-20', symptoms: ['headache', 'cramps'] },
+      { id: 'c', date: '2026-12-15', symptoms: ['headache'] },
+      { id: 'd', date: '2026-08-01', symptoms: ['headache'] }, // too old
+    ],
+  });
+  const rec = findRecurringSymptoms(p, '2026-12-20');
+  assert.equal(rec.length, 1);
+  assert.equal(rec[0].symptom, 'headache');
+  assert.equal(rec[0].count, 3);
+  assert.equal(daysSinceLastBleeding(p, '2026-12-20'), 11);
 });
 
 test('irregular cycles are honest about uncertainty', () => {
@@ -23,7 +45,6 @@ test('irregular cycles are honest about uncertainty', () => {
   assert.equal(c.level, 'uncertain');
   assert.equal(c.showOvulation, false);
   assert.match(c.message, /23–36/);
-  assert.equal(getCycleCertainty(base({ bleedingType: 'irregular' })).showOvulation, false);
 });
 
 test('few cycles is a rough estimate, regular is reasonable', () => {

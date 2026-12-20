@@ -12,6 +12,7 @@ const profile = (overridePhase?: CycleProfile['overridePhase']): CycleProfile =>
   privacyLocked: true,
   lastUpdated: '2026-11-01',
   overridePhase,
+  bleedingType: 'natural',
 });
 
 test('a logged period date anchors an estimate but does not claim the current phase is user-confirmed', () => {

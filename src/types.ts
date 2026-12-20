@@ -610,7 +610,11 @@ export interface CycleEntry {
   confirmedByUser: boolean;
 }
 
-/** What kind of bleeding she has: only a natural cycle has an ovulation phase. */
+/**
+ * 'natural': a fairly regular natural cycle, phases are estimated.
+ * 'irregular' (default): light, irregular or no bleeding, e.g. with a hormonal IUD. No phases.
+ * 'withdrawal': legacy value from older versions, treated as 'irregular'.
+ */
 export type CycleBleedingType = 'natural' | 'withdrawal' | 'irregular';
 export type BleedingIntensity = 'none' | 'spotting' | 'light' | 'medium' | 'heavy';
 export type CycleSymptom =
@@ -636,7 +640,7 @@ export interface CycleProfile {
   privacyLocked: boolean;      // ensures cycle stays in Personal realm only
   /** Opt-in (default off): show only the current cycle phase as planning context in Mariluna. Dates never leave Privé. */
   shareWithMariluna?: boolean;
-  /** Natural cycle, withdrawal bleeding (pill/ring/patch) or irregular. Default: natural. */
+  /** Only 'natural' gets cycle phases. Default (unset): light/irregular, no phases. */
   bleedingType?: CycleBleedingType;
   symptomLogs?: CycleSymptomLog[];
   lastUpdated: string;

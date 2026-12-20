@@ -29,7 +29,7 @@ import {
   BleedingIntensity,
   CycleSymptom,
 } from '../../types';
-import { BLEEDING_LABELS, SYMPTOM_LABELS, findSymptomPatterns, getCycleCertainty, upsertSymptomLog } from '../../lib/cycleInsights';
+import { BLEEDING_LABELS, SYMPTOM_LABELS, daysSinceLastBleeding, findRecurringSymptoms, findSymptomPatterns, getCycleCertainty, upsertSymptomLog } from '../../lib/cycleInsights';
 import {
   calculateCycleStatus,
   hasValidCycleAnchor,
@@ -79,11 +79,13 @@ export const CycleView: React.FC<CycleViewProps> = ({
   const [cycleLengthInput, setCycleLengthInput] = useState(cycleProfile.averageCycleLength);
   const [periodLengthInput, setPeriodLengthInput] = useState(cycleProfile.averagePeriodLength);
   const [lastStartInput, setLastStartInput] = useState(cycleProfile.lastPeriodStartDate);
-  const [bleedingTypeInput, setBleedingTypeInput] = useState<CycleBleedingType>(cycleProfile.bleedingType || 'natural');
+  const [bleedingTypeInput, setBleedingTypeInput] = useState<CycleBleedingType>(cycleProfile.bleedingType === 'natural' ? 'natural' : 'irregular');
   const certainty = getCycleCertainty(cycleProfile);
   const noPhases = certainty.level === 'no_phases';
   const symptomLogs = cycleProfile.symptomLogs || [];
   const patterns = findSymptomPatterns(cycleProfile);
+  const recurring = findRecurringSymptoms(cycleProfile, todayStr);
+  const daysSince = daysSinceLastBleeding(cycleProfile, todayStr);
   const [logDate, setLogDate] = useState(todayStr);
   const logForDate = symptomLogs.find((l) => l.date === logDate);
   const [logBleeding, setLogBleeding] = useState<BleedingIntensity | undefined>(logForDate?.bleeding);
@@ -332,9 +334,8 @@ export const CycleView: React.FC<CycleViewProps> = ({
                 onChange={(e) => setBleedingTypeInput(e.target.value as CycleBleedingType)}
                 className="w-full px-3 py-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-2)] text-xs text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent-secondary)]"
               >
-                <option value="natural">Natuurlijke cyclus</option>
-                <option value="withdrawal">Onttrekkingsbloeding (pil, ring, pleister)</option>
-                <option value="irregular">Onregelmatig</option>
+                <option value="irregular">Licht, onregelmatig of weg (bv. hormoonspiraal)</option>
+                <option value="natural">Natuurlijk en vrij regelmatig</option>
               </select>
             </div>
             <div>
@@ -384,7 +385,7 @@ export const CycleView: React.FC<CycleViewProps> = ({
           <div className="lg:col-span-7 space-y-4">
             <div className="flex flex-wrap items-center gap-2">
               <span className="px-3 py-1 rounded-full text-[11px] font-medium tracking-wide uppercase bg-[var(--surface-2)]/80 border border-[var(--border-subtle)] text-[var(--text-secondary)] shadow-2xs">
-                Dag {cycleStatus.cycleDay} van {cycleStatus.totalCycleLength}
+                {noPhases ? (daysSince ? `Dag ${daysSince} sinds je laatste bloeding` : 'Geen vaste cyclus') : `Dag ${cycleStatus.cycleDay} van ${cycleStatus.totalCycleLength}`}
               </span>
               <span
                 className={`px-2.5 py-0.5 rounded-full text-[10px] font-medium tracking-wide ${
@@ -399,7 +400,7 @@ export const CycleView: React.FC<CycleViewProps> = ({
 
             <div>
               <h2 className="font-serif text-3xl sm:text-4xl text-[var(--text-primary)] font-normal tracking-tight">
-                {noPhases ? `Dag ${cycleStatus.cycleDay} van je cyclus` : activePhaseDetails.title}
+                {noPhases ? 'Geen vaste fases, en dat is oké' : activePhaseDetails.title}
               </h2>
               {!noPhases && <p className="mt-1 text-xs sm:text-sm text-[var(--text-secondary)] font-light">
                 {activePhaseDetails.subheading}
@@ -416,7 +417,7 @@ export const CycleView: React.FC<CycleViewProps> = ({
             </p>
 
             {/* Cycle Progress Bar */}
-            <div className="space-y-1.5 pt-2">
+            {!noPhases && <><div className="space-y-1.5 pt-2">
               <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
                 <span>Voortgang cyclus</span>
                 <span className="font-mono text-[11px] text-[var(--text-primary)]">{cycleStatus.cycleProgressPercent}%</span>
@@ -431,19 +432,19 @@ export const CycleView: React.FC<CycleViewProps> = ({
 
             {/* Next phase & next period metrics */}
             <div className="pt-2 grid grid-cols-2 gap-4 border-t border-[#E5DDCF]/80">
-              {!noPhases && <div>
+              <div>
                 <span className="block text-[11px] text-[var(--text-muted)] uppercase tracking-wider">Volgende fase</span>
                 <span className="text-xs font-medium text-[var(--text-primary)]">
                   {PHASE_DETAILS[cycleStatus.nextPhase.phase].title} over ~{cycleStatus.nextPhase.daysUntil} {cycleStatus.nextPhase.daysUntil > 1 ? 'dagen' : 'dag'}
                 </span>
-              </div>}
+              </div>
               <div>
-                <span className="block text-[11px] text-[var(--text-muted)] uppercase tracking-wider">{noPhases ? 'Volgende bloeding' : 'Volgende menstruatie'}</span>
+                <span className="block text-[11px] text-[var(--text-muted)] uppercase tracking-wider">Volgende menstruatie</span>
                 <span className="text-xs font-medium text-[var(--text-primary)]">
                   {certainty.level === 'uncertain' ? 'Ruwe gok: ' : 'Rond '}{cycleStatus.nextPeriodDate} (~{cycleStatus.daysUntilNextPeriod} dagen)
                 </span>
               </div>
-            </div>
+            </div></>}
           </div>
 
           {/* Right Column: 4 Phases Map */}
@@ -713,7 +714,7 @@ export const CycleView: React.FC<CycleViewProps> = ({
 
       </>}
 
-      {hasCycleAnchor && <>
+      {!noPhases && <>
       {/* Cycle Education & Context */}
       <div className="rounded-2xl border border-[#E4DCCE] bg-[var(--surface-1)] p-6 shadow-xs space-y-4">
         <div className="flex items-center gap-2 pb-2 border-b border-[#EAE4D7]">
@@ -796,9 +797,12 @@ export const CycleView: React.FC<CycleViewProps> = ({
 
         <div id="cycle-patterns" className="border-t border-[var(--border-subtle)] pt-3">
           <div className="mb-1 text-[11px] uppercase tracking-wider text-[var(--text-muted)]">Mogelijke patronen</div>
-          {patterns.length
-            ? <ul className="space-y-1 text-xs text-[var(--text-secondary)]">{patterns.slice(0, 5).map((p) => <li key={p.symptom + p.window}>• {p.text}</li>)}</ul>
-            : <p className="text-xs text-[var(--text-muted)]">{noPhases ? 'Bij een onttrekkingsbloeding zoekt Alchemy geen cycluspatronen.' : 'Nog geen patroon. Na minstens twee cycli met notities verschijnt hier wat opvalt.'}</p>}
+          {patterns.length || recurring.length
+            ? <ul className="space-y-1 text-xs text-[var(--text-secondary)]">
+                {patterns.slice(0, 5).map((p) => <li key={p.symptom + p.window}>• {p.text}</li>)}
+                {recurring.slice(0, 3).map((r) => <li key={'r' + r.symptom}>• {r.text}</li>)}
+              </ul>
+            : <p className="text-xs text-[var(--text-muted)]">Nog niks dat opvalt. Blijf gewoon noteren wanneer je er zin in hebt; patronen komen vanzelf bovendrijven.</p>}
           <p className="mt-2 text-[11px] text-[var(--text-muted)]">Dit zijn observaties uit je eigen notities, geen diagnose. Twijfel je of heb je veel last, bespreek het met je huisarts of gynaecoloog.</p>
         </div>
       </section>

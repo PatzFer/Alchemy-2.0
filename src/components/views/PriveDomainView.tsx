@@ -46,6 +46,7 @@ import { WellbeingView } from './WellbeingView';
 import { MealsAndMenuPlanningView } from '../meals/MealsAndMenuPlanningView';
 import { PersonalStylingView } from '../styling/PersonalStylingView';
 import { calculateCycleStatus, PHASE_DETAILS } from '../../lib/cycleUtils';
+import { usesCyclePhases } from '../../lib/cycleInsights';
 import { getMoonPhase } from '../../lib/moonPhase';
 import { calculateWaterStats } from '../../lib/healthUtils';
 
@@ -294,7 +295,7 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
                 <Activity className="w-3.5 h-3.5" />
               </div>
               <div className="font-serif text-lg text-[var(--text-primary)] capitalize">
-                {cycleProfile.trackingEnabled ? (cycleProfile.bleedingType === 'withdrawal' ? `Dag ${cycleStatus.cycleDay}` : PHASE_DETAILS[cycleStatus.activePhase].title) : 'Niet geactiveerd'}
+                {cycleProfile.trackingEnabled ? (!usesCyclePhases(cycleProfile) ? 'Geen vaste fases' : PHASE_DETAILS[cycleStatus.activePhase].title) : 'Niet geactiveerd'}
               </div>
               <p className="text-[11px] text-[var(--text-secondary)]">
                 {cycleProfile.trackingEnabled
