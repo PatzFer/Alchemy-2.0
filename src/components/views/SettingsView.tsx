@@ -102,7 +102,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     if (granted && notificationSettings && onUpdateNotificationSettings) {
       onUpdateNotificationSettings({
         ...notificationSettings,
-        browserPushInschakelend: true,
+        browserPushEnabled: true,
       });
       sendBrowserNotification(
         'P & M Alchemy',
