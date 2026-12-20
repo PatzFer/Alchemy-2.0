@@ -33,21 +33,7 @@ import {
   PHASE_DETAILS,
   synthesizeEnergyAndCycleGuidance,
 } from '../../lib/cycleUtils';
-
-const getMoonPhase = (date: Date) => {
-  // Approximate astronomical phase using the known January 2000 new moon.
-  const synodicMonth = 29.530588853;
-  const knownNewMoon = Date.UTC(2000, 0, 6, 18, 14);
-  const daysSince = (date.getTime() - knownNewMoon) / 86400000;
-  const phase = ((daysSince % synodicMonth) + synodicMonth) % synodicMonth / synodicMonth;
-  const illumination = (1 - Math.cos(2 * Math.PI * phase)) / 2;
-  const names = [
-    'Nieuwe maan', 'Wassende sikkel', 'Eerste kwartier', 'Wassende maan',
-    'Volle maan', 'Afnemende maan', 'Laatste kwartier', 'Afnemende sikkel',
-  ];
-  const index = Math.round(phase * 8) % 8;
-  return { name: names[index], illumination: Math.round(illumination * 100), phase };
-};
+import { getMoonPhase } from '../../lib/moonPhase';
 
 interface CycleViewProps {
   cycleProfile: CycleProfile;
@@ -230,12 +216,12 @@ export const CycleView: React.FC<CycleViewProps> = ({
 
       <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-4">
         <div className="w-12 h-12 rounded-full bg-[var(--surface-2)] flex items-center justify-center text-2xl" aria-hidden="true">
-          {moon.phase < 0.03 || moon.phase > 0.97 ? '🌑' : moon.phase < 0.25 ? '🌒' : moon.phase < 0.28 ? '🌓' : moon.phase < 0.48 ? '🌔' : moon.phase < 0.53 ? '🌕' : moon.phase < 0.75 ? '🌖' : moon.phase < 0.78 ? '🌗' : '🌘'}
+          {moon.emoji}
         </div>
         <div className="flex-1">
           <div className="text-[10px] uppercase tracking-widest text-[var(--accent-secondary)] font-semibold">Natuurlijk ritme · Maanfase</div>
           <h3 className="font-serif text-lg text-[var(--text-primary)]">{moon.name}</h3>
-          <p className="text-xs text-[var(--text-secondary)]">{moon.illumination}% verlicht · Een astronomische indicatie als reflectie- en natuurkader, geen medische of bewezen cyclusvoorspelling.</p>
+          <p className="text-xs text-[var(--text-secondary)]">{moon.illumination}% verlicht · {moon.theme} Een astronomische indicatie als reflectie- en natuurkader, geen medische of bewezen cyclusvoorspelling.</p>
         </div>
         <button
           type="button"
@@ -354,7 +340,7 @@ export const CycleView: React.FC<CycleViewProps> = ({
                     : 'bg-[#EBF1E8] text-[#3E5C38]'
                 }`}
               >
-                {cycleStatus.isOverridden ? 'Handmatig gekozen' : cycleStatus.phaseConfidence}
+                {cycleStatus.isOverridden ? 'Handmatig gekozen' : cycleStatus.phaseConfidence === 'User-Confirmed' ? 'Door jou bevestigd' : 'Geschat'}
               </span>
             </div>
 
@@ -390,7 +376,7 @@ export const CycleView: React.FC<CycleViewProps> = ({
               <div>
                 <span className="block text-[11px] text-[var(--text-muted)] uppercase tracking-wider">Volgende fase</span>
                 <span className="text-xs font-medium text-[var(--text-primary)]">
-                  {cycleStatus.nextPhase.phase.charAt(0).toUpperCase() + cycleStatus.nextPhase.phase.slice(1)} over ~{cycleStatus.nextPhase.daysUntil} {cycleStatus.nextPhase.daysUntil > 1 ? 'dagen' : 'dag'}
+                  {PHASE_DETAILS[cycleStatus.nextPhase.phase].title} over ~{cycleStatus.nextPhase.daysUntil} {cycleStatus.nextPhase.daysUntil > 1 ? 'dagen' : 'dag'}
                 </span>
               </div>
               <div>
@@ -752,8 +738,24 @@ export const CycleView: React.FC<CycleViewProps> = ({
             <h4 className="font-serif text-sm font-medium">Privacy & veiligheid</h4>
           </div>
           <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-            <strong>Blijft in Privé:</strong> je cyclusdata en check-ins blijven alleen in Privé. Ze gaan nooit naar Mariluna of naar derden.
+            <strong>Blijft in Privé:</strong> je cyclusdata en check-ins blijven alleen in Privé. Ze gaan nooit naar derden.
           </p>
+          <label className="flex items-start gap-2.5 text-xs text-[var(--text-secondary)] leading-relaxed cursor-pointer">
+            <input
+              type="checkbox"
+              id="cycle-share-mariluna"
+              checked={cycleProfile.shareWithMariluna === true}
+              onChange={(e) => {
+                const enable = e.target.checked;
+                if (enable && !window.confirm('Mariluna toont dan alleen je huidige cyclusfase als hulp bij plannen. Data, notities en check-ins blijven in Privé. Aanzetten?')) return;
+                onUpdateCycleProfile({ ...cycleProfile, shareWithMariluna: enable, lastUpdated: new Date().toISOString() });
+              }}
+              className="mt-0.5 accent-[#74334D]"
+            />
+            <span>
+              <strong>Fase tonen in Mariluna</strong> (standaard uit). Alleen de naam van je fase en een korte planningstip, nooit data of notities.
+            </span>
+          </label>
           <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed border-t border-[#E5DFD4] pt-2">
             <strong>Geen medisch advies:</strong> Alchemy geeft alleen achtergrondinformatie. Het stelt geen diagnoses en voorspelt geen vruchtbaarheid. Jouw eigen gevoel gaat altijd voor.
           </p>

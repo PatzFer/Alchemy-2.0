@@ -45,7 +45,8 @@ import { getLocalCalendarDateString } from '../../lib/calendarDate';
 import { WellbeingView } from './WellbeingView';
 import { MealsAndMenuPlanningView } from '../meals/MealsAndMenuPlanningView';
 import { PersonalStylingView } from '../styling/PersonalStylingView';
-import { calculateCycleStatus } from '../../lib/cycleUtils';
+import { calculateCycleStatus, PHASE_DETAILS } from '../../lib/cycleUtils';
+import { getMoonPhase } from '../../lib/moonPhase';
 import { calculateWaterStats } from '../../lib/healthUtils';
 
 export type PriveSubTab =
@@ -293,20 +294,15 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
                 <Activity className="w-3.5 h-3.5" />
               </div>
               <div className="font-serif text-lg text-[var(--text-primary)] capitalize">
-                {cycleProfile.trackingEnabled
-                  ? cycleStatus.activePhase === 'follicular'
-                    ? isNl ? 'Folliculaire Fase' : 'Follicular Phase'
-                    : cycleStatus.activePhase === 'ovulatory'
-                    ? isNl ? 'Ovulatoire Fase' : 'Ovulatory Phase'
-                    : cycleStatus.activePhase === 'luteal'
-                    ? isNl ? 'Luteale Fase' : 'Luteal Phase'
-                    : isNl ? 'Menstruele Fase' : 'Menstrual Phase'
-                  : isNl ? 'Niet geactiveerd' : 'Not active'}
+                {cycleProfile.trackingEnabled ? PHASE_DETAILS[cycleStatus.activePhase].title : 'Niet geactiveerd'}
               </div>
               <p className="text-[11px] text-[var(--text-secondary)]">
                 {cycleProfile.trackingEnabled
                   ? `${isNl ? 'Dag' : 'Day'} ${cycleStatus.cycleDay} • ${cycleStatus.daysUntilNextPeriod} ${isNl ? 'dagen tot menstruatie' : 'days to period'}`
                   : isNl ? 'Tik om cyclus in te stellen' : 'Tap to set up cycle'}
+              </p>
+              <p className="text-[11px] text-[var(--text-secondary)]">
+                <span aria-hidden="true">{getMoonPhase().emoji}</span> {getMoonPhase().name}
               </p>
             </div>
 

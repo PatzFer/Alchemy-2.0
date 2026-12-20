@@ -60,7 +60,8 @@ import { Sparkles } from 'lucide-react';
 import { MorningCheckInModal } from './components/MorningCheckInModal';
 import { purgeExpiredDailyCheckIns } from './lib/healthUtils';
 import { createAlchemyBackup, downloadAlchemyBackupFile, verifyAlchemyBackup, isBackupFileSizeAllowed } from './lib/backup';
-import { isValidCalendarDate } from './lib/calendarDate';
+import { isValidCalendarDate, getLocalCalendarDateString } from './lib/calendarDate';
+import { getMarilunaCycleHint } from './lib/cycleUtils';
 
 const getLocalDateString = (date = new Date()): string => {
   const year = date.getFullYear();
@@ -1198,6 +1199,8 @@ export default function App() {
             onOpenJarvis={() => setIsAssistantOpen(true)}
             ideas={state.ideas}
             onOpenMariluna={() => { setActiveWorld('mariluna'); setCurrentTab('mariluna'); }}
+            cycleProfile={state.cycleProfile}
+            onOpenCycle={() => { setActiveWorld('personal'); setCurrentTab('cycle'); }}
             lang={userLang}
           />
         )}
@@ -1251,6 +1254,7 @@ export default function App() {
 
         {currentTab === 'mariluna' && (
           <MarilunaHubView
+            cycleHint={getMarilunaCycleHint(state.cycleProfile, getLocalCalendarDateString())}
             contentPlan={state.contentPlan}
             onAddContentPost={handleAddContentPost}
             onUpdateContentPlan={(plan) => setState((prev) => ({ ...prev, contentPlan: plan }))}

@@ -618,6 +618,8 @@ export interface CycleProfile {
   overridePhase?: CyclePhase;  // user manual correction if desired
   trackingEnabled: boolean;
   privacyLocked: boolean;      // ensures cycle stays in Personal realm only
+  /** Opt-in (default off): show only the current cycle phase as planning context in Mariluna. Dates never leave Privé. */
+  shareWithMariluna?: boolean;
   lastUpdated: string;
 }
 

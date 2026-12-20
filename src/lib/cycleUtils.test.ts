@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calculateCycleStatus, hasValidCycleAnchor } from './cycleUtils';
+import { calculateCycleStatus, hasValidCycleAnchor, getMarilunaCycleHint } from './cycleUtils';
 import type { CycleProfile } from '../types';
 
 const profile = (overridePhase?: CycleProfile['overridePhase']): CycleProfile => ({
@@ -56,4 +56,14 @@ test('cycle calculations use the exact date-only anchor rather than a timezone-s
     history: [{ id: 'period-autumn', startDate: '2026-10-25', confirmedByUser: true }],
   }, '2026-11-01');
   assert.equal(status.cycleDay, 8);
+});
+
+test('Mariluna only gets a phase hint after an explicit opt-in, never dates', () => {
+  assert.equal(getMarilunaCycleHint(profile(), '2026-11-19'), undefined);
+  assert.equal(getMarilunaCycleHint({ ...profile(), shareWithMariluna: false }, '2026-11-19'), undefined);
+  assert.equal(getMarilunaCycleHint({ ...profile(), shareWithMariluna: true, trackingEnabled: false }, '2026-11-19'), undefined);
+  const hint = getMarilunaCycleHint({ ...profile(), shareWithMariluna: true }, '2026-11-19');
+  assert.ok(hint);
+  assert.deepEqual(Object.keys(hint!).sort(), ['focus', 'title']);
+  assert.ok(!/\d{4}-\d{2}-\d{2}/.test(JSON.stringify(hint)));
 });

@@ -1,6 +1,8 @@
 import React from 'react';
 import { CalendarDays, CheckCircle2, Circle, Clock, ArrowRight, Sparkles, Target } from 'lucide-react';
-import { Task, CalendarEvent, ActiveWorldFilter, Idea } from '../../types';
+import { Task, CalendarEvent, ActiveWorldFilter, Idea, CycleProfile } from '../../types';
+import { getMoonPhase } from '../../lib/moonPhase';
+import { calculateCycleStatus, hasValidCycleAnchor, PHASE_DETAILS, getMarilunaCycleHint } from '../../lib/cycleUtils';
 import { getIsoWeekKey, getWeekFocusIdeas, getWeekNumber } from '../../lib/weekFocus';
 import { groupTasksForToday } from '../../lib/todayDashboardModel';
 import { calculateBusyMinutes } from '../../lib/scheduleCapacity';
@@ -15,6 +17,8 @@ interface TodayDashboardViewProps {
   onOpenJarvis: () => void;
   ideas?: Idea[];
   onOpenMariluna?: () => void;
+  cycleProfile?: CycleProfile;
+  onOpenCycle?: () => void;
   lang?: 'nl' | 'en';
 }
 
@@ -24,8 +28,22 @@ const localDate = () => {
 };
 
 export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
-  tasks, events, activeWorld, onToggleTask, onOpenTasks, onOpenCalendar, onOpenJarvis, ideas = [], onOpenMariluna, lang = 'nl'
+  tasks, events, activeWorld, onToggleTask, onOpenTasks, onOpenCalendar, onOpenJarvis, ideas = [], onOpenMariluna, cycleProfile, onOpenCycle, lang = 'nl'
 }) => {
+  const moon = getMoonPhase();
+  const todayStr = localDate();
+  // Cycle stays private: in the Mariluna world only the opt-in phase hint is shown.
+  const cycleLine = (() => {
+    if (!cycleProfile) return null;
+    if (activeWorld === 'mariluna') {
+      const hint = getMarilunaCycleHint(cycleProfile, todayStr);
+      return hint ? `${hint.title} · ${hint.focus}` : null;
+    }
+    if (!cycleProfile.trackingEnabled || !hasValidCycleAnchor(cycleProfile, todayStr)) return null;
+    const st = calculateCycleStatus(cycleProfile, todayStr);
+    const d = PHASE_DETAILS[st.activePhase];
+    return `${d.title} · dag ${st.cycleDay} · ${d.suggestedFocus}`;
+  })();
   const weekKey = getIsoWeekKey();
   const weekFocus = activeWorld === 'personal' ? [] : getWeekFocusIdeas(ideas, weekKey);
   const nl = lang === 'nl';
@@ -60,6 +78,14 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
         <Sparkles size={16}/>{nl ? 'Sparren met Jarvis' : 'Talk with Jarvis'}
       </button>
     </header>
+
+    <section id="today-rhythm" className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-5 space-y-2">
+      <div className="flex items-center gap-2 text-sm font-semibold text-[var(--accent-secondary)]"><span aria-hidden="true">{moon.emoji}</span>Ritme vandaag</div>
+      <p className="text-sm"><strong className="font-medium">{moon.name}</strong> <span className="text-[var(--text-secondary)]">· {moon.theme}</span></p>
+      {cycleLine
+        ? <p className="text-sm text-[var(--text-secondary)]"><strong className="font-medium text-[var(--text-primary)]">Cyclus:</strong> {cycleLine}</p>
+        : activeWorld !== 'mariluna' && onOpenCycle && <button onClick={onOpenCycle} className="text-xs text-[var(--text-secondary)] underline-offset-2 hover:underline">Cyclus instellen in Privé</button>}
+    </section>
 
     {activeWorld !== 'personal' && onOpenMariluna && <section id="today-week-focus" className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-5">
       <div className="flex items-center justify-between gap-3">

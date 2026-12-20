@@ -46,6 +46,7 @@ import {
 import { MarilunaContentSection } from '../mariluna/MarilunaContentSection';
 import { MarilunaIdeaSanctuary } from '../mariluna/MarilunaIdeaSanctuary';
 import { MarilunaWeekFocusCard } from '../mariluna/MarilunaWeekFocusCard';
+import type { CycleHint } from '../MoonRhythmStrip';
 import { MarilunaIdeaSparringModal } from '../mariluna/MarilunaIdeaSparringModal';
 import { MarilunaProjectsSection } from '../mariluna/MarilunaProjectsSection';
 import { MarilunaStrategySection } from '../mariluna/MarilunaStrategySection';
@@ -81,6 +82,8 @@ interface MarilunaHubViewProps {
   onToggleTask?: (taskId: string) => void;
   onSaveTask?: (task: Partial<Task>) => void;
   ideas?: Idea[];
+  /** Only set when the owner opted in; carries the phase name and a tip, never cycle dates. */
+  cycleHint?: CycleHint;
   onSaveIdea?: (idea: Partial<Idea>) => void;
   onArchiveIdea?: (ideaId: string) => void;
   onConvertToProject?: (ideaId: string) => void;
@@ -113,6 +116,7 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
   onSaveTask,
   ideas = [],
   onSaveIdea,
+  cycleHint,
   onArchiveIdea,
   onConvertToProject,
   goals = [],
@@ -926,6 +930,7 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
           ideas={ideas}
           offerings={offerings}
           onOpenSparring={handleSparringOpen}
+          cycleHint={cycleHint}
           isNl={isNl}
         />
       )}

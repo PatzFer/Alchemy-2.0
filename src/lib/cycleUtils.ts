@@ -30,80 +30,80 @@ export interface PhaseEducationalDetails {
 
 export const PHASE_DETAILS: Record<CyclePhase, PhaseEducationalDetails> = {
   menstrual: {
-    title: 'Menstrual Phase',
-    subheading: 'Internal Winter / Grounded Sanctuary',
+    title: 'Menstruatiefase',
+    subheading: 'Innerlijke winter · rust en aarding',
     generalExperiences: [
-      'Some people experience lower physical energy or an increased need for restorative rest.',
-      'You may notice heightened intuitive clarity and a natural inclination toward quiet reflection.',
-      'Appetite and comfort levels can vary; some experience mild cramps or sensory sensitivity.',
+      'Je kunt minder lichamelijke energie hebben en meer behoefte aan rust.',
+      'Je intuïtie kan helderder zijn; stille reflectie voelt vaak natuurlijk.',
+      'Eetlust en comfort wisselen; lichte krampen of gevoeligheid voor prikkels komen voor.',
     ],
-    contextualTone: 'Grounded, patient, restorative',
+    contextualTone: 'Rustig, geduldig, herstellend',
     planningGuidance: [
-      'Protect your 16:30 working boundary with extra firmness.',
-      'Keep your daily task list to 1–2 essential priorities; leave ample breathing room between meetings.',
-      'Suitable for reflective review, journaling, and unhurried discernment rather than rapid sprints.',
+      'Bewaak je eindtijd van 16:30 extra goed.',
+      'Hou het bij 1–2 belangrijke taken per dag en laat ruimte tussen afspraken.',
+      'Goed voor terugblikken, journalen en rustig afwegen, niet voor haastwerk.',
     ],
-    nourishmentNuance: 'Warm, mineral-rich broths, gentle hydration, grounding foods.',
-    suggestedFocus: 'Reflect, declutter non-essentials, and rest without guilt.',
+    nourishmentNuance: 'Warme bouillons rijk aan mineralen, voldoende drinken, aardend eten.',
+    suggestedFocus: 'Reflecteer, laat overbodige dingen los en rust zonder schuldgevoel.',
     gentleCaveat:
-      'General biological pattern; your day-to-day energy may vary based on sleep, stress, and workload.',
+      'Algemeen patroon; je energie hangt ook af van slaap, stress en werkdruk.',
   },
   follicular: {
-    title: 'Follicular Phase',
-    subheading: 'Internal Spring / Emerging Momentum',
+    title: 'Folliculaire fase',
+    subheading: 'Innerlijke lente · nieuwe energie',
     generalExperiences: [
-      'Energy and mental curiosity may begin to rise for some people as estrogen increases.',
-      'You may notice renewed motivation and a refreshed appetite for starting fresh endeavors.',
-      'Some find this a productive window for creative ideation and mapping high-level roadmaps.',
+      'Energie en nieuwsgierigheid nemen vaak toe naarmate oestrogeen stijgt.',
+      'Je kunt nieuwe motivatie voelen en zin om iets nieuws te beginnen.',
+      'Een fijne periode om ideeën te bedenken en grote lijnen uit te zetten.',
     ],
-    contextualTone: 'Curious, exploratory, expansive',
+    contextualTone: 'Nieuwsgierig, onderzoekend, open',
     planningGuidance: [
-      'Suitable for brainstorming new Mariluna content pillars and visionary strategic outlines.',
-      'Good time for initiating new projects, learning fresh skills, and organizing collaborative roadmaps.',
-      'Build realistic milestones while momentum is high, without over-committing future weeks.',
+      'Geschikt om te brainstormen over nieuwe content en plannen.',
+      'Goed moment om projecten te starten en iets nieuws te leren.',
+      'Zet haalbare stappen uit zolang je energie hebt, zonder je volgende weken vol te plannen.',
     ],
-    nourishmentNuance: 'Vibrant fresh produce, lighter proteins, complex carbohydrates for sustained energy.',
-    suggestedFocus: 'Initiate new ideas, brainstorm strategic horizons, and plan.',
+    nourishmentNuance: 'Vers en kleurrijk eten, lichte eiwitten, volkoren voor stabiele energie.',
+    suggestedFocus: 'Begin met nieuwe ideeën, brainstorm en plan.',
     gentleCaveat:
-      'Rising energy is common, but not an obligation. Work at whatever cadence feels genuinely authentic.',
+      'Meer energie komt vaak voor, maar is geen verplichting. Werk in je eigen tempo.',
   },
   ovulatory: {
-    title: 'Ovulatory Phase',
-    subheading: 'Internal Summer / Expressive Radiance',
+    title: 'Ovulatiefase',
+    subheading: 'Innerlijke zomer · uitstraling',
     generalExperiences: [
-      'Some people notice a natural peak in verbal articulation, sociability, and collaborative drive.',
-      'You may feel more drawn to external connection, public speaking, or presenting complex ideas.',
-      'Physical stamina and confidence often feel elevated and expansive during this window.',
+      'Praten, contact maken en samenwerken gaan vaak vlot.',
+      'Je kunt meer zin hebben om naar buiten te treden of ideeën te presenteren.',
+      'Uithouding en zelfvertrouwen voelen vaak sterker.',
     ],
-    contextualTone: 'Articulate, collaborative, charismatic',
+    contextualTone: 'Welbespraakt, verbindend, stralend',
     planningGuidance: [
-      'Ideal for key client meetings, cohort presentations, podcast recordings, or pitches.',
-      'Channel outward charisma into publishing high-touch content pieces and networking.',
-      'Maintain adequate hydration and protect scheduled transitions so outward energy doesn’t cause depletion.',
+      'Fijn voor klantgesprekken, workshops, opnames of presentaties.',
+      'Gebruik je uitstraling voor zichtbare content en netwerken.',
+      'Drink voldoende en plan pauzes, zodat je niet leegloopt.',
     ],
-    nourishmentNuance: 'Lighter, nutrient-dense meals, cooling herbs, antioxidant-rich foods.',
-    suggestedFocus: 'Public-facing communication, client advisory, and high-impact discussions.',
+    nourishmentNuance: 'Lichte, voedzame maaltijden, verkoelende kruiden, veel groenten en fruit.',
+    suggestedFocus: 'Naar buiten communiceren, klanten begeleiden en belangrijke gesprekken.',
     gentleCaveat:
-      'Sociability is not a requirement. Prioritize what honors your genuine presence.',
+      'Sociaal zijn is geen verplichting. Doe wat echt bij je past.',
   },
   luteal: {
-    title: 'Luteal Phase',
-    subheading: 'Internal Autumn / Discernment & Refinement',
+    title: 'Luteale fase',
+    subheading: 'Innerlijke herfst · afronden en verfijnen',
     generalExperiences: [
-      'As progesterone rises, some people experience increased appetite, cravings, or a calmer physical tempo.',
-      'You may naturally prefer more structured routines, private workspaces, and lower sensory stimulation.',
-      'Discerning editorial eye is often heightened—identifying details, inconsistencies, and finishing loops.',
+      'Door stijgend progesteron kun je meer trek hebben of een trager tempo.',
+      'Vaste routines, een rustige werkplek en minder prikkels voelen fijner.',
+      'Je oog voor detail is scherp: goed om dingen na te kijken en af te ronden.',
     ],
-    contextualTone: 'Discerning, meticulous, structured',
+    contextualTone: 'Kritisch, nauwkeurig, gestructureerd',
     planningGuidance: [
-      'Excellent phase for editing, proofreading, organizing files, and closing open loops.',
-      'Prioritize finishing existing commitments over initiating five new ambitious projects.',
-      'Allow more flexibility for breaks; avoid scheduling heavy back-to-back social commitments if feeling sensitive.',
+      'Goede fase om te herwerken, na te lezen, op te ruimen en af te ronden.',
+      'Maak eerst af wat loopt, in plaats van vijf nieuwe projecten te starten.',
+      'Plan meer pauzes en vermijd veel sociale afspraken na elkaar als je gevoelig bent.',
     ],
-    nourishmentNuance: 'Warm complex carbs (sweet potatoes, oats), magnesium-rich cacao, satisfying healthy fats.',
-    suggestedFocus: 'Refine, edit, tie up loose ends, and prepare comfortable space for restorative rest.',
+    nourishmentNuance: 'Warme volkoren (zoete aardappel, haver), cacao met magnesium, gezonde vetten.',
+    suggestedFocus: 'Verfijn, werk af en maak ruimte voor rust.',
     gentleCaveat:
-      'Energy may fluctuate day-to-day. If you notice lower stamina, simplify your daily agenda.',
+      'Je energie kan per dag wisselen. Voel je minder, maak je dag eenvoudiger.',
   },
 };
 
@@ -255,77 +255,77 @@ export function getWeeklyCycleInsight(status: CalculatedCycleStatus): WeeklyCycl
   switch (phase) {
     case 'menstrual':
       return {
-        headline: 'Menstrual Phase — Restorative Baseline',
+        headline: 'Menstruatiefase · herstel',
         estimatedPhase: 'menstrual',
-        phaseLabel: 'Menstrual Phase',
+        phaseLabel: 'Menstruatiefase',
         whatYouMightNotice:
-          'Lower physical stamina, intermittent fatigue, or a desire for quiet sanctuary and fewer social obligations.',
+          'Minder uithouding, af en toe moe, behoefte aan rust en minder afspraken.',
         whatCouldBeUseful:
-          'Protecting your 16:30 working boundary, keeping evenings unhurried, and allowing longer morning warmups.',
+          'Je eindtijd van 16:30 bewaken, rustige avonden en een trage start in de ochtend.',
         whatToPrioritize:
-          'Core essential deliverables only (1–2 per day), reflective review, and gentle somatic movement.',
+          'Alleen het belangrijkste (1–2 per dag), terugblikken en zachte beweging.',
         whatToAvoid:
-          'Packing back-to-back presentations, high-friction negotiations, or demanding rapid-turnaround deadlines.',
+          'Presentaties na elkaar, moeilijke onderhandelingen of krappe deadlines.',
         practicalSuggestions: [
-          'Schedule 15-minute buffers before and after any client advisory sessions.',
-          'Prepare comforting herbal infusions and reserve Friday evening for restorative rest.',
+          'Plan 15 minuten ruimte voor en na een klantsessie.',
+          'Zet een warme kruidenthee en hou vrijdagavond vrij voor rust.',
         ],
       };
 
     case 'follicular':
       return {
-        headline: 'Follicular Phase — Creative Momentum',
+        headline: 'Folliculaire fase · creatieve energie',
         estimatedPhase: 'follicular',
-        phaseLabel: 'Follicular Phase',
+        phaseLabel: 'Folliculaire fase',
         whatYouMightNotice:
-          'Rising mental clarity, natural curiosity, and an appetite for mapping new initiatives and exploring ideas.',
+          'Meer helderheid, nieuwsgierigheid en zin om nieuwe ideeën uit te werken.',
         whatCouldBeUseful:
-          'Initiating high-leverage studio projects, structuring your quarterly editorial pipeline, and scheduling deep work blocks.',
+          'Belangrijke projecten starten, je contentplanning uitzetten en focusblokken plannen.',
         whatToPrioritize:
-          'Brainstorming, drafting new essays/offerings, outlining client strategies, and engaging new concepts.',
+          'Brainstormen, nieuwe teksten of aanbod schrijven en nieuwe ideeën verkennen.',
         whatToAvoid:
-          'Prematurely committing to too many long-term recurring tasks while feeling enthusiastic.',
+          'Uit enthousiasme te veel langlopende verplichtingen aangaan.',
         practicalSuggestions: [
-          'Dedicate a 90-minute morning block on Wednesday to visionary content drafting.',
-          'Take walking brainstorming sessions to channel creative ideas.',
+          'Reserveer een ochtendblok van 90 minuten om content te schrijven.',
+          'Brainstorm tijdens een wandeling.',
         ],
       };
 
     case 'ovulatory':
       return {
-        headline: 'Ovulatory Phase — Articulate Presence',
+        headline: 'Ovulatiefase · zichtbaar zijn',
         estimatedPhase: 'ovulatory',
-        phaseLabel: 'Ovulatory Phase',
+        phaseLabel: 'Ovulatiefase',
         whatYouMightNotice:
-          'Heightened communicative confidence, social ease, and energy for collaborative connection.',
+          'Meer zelfvertrouwen in communicatie en zin in contact.',
         whatCouldBeUseful:
-          'Delivering live cohort sessions, client advisory reviews, recording podcast or audio pieces, and networking.',
+          'Workshops geven, klantgesprekken, audio of video opnemen en netwerken.',
         whatToPrioritize:
-          'High-touch conversations, outward-facing communications, and decisive strategic decisions.',
+          'Belangrijke gesprekken, naar buiten communiceren en knopen doorhakken.',
         whatToAvoid:
-          'Over-committing every free hour to meetings simply because energy feels abundant right now.',
+          'Elk vrij uur volplannen omdat je nu veel energie hebt.',
         practicalSuggestions: [
-          'Host strategic client alignment calls during this window.',
-          'Record voice notes or video snippets for Mariluna while articulation feels effortless.',
+          'Plan in deze periode je klantgesprekken.',
+          'Neem spraakmemo’s of korte video’s op voor Mariluna.',
         ],
       };
 
     case 'luteal':
       return {
-        headline: 'Luteal Phase — Discerning Refinement',
+        headline: 'Luteale fase · afronden',
         estimatedPhase: 'luteal',
-        phaseLabel: 'Luteal Phase',
+        phaseLabel: 'Luteale fase',
         whatYouMightNotice:
-          'Heightened editorial sensitivity, increased appetite, and a preference for structured, calm workspaces.',
+          'Scherp oog voor detail, meer trek en behoefte aan rust en structuur.',
         whatCouldBeUseful:
-          'Organizing digital folders, editing existing drafts, wrapping up invoices, and enjoying comforting meals.',
+          'Mappen opruimen, teksten herwerken, facturen afronden en warm eten.',
         whatToPrioritize:
-          'Finishing open loops and polishing existing work over initiating five brand new ambitious projects.',
+          'Afmaken wat loopt in plaats van nieuwe projecten te starten.',
         whatToAvoid:
-          'Unnecessary sensory overstimulation, crowded social gatherings, or harsh self-critique.',
+          'Te veel prikkels, drukke bijeenkomsten of te streng zijn voor jezelf.',
         practicalSuggestions: [
-          'Focus on refining and proofreading your masterclass and newsletter materials.',
-          'Keep nourishing, warm snacks on hand and avoid cutting short your sleep schedule.',
+          'Lees je teksten en nieuwsbrief rustig na en verfijn ze.',
+          'Hou voedzame, warme snacks bij de hand en bewaak je slaap.',
         ],
       };
   }
@@ -350,27 +350,27 @@ export function synthesizeEnergyAndCycleGuidance(
     switch (energy) {
       case 'very_low':
         return {
-          headline: 'Preserve Energy (User Reported: Very Low)',
+          headline: 'Spaar je energie (jij: heel laag)',
           guidanceText:
-            'You reported very low energy today. This takes precedence over all cycle estimates. Defer non-critical tasks, protect your 16:30 stop strictly, and take gentle rest.',
+            'Je energie is vandaag heel laag. Dat gaat voor op de cyclusinschatting. Schuif wat niet dringend is op, stop om 16:30 en rust.',
           recommendedTaskCap: 1,
           bufferMinutes: 25,
           energySource: 'User-Reported',
         };
       case 'low':
         return {
-          headline: 'Gentle Cadence (User Reported: Low)',
+          headline: 'Rustig aan (jij: laag)',
           guidanceText:
-            'Honoring your low energy report. Prioritize 1 or 2 essential items and decline unsolicited demands today.',
+            'Je energie is laag. Kies 1 of 2 belangrijke dingen en zeg vandaag vaker nee.',
           recommendedTaskCap: 2,
           bufferMinutes: 20,
           energySource: 'User-Reported',
         };
       case 'normal':
         return {
-          headline: 'Balanced Rhythm (User Reported: Normal)',
+          headline: 'Gewoon tempo (jij: normaal)',
           guidanceText:
-            'Steady, sustainable energy reported. Proceed with planned deep work blocks while maintaining calm buffers.',
+            'Stabiele energie. Werk je planning af en hou rustige pauzes.',
           recommendedTaskCap: 3,
           bufferMinutes: 15,
           energySource: 'User-Reported',
@@ -378,9 +378,9 @@ export function synthesizeEnergyAndCycleGuidance(
       case 'good':
       case 'high':
         return {
-          headline: 'Expansive Capacity (User Reported: High)',
+          headline: 'Veel energie (jij: hoog)',
           guidanceText:
-            'High vitality reported today. Excellent for key strategic focus, while still honoring your evening me-time threshold.',
+            'Veel energie vandaag. Goed voor belangrijk werk, maar hou je avond vrij voor jezelf.',
           recommendedTaskCap: 4,
           bufferMinutes: 10,
           energySource: 'User-Reported',
@@ -392,39 +392,54 @@ export function synthesizeEnergyAndCycleGuidance(
   switch (status.activePhase) {
     case 'menstrual':
       return {
-        headline: 'Restorative Tempo (Estimated Menstrual)',
+        headline: 'Herstellend tempo (geschat: menstruatie)',
         guidanceText:
-          'Estimated menstrual window: Suggesting a gentle daily volume with 1–2 key focal points and generous buffers.',
+          'Geschatte menstruatiefase: een rustige dag met 1–2 belangrijke punten en veel ruimte.',
         recommendedTaskCap: 2,
         bufferMinutes: 20,
         energySource: 'Cycle Baseline',
       };
     case 'follicular':
       return {
-        headline: 'Emerging Momentum (Estimated Follicular)',
+        headline: 'Nieuwe energie (geschat: folliculair)',
         guidanceText:
-          'Estimated follicular window: Favorable for strategic ideation and initiating projects with spacious pacing.',
+          'Geschatte folliculaire fase: fijn om ideeën uit te werken en projecten te starten.',
         recommendedTaskCap: 3,
         bufferMinutes: 15,
         energySource: 'Cycle Baseline',
       };
     case 'ovulatory':
       return {
-        headline: 'Expressive Presence (Estimated Ovulatory)',
+        headline: 'Zichtbaar zijn (geschat: ovulatie)',
         guidanceText:
-          'Estimated ovulatory window: Well-suited for communicative impact, client sessions, and expressive tasks.',
+          'Geschatte ovulatiefase: goed voor communicatie, klantsessies en zichtbaar werk.',
         recommendedTaskCap: 3,
         bufferMinutes: 15,
         energySource: 'Cycle Baseline',
       };
     case 'luteal':
       return {
-        headline: 'Grounded Completion (Estimated Luteal)',
+        headline: 'Rustig afronden (geschat: luteaal)',
         guidanceText:
-          'Estimated luteal window: Favorable for finishing open loops, organizing, and resisting unnecessary commitments.',
+          'Geschatte luteale fase: goed om af te ronden, op te ruimen en niet te veel aan te nemen.',
         recommendedTaskCap: 2,
         bufferMinutes: 20,
         energySource: 'Cycle Baseline',
       };
   }
+}
+
+/**
+ * The only cycle information Mariluna may see: phase name and a short focus,
+ * and only when the owner explicitly opted in. Never dates, notes or check-ins.
+ */
+export function getMarilunaCycleHint(
+  profile: CycleProfile | undefined,
+  currentDateStr?: string
+): { title: string; focus: string } | undefined {
+  if (!profile || profile.shareWithMariluna !== true || !profile.trackingEnabled) return undefined;
+  if (!hasValidCycleAnchor(profile, currentDateStr)) return undefined;
+  const status = calculateCycleStatus(profile, currentDateStr);
+  const details = PHASE_DETAILS[status.activePhase];
+  return { title: details.title, focus: details.suggestedFocus };
 }

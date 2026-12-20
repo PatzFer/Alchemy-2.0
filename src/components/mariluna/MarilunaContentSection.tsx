@@ -39,6 +39,8 @@ import {
   CONTENT_STATUSES,
   getStatusLabel,
 } from './pillarUtils';
+import { MoonRhythmStrip, type CycleHint } from '../MoonRhythmStrip';
+import { getMoonPhaseForDateString } from '../../lib/moonPhase';
 
 interface MarilunaContentSectionProps {
   contentPlan: ContentPlan;
@@ -48,6 +50,8 @@ interface MarilunaContentSectionProps {
   ideas: Idea[];
   offerings?: MarilunaOffering[];
   onOpenSparring?: (idea: Idea) => void;
+  /** Present only when the owner opted in to share her cycle phase with Mariluna. */
+  cycleHint?: CycleHint;
   isNl?: boolean;
 }
 
@@ -61,6 +65,7 @@ export const MarilunaContentSection: React.FC<MarilunaContentSectionProps> = ({
   ideas,
   offerings = [],
   onOpenSparring,
+  cycleHint,
   isNl = true,
 }) => {
   const [viewMode, setViewMode] = useState<ViewMode>('list');
@@ -419,6 +424,8 @@ export const MarilunaContentSection: React.FC<MarilunaContentSectionProps> = ({
         </div>
       </div>
 
+      <MoonRhythmStrip title="Maanritme voor je content" cycleHint={cycleHint} />
+
       {/* CONTENT BALANCE SUMMARY CARD */}
       <div className="rounded-3xl border border-[#D5C6AF] bg-[#FAF8F3] p-5 sm:p-6 shadow-sm space-y-4">
         <div className="flex items-center justify-between">
@@ -678,6 +685,11 @@ export const MarilunaContentSection: React.FC<MarilunaContentSectionProps> = ({
                           <span className="flex items-center gap-1 font-mono text-[#554C42]">
                             <CalendarIcon className="w-3 h-3 text-[#8C7654]" />
                             {post.scheduledDate}
+                            {getMoonPhaseForDateString(post.scheduledDate) && (
+                              <span title={getMoonPhaseForDateString(post.scheduledDate)!.name} aria-label={getMoonPhaseForDateString(post.scheduledDate)!.name}>
+                                {getMoonPhaseForDateString(post.scheduledDate)!.emoji}
+                              </span>
+                            )}
                           </span>
                         )}
                         {post.campaign && (
