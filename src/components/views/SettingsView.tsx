@@ -646,10 +646,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <div className="pt-4 border-t border-[var(--border-subtle)] flex items-center justify-between">
               <div>
                 <span className="text-xs font-medium text-[var(--status-danger)] block">
-                  Reset Environment
+                  Omgeving resetten
                 </span>
                 <span className="text-[11px] text-[var(--text-muted)]">
-                  Clears all local storage and restores default state.
+                  Wist lokaal opgeslagen gegevens en herstelt de standaardinstellingen.
                 </span>
               </div>
               <button
@@ -661,7 +661,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 }}
                 className="px-4 py-1.5 rounded-lg border border-[#6B3B37] bg-[#332321] text-xs font-medium text-[var(--status-danger)] hover:bg-[var(--surface-raised)] transition cursor-pointer"
               >
-                Reset to Default
+                Herstellen naar standaard
               </button>
             </div>
           </div>
