@@ -15,7 +15,7 @@ const config: SupabaseServerConfig = {
   serviceRoleKey: 'server-only-key',
 };
 const now = new Date('2026-11-26T12:00:00.000Z');
-const future = new Date('2026-11-27T12:00:00.000Z');
+const future = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
 function row(overrides: Partial<DurableSessionRecord> = {}): DurableSessionRecord {
   return {
