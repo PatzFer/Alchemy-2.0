@@ -81,6 +81,9 @@ export interface GeminiVisionOptions {
 
 export const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
 export const DEFAULT_AI_TIMEOUT_MS = 45_000;
+// Upper bound for one Jarvis request including all retries and backoff, so the
+// browser never waits minutes for an answer. Each attempt gets the remaining budget.
+export const MAX_TOTAL_AI_DURATION_MS = 50_000;
 export const MAX_AI_RETRIES = 2;
 // Gemini 503s indicate temporary service capacity pressure. Start with a meaningful
 // pause and use bounded exponential backoff rather than immediately repeating requests.
@@ -318,13 +321,16 @@ async function executeGeminiWithResilience(
   const sleep = options.sleep || defaultSleep;
 
   let lastReason: AiFailureReason = 'provider_error';
+  const deadline = Date.now() + Math.max(timeoutMs, MAX_TOTAL_AI_DURATION_MS);
 
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     const attemptStartedAt = Date.now();
+    const remainingMs = deadline - attemptStartedAt;
+    if (remainingMs < 1) break;
     try {
       const response = await runWithTimeout(
         (signal) => client.models.generateContent(buildRequest(signal)),
-        timeoutMs,
+        Math.min(timeoutMs, remainingMs),
       );
 
       const text = typeof response?.text === 'string' ? response.text.trim() : '';
@@ -375,6 +381,8 @@ async function executeGeminiWithResilience(
       const retryDelayMs = options.sleep
         ? backoffMs
         : Math.round(backoffMs * (0.8 + Math.random() * 0.4));
+      // Do not start a retry that cannot finish within the total budget.
+      if (Date.now() + retryDelayMs + 5_000 > deadline) break;
       console.info('[Alchemy AI] Retrying Gemini request', {
         model,
         nextAttempt: attempt + 2,

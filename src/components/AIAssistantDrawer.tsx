@@ -383,7 +383,7 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
           {isThinking && (
             <div className="flex items-center gap-2 p-3 bg-[#FFFFFF] border border-[#EAE3D5] rounded-2xl w-fit text-xs text-[#7A7167]">
               <Sparkles className="w-3.5 h-3.5 text-[#C5A880] animate-spin" />
-              <span>Contemplating schedule and strategic context...</span>
+              <span>Jarvis denkt na… dit kan tot een minuut duren.</span>
             </div>
           )}
           <div ref={messagesEndRef} />
