@@ -41,3 +41,16 @@ test('calendar event validation rejects blank titles and impossible dates', () =
 test('calendar event validation accepts a real date and valid title and time range', () => {
   assert.equal(validateCalendarEventInput({ title: ' Tandarts ', date: '2026-11-20', startTime: '10:00', endTime: '11:00' }), null);
 });
+
+test('calendar event validation rejects titles longer than 160 characters', () => {
+  assert.equal(
+    validateCalendarEventInput({
+      title: 'x'.repeat(161),
+      date: '2026-11-20',
+      startTime: '10:00',
+      endTime: '11:00',
+    }),
+    'De titel mag maximaal 160 tekens bevatten.',
+  );
+});
+
