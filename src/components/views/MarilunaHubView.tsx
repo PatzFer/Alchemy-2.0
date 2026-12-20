@@ -990,6 +990,7 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
             connectedProjectId: undefined,
             contentPillar: undefined,
             relatedContentIds: [],
+            weekFocus: undefined,
           })}
           onOpenSparring={handleSparringOpen}
           onConvertToContent={handleStartConvertToContent}

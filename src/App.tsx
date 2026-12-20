@@ -5,6 +5,7 @@ import {
 } from './components/Navigation';
 import { HomeLauncher } from './components/HomeLauncher';
 import { TodayDashboardView } from './components/views/TodayDashboardView';
+import { watNuPromptWithEnergy } from './lib/jarvisPrompts';
 import { AIAssistantDrawer } from './components/AIAssistantDrawer';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { NotificationCenterModal } from './components/NotificationCenterModal';
@@ -853,9 +854,22 @@ export default function App() {
         subtasks: [],
         createdAt: getLocalDateString(),
       });
+      // When the task came from an existing idea in the same world, that idea is done.
+      const sourceIdea = typeof payload.ideaId === 'string'
+        ? state.ideas.find((idea) => idea.id === payload.ideaId && idea.realm === workspace)
+        : undefined;
+      if (sourceIdea) handleSaveIdea({ id: sourceIdea.id, status: 'archived', convertedToType: 'task' });
       setActiveWorld(workspace);
       setIsAssistantOpen(false);
       setCurrentTab('tasks');
+    } else if (action.type === 'MOVE_IDEA_TO_PRIVE' && workspace === 'mariluna') {
+      // Only on her confirmation, only an existing Mariluna idea, and only towards Privé.
+      const idea = typeof payload.ideaId === 'string'
+        ? state.ideas.find((item) => item.id === payload.ideaId && item.realm === 'mariluna')
+        : undefined;
+      if (idea) {
+        handleSaveIdea({ id: idea.id, realm: 'personal', connectedProjectId: undefined, contentPillar: undefined, relatedContentIds: [], weekFocus: undefined });
+      }
     } else if (action.type === 'RESCHEDULE_TASK') {
       const taskId = typeof payload.taskId === 'string' ? payload.taskId : '';
       const newDate = typeof payload.newDate === 'string' ? payload.newDate : '';
@@ -1018,15 +1032,23 @@ export default function App() {
 
   const [activeContextItem, setActiveContextItem] = useState<any>(null);
 
-  const openAssistantWithPrompt = (prompt: string, contextItem?: any) => {
+  const openAssistantWithPrompt = (prompt: string, contextItem?: any, world?: 'personal' | 'mariluna') => {
+    // Jarvis only answers within one world. Use the explicit world, then the item's realm,
+    // then the page the owner is on; without one, Jarvis asks her to choose first.
+    const itemRealm = contextItem?.realm === 'personal' || contextItem?.realm === 'mariluna' ? contextItem.realm : undefined;
+    const pageWorld = currentTab === 'mariluna' ? 'mariluna'
+      : ['prive', 'cycle', 'wellbeing'].includes(currentTab) ? 'personal'
+      : activeWorld === 'all' ? undefined : activeWorld;
+    const targetWorld = world || itemRealm || pageWorld;
+    if (targetWorld && activeWorld !== targetWorld) setActiveWorld(targetWorld);
     setActiveContextItem(contextItem || null);
     setIsAssistantOpen(true);
-    // Send directly
     const userMsg: AssistantMessage = {
       id: 'msg-' + Date.now(),
       role: 'user',
       content: prompt,
       timestamp: new Date().toISOString(),
+      ...(targetWorld ? { world: targetWorld } : {}),
     };
     handleAddAssistantMessage(userMsg);
   };
@@ -1229,6 +1251,7 @@ export default function App() {
             onOpenMariluna={() => { setActiveWorld('mariluna'); setCurrentTab('mariluna'); }}
             cycleProfile={state.cycleProfile}
             onOpenCycle={() => { setActiveWorld('personal'); setCurrentTab('cycle'); }}
+            onAskWatNu={(world) => openAssistantWithPrompt(watNuPromptWithEnergy(), undefined, world)}
             lang={userLang}
           />
         )}

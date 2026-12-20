@@ -19,6 +19,8 @@ interface TodayDashboardViewProps {
   onOpenMariluna?: () => void;
   cycleProfile?: CycleProfile;
   onOpenCycle?: () => void;
+  /** "Wat nu?": Jarvis names one next step within one world. */
+  onAskWatNu?: (world: 'personal' | 'mariluna') => void;
   lang?: 'nl' | 'en';
 }
 
@@ -28,7 +30,7 @@ const localDate = () => {
 };
 
 export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
-  tasks, events, activeWorld, onToggleTask, onOpenTasks, onOpenCalendar, onOpenJarvis, ideas = [], onOpenMariluna, cycleProfile, onOpenCycle, lang = 'nl'
+  tasks, events, activeWorld, onToggleTask, onOpenTasks, onOpenCalendar, onOpenJarvis, ideas = [], onOpenMariluna, cycleProfile, onOpenCycle, onAskWatNu, lang = 'nl'
 }) => {
   const moon = getMoonPhase();
   const todayStr = localDate();
@@ -74,9 +76,17 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
         <h1 className="mt-2 font-serif text-4xl sm:text-5xl">{nl ? 'Jouw dag, in balans.' : 'Your day, in balance.'}</h1>
         <p className="mt-2 text-sm text-[var(--text-secondary)]">{nl ? `Een helder overzicht van wat vandaag aandacht vraagt${activeWorld === 'mariluna' ? ' in Mariluna' : activeWorld === 'personal' ? ' in Privé' : ''}.` : 'A clear view of what needs your attention today.'}</p>
       </div>
-      <button onClick={onOpenJarvis} className="inline-flex items-center gap-2 rounded-full border border-[var(--border-strong)] px-4 py-2 text-sm hover:bg-[var(--surface-2)]">
-        <Sparkles size={16}/>{nl ? 'Sparren met Jarvis' : 'Talk with Jarvis'}
-      </button>
+      <div className="flex flex-wrap gap-2">
+        {onAskWatNu && (activeWorld === 'all'
+          ? <>
+              <button id="today-wat-nu-prive" onClick={() => onAskWatNu('personal')} className="inline-flex items-center gap-2 rounded-full bg-emerald-700/80 px-4 py-2 text-sm text-white hover:bg-emerald-700"><Sparkles size={16}/>Wat nu? · Privé</button>
+              <button id="today-wat-nu-mariluna" onClick={() => onAskWatNu('mariluna')} className="inline-flex items-center gap-2 rounded-full bg-purple-700/80 px-4 py-2 text-sm text-white hover:bg-purple-700"><Sparkles size={16}/>Wat nu? · Mariluna</button>
+            </>
+          : <button id="today-wat-nu" onClick={() => onAskWatNu(activeWorld)} className="inline-flex items-center gap-2 rounded-full bg-[var(--accent-primary)] px-4 py-2 text-sm text-white hover:opacity-90"><Sparkles size={16}/>Wat nu?</button>)}
+        <button onClick={onOpenJarvis} className="inline-flex items-center gap-2 rounded-full border border-[var(--border-strong)] px-4 py-2 text-sm hover:bg-[var(--surface-2)]">
+          {nl ? 'Sparren met Jarvis' : 'Talk with Jarvis'}
+        </button>
+      </div>
     </header>
 
     <section id="today-rhythm" className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-5 space-y-2">

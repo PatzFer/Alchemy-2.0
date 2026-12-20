@@ -1,4 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { getIsoWeekKey, isOpenIdea } from '../lib/weekFocus';
+import { WAT_NU_PROMPT } from '../lib/jarvisPrompts';
 import {
   Sparkles,
   X,
@@ -80,6 +82,11 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
 
   const quickPrompts = [
     {
+      label: 'Wat nu?',
+      prompt: WAT_NU_PROMPT,
+      icon: Sparkles,
+    },
+    {
       label: 'Realistische dagcapaciteit',
       prompt: 'Bekijk mijn realistische capaciteit voor vandaag.',
       icon: Calendar,
@@ -120,6 +127,7 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
     const northernSeason = month >= 3 && month <= 5 ? 'Lente'
       : month >= 6 && month <= 8 ? 'Zomer'
       : month >= 9 && month <= 11 ? 'Herfst' : 'Winter';
+    const currentWeek = getIsoWeekKey(now);
     const rawContextItem = customContextItem || activeContextItem;
     const contextRealm = rawContextItem?.realm || rawContextItem?.world || rawContextItem?.details?.realm;
     const safeContextItem = rawContextItem && contextRealm === scope ? rawContextItem : undefined;
@@ -149,9 +157,9 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
         goalId: p.goalId, taskIds: p.taskIds || [], targetDate: p.targetDate,
         description: p.description,
       })),
-      ideas: (ideas || []).filter(inScope).map((i) => ({
-        id: i.id, title: i.title, content: i.content, pillar: i.contentPillar,
-        status: i.status, realm: i.realm,
+      ideas: (ideas || []).filter(inScope).filter((i) => isOpenIdea(i)).slice(0, 40).map((i) => ({
+        id: i.id, title: i.title, content: (i.content || '').slice(0, 300), pillar: i.contentPillar,
+        status: i.status, realm: i.realm, weekFocus: i.weekFocus === currentWeek,
       })),
       goals: (goals || []).filter(inScope).map((g) => ({
         id: g.id, title: g.title, description: g.description, progress: g.progress,
