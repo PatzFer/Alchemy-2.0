@@ -790,7 +790,13 @@ router.put('/permissions', requireAppAuth, async (req: Request, res: Response) =
       if (typeof token !== 'string') throw new Error('An active app session is required.');
       const session = await new SupabaseDurableSessionStore(config).findActive(token);
       if (!session) throw new Error('The durable app session is no longer active.');
-      await new SupabaseSecurityPreferencesStore(config).save(session.owner_id, updated);
+      await new SupabaseSecurityPreferencesStore(config).save(session.owner_id, {
+        ...updated,
+        // These safeguards are immutable in the security vault; narrow the runtime booleans
+        // to the durable store's literal-true contract before persisting them.
+        aiRequiresConfirmationForModifications: true,
+        aiRequiresConfirmationForDestructive: true,
+      });
     } else if (process.env.NODE_ENV === 'production') {
       throw new Error('Durable security preference storage is required in production.');
     }
