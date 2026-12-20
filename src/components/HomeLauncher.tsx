@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowUpRight, Bell, LockKeyhole, Plus, Sparkles } from 'lucide-react';
+import { ArrowUpRight, Bell, Settings, Plus, Sparkles } from 'lucide-react';
 
 interface HomeLauncherProps {
   onEnterMariluna: () => void;
@@ -45,8 +45,8 @@ export const HomeLauncher: React.FC<HomeLauncherProps> = ({
               <Bell size={18} />
               {unreadNotificationCount > 0 && <span className="alchemy-notification-dot" />}
             </button>
-            <button type="button" onClick={onOpenSettings} className="alchemy-icon-button" aria-label={isNl ? 'Instellingen en beveiliging' : 'Settings and security'}>
-              <LockKeyhole size={18} />
+            <button type="button" onClick={onOpenSettings} className="alchemy-icon-button" aria-label={isNl ? 'Instellingen' : 'Settings'} title={isNl ? 'Instellingen' : 'Settings'}>
+              <Settings size={18} />
             </button>
           </div>
         </header>

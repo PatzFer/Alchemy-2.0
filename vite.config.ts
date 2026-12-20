@@ -30,6 +30,12 @@ export default defineConfig(() => {
               purpose: 'any',
             },
           ],
+          // Long-press the Alchemy icon on the home screen to jump straight in.
+          shortcuts: [
+            { name: 'Braindump', short_name: 'Braindump', url: '/?open=braindump', icons: [{ src: '/icon.svg', sizes: '192x192', type: 'image/svg+xml' }] },
+            { name: 'Vandaag', short_name: 'Vandaag', url: '/?open=vandaag', icons: [{ src: '/icon.svg', sizes: '192x192', type: 'image/svg+xml' }] },
+            { name: 'Instellingen', short_name: 'Instellingen', url: '/?open=instellingen', icons: [{ src: '/icon.svg', sizes: '192x192', type: 'image/svg+xml' }] },
+          ],
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],

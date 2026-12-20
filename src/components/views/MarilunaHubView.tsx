@@ -84,6 +84,8 @@ interface MarilunaHubViewProps {
   ideas?: Idea[];
   /** Only set when the owner opted in; carries the phase name and a tip, never cycle dates. */
   cycleHint?: CycleHint;
+  /** Opens directly on a sub-section, e.g. from a home-screen shortcut. */
+  initialSubTab?: MarilunaSubTab;
   onSaveIdea?: (idea: Partial<Idea>) => void;
   onArchiveIdea?: (ideaId: string) => void;
   onConvertToProject?: (ideaId: string) => void;
@@ -117,6 +119,7 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
   ideas = [],
   onSaveIdea,
   cycleHint,
+  initialSubTab,
   onArchiveIdea,
   onConvertToProject,
   goals = [],
@@ -134,7 +137,7 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
   integrations,
 }) => {
   const isNl = lang === 'nl';
-  const [activeSubTab, setActiveSubTab] = useState<MarilunaSubTab>('overview');
+  const [activeSubTab, setActiveSubTab] = useState<MarilunaSubTab>(initialSubTab ?? 'overview');
 
   // Use the browser's local calendar date; ISO/UTC can roll over a day
   // early or late for users outside UTC.

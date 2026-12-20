@@ -81,8 +81,21 @@ export default function App() {
     try { return localStorage.getItem('alchemy_last_backup_at'); } catch { return null; }
   });
   const [storageSaveError, setStorageSaveError] = useState<string | null>(null);
-  const [currentTab, setCurrentTab] = useState<NavTab>('home');
-  const [activeWorld, setActiveWorld] = useState<ActiveWorldFilter>('all');
+  // Home-screen shortcuts (long-press the app icon) open the app at a specific place.
+  const [launchTarget] = useState<string | null>(() => {
+    try { return new URLSearchParams(window.location.search).get('open'); } catch { return null; }
+  });
+  const [currentTab, setCurrentTab] = useState<NavTab>(() =>
+    launchTarget === 'instellingen' ? 'settings'
+      : launchTarget === 'vandaag' ? 'today'
+      : launchTarget === 'braindump' ? 'mariluna'
+      : 'home');
+  const [activeWorld, setActiveWorld] = useState<ActiveWorldFilter>(() => launchTarget === 'braindump' ? 'mariluna' : 'all');
+  useEffect(() => {
+    if (launchTarget) {
+      try { window.history.replaceState(null, '', window.location.pathname); } catch { /* cosmetic */ }
+    }
+  }, [launchTarget]);
   const [isAssistantOpen, setIsAssistantOpen] = useState(false);
   const [isNotificationCenterOpen, setIsNotificationCenterOpen] = useState(false);
 
@@ -1269,6 +1282,7 @@ export default function App() {
 
         {currentTab === 'mariluna' && (
           <MarilunaHubView
+            initialSubTab={launchTarget === 'braindump' ? 'brainstorm' : undefined}
             cycleHint={getMarilunaCycleHint(state.cycleProfile, getLocalCalendarDateString())}
             contentPlan={state.contentPlan}
             onAddContentPost={handleAddContentPost}
