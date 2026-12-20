@@ -1,13 +1,13 @@
 # Alchemy 2.0 — Build Roadmap to Version 1.0
 
 Status: Active delivery plan — user-approved direction
-Branch: build/phase-2-planner
+Branch: main
 
 ## Delivery decision
 
 Build Alchemy 2.0 to a complete, usable **Version 1.0 in the existing GitHub repository first**. Google AI Studio is a later portability/runtime step, not the primary development environment for this build.
 
-GitHub remains the canonical source of truth throughout implementation. Work stays on the feature branch until the product is reviewed and ready. Do not merge directly to main.
+GitHub remains the canonical source of truth throughout implementation. All implementation work is committed directly to the existing main branch, as explicitly requested by the user. Do not create branches or merge branches.
 
 ## Working agreement
 
@@ -1220,3 +1220,12 @@ A user can reliably open Alchemy without a startup security interstitial; captur
 - Added an explicit fail-closed release guard to every snapshot HTTP endpoint: all cloud snapshot reads/writes return `503 snapshot_encryption_not_ready` until application-level AES-GCM encryption, key rotation and restore tests are implemented. The underlying persistence adapter still stores JSONB payloads; do not enable or use cloud snapshot storage for real private or Mariluna data.
 - Durable passkey/TOTP/recovery credentials and persistent rate limiting remain incomplete. OAuth integrations and full Jarvis provider/runtime validation remain separate release gates.
 - GitHub Actions status, TypeScript, full tests, production build and Render deployment have not been verified for the latest changes. No green CI or production-ready claim is made.
+
+
+## Progress log — 20 December 2026 (current session)
+
+- Confirmed the latest task-dashboard correction on `main`: completed tasks are excluded from today's focus list, including tasks due today. Commit: `1acf430793b3614d3a4ebb29f2e348ebc9413d22`.
+- GitHub Actions quality gates for that commit completed successfully.
+- Updated this roadmap's working agreement to reflect the user's current instruction: work only on `main`, do not create branches, and do not merge.
+- Remaining Version 1.0 release blockers include verified durable persistence/recovery, end-to-end privacy boundary checks, supported Health Connect integration, and a verified Renpho import/sync pathway. Renpho CSV parsing exists in the codebase; this is not equivalent to a live API integration.
+- The app is not yet declared release-ready. Continue incremental implementation and only mark features complete after their relevant tests and integration checks pass.
