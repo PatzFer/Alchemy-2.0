@@ -428,9 +428,9 @@ export const TasksView: React.FC<TasksViewProps> = ({
                           <Clock className="w-3 h-3 text-[var(--text-muted)]" />
                           {task.estimatedDuration} min
                         </span>
-                        <span className={`flex items-center gap-1 ${isOverdue ? 'font-semibold text-amber-600 dark:text-amber-300' : ''}`}>
+                        <span className={`flex items-center gap-1 ${isOverdue ? 'text-[var(--text-secondary)]' : ''}`}>
                           <Calendar className="w-3 h-3" />
-                          {isOverdue ? 'Achterstallig · ' : 'Deadline · '}{formattedDueDate}
+                          {isOverdue ? 'Van eerder · mag naar later · ' : 'Deadline · '}{formattedDueDate}
                         </span>
                         {task.recurring !== 'none' && (
                           <span className="flex items-center gap-1 capitalize">

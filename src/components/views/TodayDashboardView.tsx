@@ -1,6 +1,7 @@
 import React from 'react';
 import { CalendarDays, CheckCircle2, Circle, Clock, ArrowRight, Sparkles, Target } from 'lucide-react';
-import { Task, CalendarEvent, ActiveWorldFilter, Idea, CycleProfile } from '../../types';
+import { Task, CalendarEvent, ActiveWorldFilter, Idea, CycleProfile, EnergyLevel } from '../../types';
+import { ENERGY_OPTIONS, isLowEnergy } from '../../lib/energyCheckIn';
 import { getMoonPhase } from '../../lib/moonPhase';
 import { calculateCycleStatus, hasValidCycleAnchor, PHASE_DETAILS, getMarilunaCycleHint } from '../../lib/cycleUtils';
 import { getIsoWeekKey, getWeekFocusIdeas, getWeekNumber } from '../../lib/weekFocus';
@@ -21,6 +22,11 @@ interface TodayDashboardViewProps {
   onOpenCycle?: () => void;
   /** "Wat nu?": Jarvis names one next step within one world. */
   onAskWatNu?: (world: 'personal' | 'mariluna') => void;
+  /** One-tap energy check-in (Privé data). */
+  todayEnergy?: EnergyLevel;
+  onSetEnergy?: (energy: EnergyLevel) => void;
+  /** Move a task to tomorrow: nothing is ever "late", it simply moves. */
+  onPostponeTasks?: (ids: string[]) => void;
   lang?: 'nl' | 'en';
 }
 
@@ -30,7 +36,7 @@ const localDate = () => {
 };
 
 export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
-  tasks, events, activeWorld, onToggleTask, onOpenTasks, onOpenCalendar, onOpenJarvis, ideas = [], onOpenMariluna, cycleProfile, onOpenCycle, onAskWatNu, lang = 'nl'
+  tasks, events, activeWorld, onToggleTask, onOpenTasks, onOpenCalendar, onOpenJarvis, ideas = [], onOpenMariluna, cycleProfile, onOpenCycle, onAskWatNu, todayEnergy, onSetEnergy, onPostponeTasks, lang = 'nl'
 }) => {
   const moon = getMoonPhase();
   const todayStr = localDate();
@@ -97,6 +103,19 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
         : activeWorld !== 'mariluna' && onOpenCycle && <button onClick={onOpenCycle} className="text-xs text-[var(--text-secondary)] underline-offset-2 hover:underline">Cyclus instellen in Privé</button>}
     </section>
 
+    {activeWorld !== 'mariluna' && onSetEnergy && <section id="today-energy" className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-5">
+      <div className="text-sm font-semibold text-[var(--accent-secondary)]">Hoe is je energie nu?</div>
+      <div className="mt-3 grid grid-cols-5 gap-1.5">
+        {ENERGY_OPTIONS.map(o => <button key={o.id} type="button" aria-pressed={todayEnergy === o.id} onClick={() => onSetEnergy(o.id)}
+          className={`rounded-xl border px-1 py-2 text-center text-[11px] transition ${todayEnergy === o.id ? 'border-[var(--accent-primary)] bg-[var(--surface-2)] font-semibold' : 'border-[var(--border-subtle)] hover:bg-[var(--surface-2)]'}`}>
+          <span className="block text-base" aria-hidden="true">{o.emoji}</span>{o.label}
+        </button>)}
+      </div>
+      {todayEnergy && <p className="mt-3 text-sm text-[var(--text-secondary)]">{isLowEnergy(todayEnergy)
+        ? 'Rustige dag. Doe alleen wat echt moet; de rest mag naar later. Dat is ook goed.'
+        : 'Fijn. Kies één ding dat ertoe doet en begin klein.'}</p>}
+    </section>}
+
     {activeWorld !== 'personal' && onOpenMariluna && <section id="today-week-focus" className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-5">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-sm font-semibold text-[var(--accent-secondary)]"><Target size={17}/>Weekkeuze Mariluna · week {getWeekNumber(weekKey)}</div>
@@ -114,16 +133,22 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
           <span className="rounded-full bg-[var(--surface-2)] px-3 py-1 text-xs">{todayTasks.length}</span>
         </div>
         <div className="mt-4 space-y-4">
-          {overdueCount > 0 && <div>
-            <h3 className="mb-1 px-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--text-muted)]">{nl ? 'Eerst aandacht' : 'Needs attention first'} · {overdueCount}</h3>
+          {overdueCount > 0 && <div id="today-earlier">
+            <div className="mb-1 flex items-center justify-between gap-2 px-2">
+              <h3 className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--text-muted)]">{nl ? 'Van eerder · mag naar later' : 'From earlier · can wait'}</h3>
+              {onPostponeTasks && <button type="button" onClick={() => onPostponeTasks(taskGroups.overdue.map(t => t.id))} className="text-[11px] text-[var(--text-secondary)] underline-offset-2 hover:underline">{nl ? 'Alles naar morgen' : 'All to tomorrow'}</button>}
+            </div>
             <div className="space-y-1">
-              {taskGroups.overdue.slice(0, 6).map(task => <button key={task.id} onClick={() => onToggleTask(task.id)} aria-label={nl ? `Voltooi achterstallige taak: ${task.title}` : `Complete overdue task: ${task.title}`} className="flex w-full items-start gap-3 rounded-xl border-l-2 border-amber-500/70 px-2 py-2 text-left text-sm transition hover:bg-[var(--surface-2)]">
-                <Circle size={17} className="mt-0.5 shrink-0 text-[var(--text-muted)]"/>
-                <span className="min-w-0 flex-1">
-                  <span className="block">{task.title}</span>
-                  <span className="mt-1 block text-[11px] text-[var(--text-muted)]">{nl ? 'Achterstallig' : 'Overdue'} · {priorityLabel(task.priority)}</span>
-                </span>
-              </button>)}
+              {taskGroups.overdue.slice(0, 6).map(task => <div key={task.id} className="flex items-start gap-1 rounded-xl px-2 py-2 text-sm transition hover:bg-[var(--surface-2)]">
+                <button onClick={() => onToggleTask(task.id)} aria-label={nl ? `Voltooi taak: ${task.title}` : `Complete task: ${task.title}`} className="flex min-w-0 flex-1 items-start gap-3 text-left">
+                  <Circle size={17} className="mt-0.5 shrink-0 text-[var(--text-muted)]"/>
+                  <span className="min-w-0 flex-1">
+                    <span className="block">{task.title}</span>
+                    <span className="mt-1 block text-[11px] text-[var(--text-muted)]">{priorityLabel(task.priority)}</span>
+                  </span>
+                </button>
+                {onPostponeTasks && <button type="button" onClick={() => onPostponeTasks([task.id])} aria-label={`Naar morgen: ${task.title}`} className="shrink-0 rounded-full px-2 py-1 text-[11px] text-[var(--text-secondary)] hover:bg-[var(--surface-1)]">{nl ? 'Morgen' : 'Tomorrow'}</button>}
+              </div>)}
             </div>
           </div>}
           {taskGroups.dueToday.length > 0 && <div>

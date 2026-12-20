@@ -6,6 +6,7 @@ import {
 import { HomeLauncher } from './components/HomeLauncher';
 import { TodayDashboardView } from './components/views/TodayDashboardView';
 import { watNuPromptWithEnergy } from './lib/jarvisPrompts';
+import { energyLabel, nextLocalDate } from './lib/energyCheckIn';
 import { AIAssistantDrawer } from './components/AIAssistantDrawer';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { NotificationCenterModal } from './components/NotificationCenterModal';
@@ -1032,6 +1033,8 @@ export default function App() {
 
   const [activeContextItem, setActiveContextItem] = useState<any>(null);
 
+  const todayCheckInForView = (state.dailyCheckIns || []).find((c) => c.date === getLocalDateString());
+
   const openAssistantWithPrompt = (prompt: string, contextItem?: any, world?: 'personal' | 'mariluna') => {
     // Jarvis only answers within one world. Use the explicit world, then the item's realm,
     // then the page the owner is on; without one, Jarvis asks her to choose first.
@@ -1251,7 +1254,20 @@ export default function App() {
             onOpenMariluna={() => { setActiveWorld('mariluna'); setCurrentTab('mariluna'); }}
             cycleProfile={state.cycleProfile}
             onOpenCycle={() => { setActiveWorld('personal'); setCurrentTab('cycle'); }}
-            onAskWatNu={(world) => openAssistantWithPrompt(watNuPromptWithEnergy(), undefined, world)}
+            onAskWatNu={(world) => openAssistantWithPrompt(watNuPromptWithEnergy(world === 'personal' ? energyLabel(todayCheckInForView?.energy) : undefined), undefined, world)}
+            todayEnergy={todayCheckInForView?.energy}
+            onSetEnergy={(energy) => setState((prev) => {
+              const today = getLocalDateString();
+              const existing = prev.dailyCheckIns.find((c) => c.date === today);
+              const updated = existing
+                ? prev.dailyCheckIns.map((c) => c.date === today ? { ...c, energy } : c)
+                : [{ id: `checkin-${today}`, date: today, energy, timestamp: new Date().toISOString() }, ...prev.dailyCheckIns];
+              return { ...prev, dailyCheckIns: updated };
+            })}
+            onPostponeTasks={(ids) => {
+              const tomorrow = nextLocalDate(getLocalDateString());
+              setState((prev) => ({ ...prev, tasks: prev.tasks.map((t) => ids.includes(t.id) ? { ...t, dueDate: tomorrow } : t) }));
+            }}
             lang={userLang}
           />
         )}
