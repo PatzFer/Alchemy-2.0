@@ -1280,7 +1280,7 @@ export default function App() {
 
         {(currentTab === 'prive' || currentTab === 'mylife' || currentTab === 'meals' || currentTab === 'nutrition') && (
           <PriveDomainView
-            initialSubTab={currentTab === 'meals' || currentTab === 'nutrition' ? 'nutrition' : currentTab === 'prive' ? 'cycle' : 'overview'}
+            initialSubTab={currentTab === 'meals' || currentTab === 'nutrition' ? 'nutrition' : 'overview'}
             lifeProfile={state.lifeProfile}
             onUpdateProfile={handleUpdateProfile}
             personalStyle={state.personalStyle}
