@@ -87,6 +87,47 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [newMemoryCategory, setNewMemoryCategory] = useState('Lifestyle & Energy');
   const [newMemoryRealm, setNewMemoryRealm] = useState<Realm>('personal');
   const [pushStatus, setPushStatus] = useState<string>('default');
+  const [aiProvider, setAiProvider] = useState<'local-rules' | 'gemini-server' | 'openai-server'>('local-rules');
+  const [aiProviderReady, setAiProviderReady] = useState<{ gemini: boolean; openai: boolean }>({ gemini: false, openai: false });
+  const [aiProviderBusy, setAiProviderBusy] = useState(false);
+  const [aiProviderMessage, setAiProviderMessage] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/security/status', { credentials: 'same-origin', cache: 'no-store' })
+      .then(async (response) => {
+        if (!response.ok) throw new Error('Jarvis-instellingen konden niet worden geladen.');
+        return response.json();
+      })
+      .then((data) => {
+        if (cancelled) return;
+        if (data.permissions?.activeAiProvider) setAiProvider(data.permissions.activeAiProvider);
+        setAiProviderReady({ gemini: Boolean(data.aiProviderStatus?.geminiConfigured), openai: Boolean(data.aiProviderStatus?.openAiConfigured) });
+      })
+      .catch(() => { if (!cancelled) setAiProviderMessage('Jarvis-instellingen zijn momenteel niet bereikbaar.'); });
+    return () => { cancelled = true; };
+  }, []);
+
+  const handleAiProviderChange = async (provider: 'local-rules' | 'gemini-server' | 'openai-server') => {
+    const previous = aiProvider;
+    setAiProvider(provider);
+    setAiProviderBusy(true);
+    setAiProviderMessage('');
+    try {
+      const response = await fetch('/api/security/permissions', {
+        method: 'PUT', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ activeAiProvider: provider }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.success) throw new Error(result.error || 'De AI-keuze kon niet veilig worden opgeslagen.');
+      setAiProvider(result.permissions?.activeAiProvider ?? provider);
+      setAiProviderMessage(provider === 'local-rules' ? 'Lokale privacyverwerking is actief.' : 'AI-providerkeuze opgeslagen. Afzonderlijke domeintoestemming blijft vereist.');
+    } catch (error) {
+      setAiProvider(previous);
+      setAiProviderMessage(error instanceof Error ? error.message : 'De AI-keuze kon niet worden opgeslagen.');
+    } finally { setAiProviderBusy(false); }
+  };
 
   const isNl = foundation.aboutYou.preferredLanguage !== 'en';
 
@@ -220,6 +261,26 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           onUpdateFoundation={onUpdateFoundation}
           wellbeingState={wellbeingState}
         />
+      )}
+
+      {/* Jarvis provider selection remains available while the security centre is being redesigned. */}
+      {activeTab === 'memory' && (
+        <div className="mb-6 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-2)] p-5 space-y-3">
+          <div>
+            <h3 className="font-serif text-lg font-medium text-[var(--text-primary)]">Jarvis AI-verwerking</h3>
+            <p className="mt-1 text-xs text-[var(--text-secondary)]">Kies welke engine Jarvis gebruikt. Deze keuze geeft op zichzelf geen toegang tot Privé-, cyclus-, welzijns- of Mariluna-gegevens; die toestemmingen blijven afzonderlijk gelden.</p>
+          </div>
+          <label htmlFor="jarvis-ai-provider" className="block text-xs font-medium text-[var(--text-primary)]">AI-provider</label>
+          <select id="jarvis-ai-provider" value={aiProvider} disabled={aiProviderBusy}
+            onChange={(event) => handleAiProviderChange(event.target.value as 'local-rules' | 'gemini-server' | 'openai-server')}
+            className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-1)] px-3 py-2.5 text-xs text-[var(--text-primary)] disabled:opacity-60">
+            <option value="local-rules">Lokale privacymodus (geen externe AI)</option>
+            <option value="gemini-server">Google Gemini {aiProviderReady.gemini ? '— serverkey gevonden' : '— serverkey niet bevestigd'}</option>
+            <option value="openai-server">OpenAI {aiProviderReady.openai ? '— serverkey en model gevonden' : '— serverkey/model niet bevestigd'}</option>
+          </select>
+          <p className="text-[11px] text-[var(--text-secondary)]">Gemini en OpenAI worden alleen gebruikt wanneer de relevante domeintoestemming actief is. Externe AI kan promptinhoud en toegestane context ontvangen; controleer de voorwaarden en mogelijke kosten van de gekozen provider.</p>
+          {aiProviderMessage && <p role="status" className="text-[11px] text-[var(--text-secondary)]">{aiProviderMessage}</p>}
+        </div>
       )}
 
       {/* Tab 1: Transparent Memory Engine */}
