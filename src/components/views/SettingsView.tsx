@@ -182,7 +182,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             }`}
           >
             <Layers className="w-3.5 h-3.5 text-[#C5A880]" />
-            <span>{isNl ? 'Fundament (10 gebieden)' : 'Foundation (10 areas)'}</span>
+            <span>{isNl ? 'Fundament (11 gebieden)' : 'Foundation (11 areas)'}</span>
           </button>
           <button
             onClick={() => setActiveTab('memory')}
@@ -215,17 +215,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             }`}
           >
             <Link2 className="w-3.5 h-3.5" />
-            <span>{isNl ? 'Integraties (5)' : 'Integrations (5)'}</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('security')}
-            className={`px-3.5 py-1.5 rounded-full transition cursor-pointer ${
-              activeTab === 'security'
-                ? 'bg-[var(--surface-raised)] text-[var(--text-primary)] border border-[var(--border-strong)] font-medium shadow-xs'
-                : 'bg-[var(--surface-2)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--surface-2)]'
-            }`}
-          >
-            {isNl ? 'Veiligheid & Intelligentie' : 'Assistant Intelligence'}
+            <span>{isNl ? 'Integraties (4)' : 'Integrations (4)'}</span>
           </button>
           <button
             onClick={() => setActiveTab('data')}
@@ -587,16 +577,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </div>
             <div className="flex items-start gap-2 text-[11px] text-[var(--text-secondary)]">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#A17B43]" />
-              <p>{isNl ? 'Dit zijn lokale opslag- en exportmomenten. Cloudopslag en synchronisatie zijn nog niet gekoppeld. Bewaar je JSON-reservekopie ook buiten dit toestel.' : 'These are local save and export timestamps. Cloud storage and sync are not connected yet. Keep your JSON backup outside this device too.'}</p>
+              <p>{isNl ? 'Alchemy bewaart je huidige appgegevens lokaal in deze browser. De Supabase-koppeling voor automatische synchronisatie is nog niet geactiveerd. Bewaar daarom ook een reservekopie buiten dit toestel.' : 'Alchemy currently stores app data locally in this browser. The Supabase adapter for automatic synchronization is not yet active. Keep a backup outside this device.'}</p>
             </div>
           </div>
           <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-2)] p-6 shadow-xs space-y-6">
             <div>
               <h3 className="font-serif text-lg font-medium text-[var(--text-primary)]">
-                Data Sovereignty & Local Storage
+                Gegevensopslag & Reservekopieën
               </h3>
               <p className="text-xs text-[var(--text-secondary)] mt-1 font-light">
-                Your data is currently stored in this browser. Browser storage is not encrypted yet; export a private backup regularly and keep the file somewhere safe. Cloud storage is not connected.
+                Je appgegevens worden momenteel lokaal in deze browser bewaard. Automatische cloud-synchronisatie is nog niet geactiveerd. Exporteer regelmatig een reservekopie en bewaar die op een veilige plek.
               </p>
             </div>
 
@@ -627,12 +617,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 className="flex items-center justify-center gap-2 p-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-2)] hover:bg-[var(--surface-1)] transition text-xs font-medium text-[var(--text-primary)] cursor-pointer shadow-xs"
               >
                 <Download className="w-4 h-4 text-[#8C7654]" />
-                <span>Export verified backup (JSON)</span>
+                <span>Exporteer reservekopie (JSON)</span>
               </button>
 
               <label className="flex items-center justify-center gap-2 p-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-2)] hover:bg-[var(--surface-1)] transition text-xs font-medium text-[var(--text-primary)] cursor-pointer shadow-xs">
                 <Upload className="w-4 h-4 text-[#8C7654]" />
-                <span>Verify & restore backup (JSON)</span>
+                <span>Controleer & herstel reservekopie (JSON)</span>
                 <input
                   type="file"
                   accept=".json"
