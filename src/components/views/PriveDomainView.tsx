@@ -126,8 +126,10 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
   const localNow = new Date();
   const todayStr = `${localNow.getFullYear()}-${String(localNow.getMonth() + 1).padStart(2, '0')}-${String(localNow.getDate()).padStart(2, '0')}`;
   const personalTasks = tasks.filter((t) => t.realm === 'personal');
-  const todayPersonalTasks = personalTasks.filter((t) => !t.completed && (!t.dueDate || t.dueDate <= todayStr));
-  const personalEvents = calendarEvents.filter((e) => e.realm === 'personal');
+  const todayPersonalTasks = personalTasks.filter((t) => t.status !== 'completed' && (!t.dueDate || t.dueDate <= todayStr));
+  const personalEvents = calendarEvents
+    .filter((e) => e.realm === 'personal' && e.date >= todayStr)
+    .sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime));
   const personalGoals = goals.filter((g) => g.realm === 'personal');
 
   // Cycle status for overview
