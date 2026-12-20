@@ -151,4 +151,9 @@ if (!securityPreferencesRpc.test(sql)) {
   throw new Error('Owner security preferences RPC must be pinned, server-only and executable by service_role.');
 }
 
+const pruneRpc = /create\s+or\s+replace\s+function\s+public\.prune_app_state_snapshots\s*\([\s\S]*?security\s+definer[\s\S]*?set\s+search_path\s*=\s*''[\s\S]*?revoke\s+all\s+on\s+function\s+public\.prune_app_state_snapshots\s*\(uuid,\s*integer\)\s+from\s+public,\s*anon,\s*authenticated[\s\S]*?grant\s+execute\s+on\s+function\s+public\.prune_app_state_snapshots\s*\(uuid,\s*integer\)\s+to\s+service_role/i;
+if (!pruneRpc.test(sql)) {
+  throw new Error('Snapshot history pruning RPC must be pinned, server-only and executable by service_role.');
+}
+
 process.stdout.write(`Supabase migration checks passed: ${files.length} migration(s), unique versions, required tables, RLS and server-only grants.\n`);

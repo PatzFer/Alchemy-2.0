@@ -1,4 +1,7 @@
 import { createHash } from 'node:crypto';
+import {
+  encryptSnapshotPayload, decryptSnapshotPayload, isEncryptedSnapshotEnvelope, type EncryptionEnvironment,
+} from './snapshotEncryption';
 
 export interface SupabaseServerConfig {
   url: string;
@@ -75,6 +78,23 @@ function isValidSnapshotRecord(snapshot: SnapshotRecord, ownerId: string): boole
     typeof snapshot.payload_sha256 === 'string' && /^[a-f0-9]{64}$/.test(snapshot.payload_sha256) &&
     ['migration', 'autosave', 'manual_backup', 'restore'].includes(snapshot.source) &&
     typeof snapshot.created_at === 'string' && Number.isFinite(Date.parse(snapshot.created_at));
+}
+
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+export const SNAPSHOT_HISTORY_TO_KEEP = 30;
+
+interface EncryptedSnapshotRow extends Omit<SnapshotRecord, 'payload'> {
+  payload: unknown;
+}
+
+function isEncryptedRow(row: EncryptedSnapshotRow, ownerId: string): boolean {
+  return row.owner_id === ownerId && typeof row.id === 'string' && UUID.test(row.id) &&
+    Number.isInteger(row.revision) && row.revision > 0 && row.schema_version === 1 &&
+    isEncryptedSnapshotEnvelope(row.payload) &&
+    typeof row.payload_sha256 === 'string' && /^[a-f0-9]{64}$/.test(row.payload_sha256) &&
+    ['migration', 'autosave', 'manual_backup', 'restore'].includes(row.source) &&
+    typeof row.created_at === 'string' && Number.isFinite(Date.parse(row.created_at));
 }
 
 function stableJson(value: unknown): string {
@@ -255,6 +275,74 @@ export class SupabasePersistence {
       throw new Error('Stored Alchemy snapshot integrity check failed.');
     }
     return snapshot;
+  }
+
+  /**
+   * Saves the owner's state encrypted (AES-256-GCM, owner-bound). Postgres only
+   * ever receives the ciphertext envelope; the checksum covers that envelope.
+   */
+  async saveEncryptedSnapshotForOwner(
+    ownerId: string,
+    payload: Record<string, unknown>,
+    source: 'migration' | 'autosave' | 'manual_backup' | 'restore',
+    expectedRevision: number | undefined,
+    env: EncryptionEnvironment = process.env,
+  ): Promise<SnapshotRecord> {
+    if (!UUID.test(ownerId)) throw new Error('A verified Supabase owner UUID is required.');
+    if (expectedRevision !== undefined && (!Number.isInteger(expectedRevision) || expectedRevision < 0)) {
+      throw new Error('expectedRevision must be a non-negative integer.');
+    }
+    if (!isValidAlchemySnapshotPayload(payload)) {
+      throw new Error('Snapshot payload does not match the required Alchemy state structure.');
+    }
+    const envelope = encryptSnapshotPayload(stableJson(payload), ownerId, env);
+    const envelopeSha256 = createHash('sha256').update(stableJson(envelope)).digest('hex');
+    const rows = await this.request<EncryptedSnapshotRow[]>('/rest/v1/rpc/save_app_state_snapshot', {
+      method: 'POST',
+      headers: { ...this.serviceHeaders(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        p_owner_id: ownerId,
+        p_schema_version: 1,
+        p_payload: envelope,
+        p_payload_sha256: envelopeSha256,
+        p_source: source,
+        p_expected_revision: expectedRevision ?? null,
+      }),
+    });
+    const saved = Array.isArray(rows) ? rows[0] : undefined;
+    if (!saved || !isEncryptedRow(saved, ownerId) || saved.payload_sha256 !== envelopeSha256 || saved.source !== source) {
+      throw new Error('Supabase returned invalid snapshot metadata or content.');
+    }
+    // Keep a bounded history so autosaves do not grow the table forever.
+    await this.request('/rest/v1/rpc/prune_app_state_snapshots', {
+      method: 'POST',
+      headers: { ...this.serviceHeaders(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_owner_id: ownerId, p_keep: SNAPSHOT_HISTORY_TO_KEEP }),
+    }).catch(() => undefined);
+    return { ...saved, payload };
+  }
+
+  async loadLatestEncryptedSnapshotForOwner(
+    ownerId: string,
+    env: EncryptionEnvironment = process.env,
+  ): Promise<SnapshotRecord | null> {
+    if (!UUID.test(ownerId)) throw new Error('A verified Supabase owner UUID is required.');
+    const rows = await this.request<EncryptedSnapshotRow[]>(
+      `/rest/v1/app_state_snapshots?owner_id=eq.${ownerId}&select=id,owner_id,schema_version,revision,payload,payload_sha256,source,created_at&order=revision.desc&limit=1`,
+      { method: 'GET', headers: this.serviceHeaders() },
+    );
+    if (!Array.isArray(rows)) throw new Error('Supabase returned an invalid snapshot collection.');
+    const row = rows[0];
+    if (!row) return null;
+    if (!isEncryptedRow(row, ownerId)) throw new Error('Stored Alchemy snapshot metadata is invalid or not encrypted.');
+    if (createHash('sha256').update(stableJson(row.payload)).digest('hex') !== row.payload_sha256) {
+      throw new Error('Stored Alchemy snapshot integrity check failed.');
+    }
+    const payload = JSON.parse(decryptSnapshotPayload(row.payload, ownerId, env)) as unknown;
+    if (!isValidAlchemySnapshotPayload(payload)) {
+      throw new Error('Decrypted Alchemy snapshot does not match the required state structure.');
+    }
+    return { ...row, payload };
   }
 
   private serviceHeaders(): HeadersInit {

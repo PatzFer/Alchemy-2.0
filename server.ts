@@ -31,6 +31,8 @@ app.use((_req: Request, res: Response, next) => {
   res.setHeader("X-Permitted-Cross-Domain-Policies", "none");
   next();
 });
+// App-state snapshots can be larger than ordinary API bodies; they are size-checked again after encryption.
+app.use("/api/persistence/app-snapshot", express.json({ limit: "8mb" }));
 app.use(express.json({ limit: "2mb" }));
 app.use(cookieParser());
 
