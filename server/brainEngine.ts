@@ -280,7 +280,7 @@ export function buildIntentAwareResponse(
   switch (intentObj.intent) {
     case 'greeting': {
       if (isDutch) {
-        return `Goedemorgen Patz. Fijn je te zien. Waar wil je vandaag rustig naar kijken of over sparren?`;
+        return `Hé Patz! Wat speelt er? Gooi maar op tafel.`;
       } else {
         return `Good morning Patz. Good to connect. How can I assist you with your schedule or Mariluna Studio today?`;
       }
@@ -297,16 +297,16 @@ export function buildIntentAwareResponse(
         const activeTasks = tasks.filter((t) => t.status !== 'completed');
         if (calendarEvents.length === 0 && activeTasks.length === 0) {
           return isDutch
-            ? `Er staan momenteel geen afspraken of openstaande taken op je planning voor deze week.`
+            ? `Deze week staat er niks in je agenda en geen open taken. Lekker leeg dus.`
             : `There are currently no events or open tasks scheduled on your planning for this week.`;
         }
 
         let resp = isDutch
-          ? `Hier is het overzicht voor deze week:\n\n`
+          ? `Dit staat er deze week:\n\n`
           : `Here is your planning overview for this week:\n\n`;
 
         if (calendarEvents.length > 0) {
-          resp += isDutch ? `**Geplande Afspraken:**\n` : `**Scheduled Events:**\n`;
+          resp += isDutch ? `**Afspraken:**\n` : `**Scheduled Events:**\n`;
           calendarEvents.forEach((e) => {
             resp += `- ${e.date || ''} (${e.startTime || e.time || 'Hele dag'}): ${e.title}\n`;
           });
@@ -314,7 +314,7 @@ export function buildIntentAwareResponse(
         }
 
         if (activeTasks.length > 0) {
-          resp += isDutch ? `**Openstaande Taken deze week:**\n` : `**Active Tasks this week:**\n`;
+          resp += isDutch ? `**Nog te doen deze week:**\n` : `**Active Tasks this week:**\n`;
           activeTasks.slice(0, 7).forEach((t) => {
             resp += `- ${t.title} ${t.dueDate ? `(Deadline: ${t.dueDate})` : ''} (${t.realm === 'mariluna' ? 'Mariluna' : 'Privé'})\n`;
           });
@@ -334,12 +334,12 @@ export function buildIntentAwareResponse(
 
         if (dayEvents.length === 0 && dayTasks.length === 0) {
           return isDutch
-            ? `Er staan momenteel geen afspraken of taken op je planning voor ${targetDay}.`
+            ? `Voor ${targetDay} staat er niks gepland. Geen afspraken, geen taken.`
             : `There are currently no events or tasks scheduled on your planning for ${targetDay}.`;
         }
 
         let resp = isDutch
-          ? `Hier is je planning voor ${targetDay}:\n\n`
+          ? `Dit staat er voor ${targetDay}:\n\n`
           : `Here is your schedule for ${targetDay}:\n\n`;
 
         if (dayEvents.length > 0) {
@@ -369,36 +369,36 @@ export function buildIntentAwareResponse(
 
       if (activeTasks.length === 0) {
         let resp = isDutch
-          ? `Je takenlijst is op dit moment helemaal leeg.`
+          ? `Je takenlijst is leeg. Echt waar, niks.`
           : `Your task list is completely clear right now.`;
         if (intentionTitle) {
           resp += isDutch
-            ? ` Je intentie voor vandaag is **"${intentionTitle}"**${intentionDone ? ' (reeds afgerond)' : ''}.`
+            ? ` Je intentie voor vandaag is **"${intentionTitle}"**${intentionDone ? ' (al gedaan)' : ''}.`
             : ` Your intention for today is **"${intentionTitle}"**${intentionDone ? ' (completed)' : ''}.`;
         }
         if (strategicFocus) {
           resp += isDutch
-            ? ` Je strategische focus is: **"${strategicFocus}"**.`
+            ? ` Je focus van nu: **"${strategicFocus}"**.`
             : ` Your strategic focus is: **"${strategicFocus}"**.`;
         }
         resp += isDutch
-          ? ` Dit geeft je ademruimte om te focussen op je intentie of rust te nemen.`
+          ? ` Ruimte dus voor je intentie, of gewoon even niks. Mag ook.`
           : ` This gives you room to focus on your intention or rest.`;
         return resp;
       }
 
       const priorityTasks = activeTasks.slice(0, 3);
       if (isDutch) {
-        let resp = `Op basis van je agenda, taken en actieve context zijn dit je belangrijkste focuspunten:\n\n`;
+        let resp = `Als ik naar je agenda en taken kijk, zou ik hiermee beginnen:\n\n`;
         if (intentionTitle) {
-          resp += `✨ **Dagelijkse Intentie**: "${intentionTitle}"${intentionDone ? ' (vandaag gedaan)' : ' (vandaag nog in te vullen/te beleven)'}\n\n`;
+          resp += `✨ **Je intentie**: "${intentionTitle}"${intentionDone ? ' (gedaan!)' : ''}\n\n`;
         }
-        resp += `**Belangrijkste Taken:**\n`;
+        resp += `**Eerst:**\n`;
         priorityTasks.forEach((t, idx) => {
           resp += `${idx + 1}. **${t.title}** (${t.realm === 'mariluna' ? 'Mariluna Studio' : 'Privé'})\n`;
         });
         if (topGoals.length > 0) {
-          resp += `\n*Sluit aan bij je doel: "${topGoals[0].title}"*`;
+          resp += `\n*Past bij je doel: "${topGoals[0].title}"*`;
         }
         return resp;
       } else {
@@ -421,12 +421,12 @@ export function buildIntentAwareResponse(
       const activeTasks = (ctx.tasks || []).filter((t) => t.status !== 'completed');
       if (activeTasks.length === 0) {
         return isDutch
-          ? `Er staan momenteel geen openstaande taken in je systeem.`
+          ? `Je hebt geen open taken. Niks. Geniet ervan.`
           : `There are currently no open tasks in your system.`;
       }
 
       let resp = isDutch
-        ? `Je hebt momenteel ${activeTasks.length} openstaande taak/taken:\n\n`
+        ? `Dit staat er nog open (${activeTasks.length}):\n\n`
         : `You currently have ${activeTasks.length} active task(s):\n\n`;
 
       activeTasks.forEach((t) => {
@@ -439,11 +439,11 @@ export function buildIntentAwareResponse(
       const goals = ctx.goals || [];
       if (goals.length === 0) {
         return isDutch
-          ? `Er zijn momenteel geen actieve doelen opgeslagen in Alchemy.`
+          ? `Je hebt nog geen doelen staan. Ook prima.`
           : `There are currently no active goals stored in Alchemy.`;
       }
 
-      let resp = isDutch ? `Je actieve doelen in Alchemy:\n\n` : `Your active goals in Alchemy:\n\n`;
+      let resp = isDutch ? `Je doelen van nu:\n\n` : `Your active goals in Alchemy:\n\n`;
       goals.forEach((g) => {
         resp += `- **${g.title}** (${g.progress || 0}% voortgang) [${g.realm === 'mariluna' ? 'Mariluna' : 'Privé'}]\n`;
         if (g.description) resp += `  *${g.description}*\n`;
@@ -460,16 +460,16 @@ export function buildIntentAwareResponse(
       if (matched) {
         if (matched.price !== undefined && matched.price !== null && !isNaN(matched.price)) {
           return isDutch
-            ? `Het product/de dienst **"${matched.title}"** staat in je Mariluna aanbod met een prijs van **€${matched.price}**.`
+            ? `**"${matched.title}"** staat in je aanbod voor **€${matched.price}**.`
             : `The offering **"${matched.title}"** is registered in your Mariluna offerings with a price of **€${matched.price}**.`;
         } else {
           return isDutch
-            ? `Het product/de dienst **"${matched.title}"** staat in je Mariluna aanbod, maar er is geen prijs opgeslagen.`
+            ? `**"${matched.title}"** staat in je aanbod, maar er hangt nog geen prijs aan.`
             : `The offering **"${matched.title}"** is in your Mariluna offerings, but no price is currently stored.`;
         }
       } else {
         return isDutch
-          ? `Er is geen product of dienst met die naam opgeslagen in je Mariluna aanbod. Er is geen opgeslagen prijs beschikbaar.`
+          ? `Ik vind niks met die naam in je Mariluna-aanbod, dus ook geen prijs. Andere naam misschien?`
           : `There is no product or service with that name stored in your Mariluna offerings. No stored price is available.`;
       }
     }
@@ -481,10 +481,9 @@ export function buildIntentAwareResponse(
       const content = item?.content || item?.description || '';
 
       if (isDutch) {
-        return `We bespreken het ${type} **"${title}"**.\n\n` +
+        return `Oké, **"${title}"**.\n\n` +
           (content ? `> *Inhoud*: ${content}\n\n` : '') +
-          `Dit vormt een belangrijk anker binnen je ${world === 'mariluna' ? 'Mariluna Studio' : 'systeem'}. ` +
-          `Wil je hier een concrete actiestap voor uitwerken, contentinvalshoeken brainstormen, of de prioriteit aanpassen?`;
+          `Wat wil je ermee? Een eerste kleine stap bedenken, er wat ideeën omheen gooien, of gewoon even laten liggen?`;
       } else {
         return `Discussing the ${type} **"${title}"**.\n\n` +
           (content ? `> *Content*: ${content}\n\n` : '') +
@@ -500,11 +499,11 @@ export function buildIntentAwareResponse(
       const totalHours = (totalMins / 60).toFixed(1);
 
       if (isDutch) {
-        return `Capaciteitsanalyse van je dag:\n\n` +
-          `- **Totale geplande werkbelasting**: ~${totalHours} uur (${tasks.length} openstaande taken)\n` +
-          `- **Beschikbare werkdag**: ${ctx.workingHours || '09:00 - 17:00'}\n` +
-          `- **Beoordeling**: ${totalMins > 300 ? 'Hoge belasting. Bescherm je avondgrens en schuif secundaire taken door.' : 'Realistische belasting met voldoende ademruimte.'}\n\n` +
-          `Advies: Behoud 17:00 als harde grens en focus op maximaal 2 kernresultaten.`;
+        return `Even eerlijk rekenen:\n\n` +
+          `- **Gepland**: zo'n ${totalHours} uur (${tasks.length} open taken)\n` +
+          `- **Je werktijd**: ${ctx.workingHours || '09:00 - 17:00'}\n` +
+          `- **Mijn blik**: ${totalMins > 300 ? 'Dat is veel. Schuif wat niet hoeft gerust door, je avond is van jou.' : 'Dat past. Er is zelfs nog wat lucht.'}\n\n` +
+          `Tip: kies er twee die er echt toe doen. De rest is bonus.`;
       } else {
         return `Day Capacity Assessment:\n\n` +
           `- **Total planned workload**: ~${totalHours} hours (${tasks.length} active tasks)\n` +
@@ -515,18 +514,16 @@ export function buildIntentAwareResponse(
     }
 
     case 'content_brainstorm': {
-      const theme = ctx.contentPlan?.quarterTheme || 'Soevereiniteit & Quiet Luxury';
+      const theme = ctx.contentPlan?.quarterTheme || 'wat Mariluna nu bezighoudt';
       if (isDutch) {
-        return `Hier zijn 3 scherpe, strategische contentinvalshoeken voor Mariluna rondom het thema **"${theme}"**:\n\n` +
-          `1. **Het Compromis Traject (Carousel)**\n` +
-          `> *Hook*: Waarom compromissen sluiten in je visie je merkonafhankelijkheid langzaam uithollt.\n` +
-          `> *Kern*: Tegenovergestelde tonen van de standaard 'iedereen tevreden' mentaliteit.\n\n` +
-          `2. **Soeverein Prijzen & Quiet Luxury (Essay)**\n` +
-          `> *Hook*: Prijs is geen rekenfout, maar een grens van je energetische waarde.\n` +
-          `> *Kern*: Hoe Mariluna klanten aantrekt die autoriteit en diepgang boven massa verkiezen.\n\n` +
-          `3. **De Niet-Onderhandelbare Ochtend (Reel)**\n` +
-          `> *Hook*: Kijken hoe soeverein leiderschap begint vóór je e-mail opent.\n` +
-          `> *Kern*: Een inkijkje in je eigen vertraagde ritme en discipline.`;
+        return `Paar ideeën om mee te spelen, rond **"${theme}"**:\n\n` +
+          `1. **Achter de schermen van een ritueel**\n` +
+          `> Wat je klaarzet, waarom, en wat er gebeurt als het misgaat. Echt, niet glossy.\n\n` +
+          `2. **Eén kruid, uitgelegd**\n` +
+          `> Wat de traditie zegt, wat de wetenschap zegt, en waar die twee elkaar raken.\n\n` +
+          `3. **Kaart van de week (Lenormand)**\n` +
+          `> Eén kaart trekken en er nuchter over vertellen. Kort, persoonlijk, met een knipoog.\n\n` +
+          `Niks moet. Pak er één, of geen.`;
       } else {
         return `Here are 3 fresh, strategic content angles for Mariluna around the theme **"${theme}"**:\n\n` +
           `1. **The Compromise Trap (Carousel)**\n` +
@@ -544,10 +541,10 @@ export function buildIntentAwareResponse(
     case 'priority_challenge': {
       const tasks = (ctx.tasks || []).filter((t) => t.status !== 'completed');
       if (isDutch) {
-        return `Kritische audit op je huidige takenlijst:\n\n` +
-          `- **Top Prioriteit**: ${tasks[0] ? `"${tasks[0].title}"` : 'Je kernproject opleveren'}\n` +
-          `- **Risico op ruis**: ${tasks.length > 2 ? `Veel kleine taken zoals "${tasks[tasks.length - 1]?.title}" kunnen je energie versnipperen.` : 'Geen directe ruis gedetecteerd.'}\n\n` +
-          `Advies: Rijd vandaag éérst je kernprioriteit af voor je de administratieve randzaken aanraakt.`;
+        return `Oké, eerlijk dan:\n\n` +
+          `- **Dit telt het meest**: ${tasks[0] ? `"${tasks[0].title}"` : 'nog niks dat eruit springt'}\n` +
+          `- **Afleiding**: ${tasks.length > 2 ? `Kleine dingen zoals "${tasks[tasks.length - 1]?.title}" vreten stiekem energie.` : 'ik zie weinig ruis.'}\n\n` +
+          `Doe eerst dat ene ding, daarna pas de kleine klusjes.`;
       } else {
         return `Constructive Audit of Your Priorities:\n\n` +
           `- **Primary Needle-Mover**: ${tasks[0] ? `"${tasks[0].title}"` : 'Core project deliverable'}\n` +
@@ -559,22 +556,22 @@ export function buildIntentAwareResponse(
     case 'wellbeing_checkin_query': {
       if (world === 'mariluna') {
         return isDutch
-          ? `Privé check-in en welzijnsgegevens zijn strikt afgeschermd van de Mariluna zakelijke context.`
+          ? `Je check-ins zijn privé en blijven uit Mariluna. Daar kijk ik hier niet in.`
           : `Private check-in and wellbeing data is quarantined from Mariluna business context.`;
       }
 
       const checkIns = ctx.dailyCheckIns || [];
       if (checkIns.length === 0) {
         return isDutch
-          ? `Er zijn nog geen eerdere check-ins opgeslagen in je Privé domein.`
+          ? `Je hebt nog geen check-ins gedaan. Geen stress.`
           : `No previous check-ins recorded in your Private domain yet.`;
       }
 
       const latest = checkIns[0];
-      let resp = isDutch ? `Hier is een overzicht van je recente check-ins:\n\n` : `Here is your recent check-in summary:\n\n`;
+      let resp = isDutch ? `Je laatste check-ins:\n\n` : `Here is your recent check-in summary:\n\n`;
 
       if (latest) {
-        resp += isDutch ? `**Laatste Check-In (${latest.date}):**\n` : `**Latest Check-In (${latest.date}):**\n`;
+        resp += isDutch ? `**Laatste keer (${latest.date}):**\n` : `**Latest Check-In (${latest.date}):**\n`;
         resp += `- Energie: ${latest.energy}\n`;
         if (latest.sleepTime && latest.wakeTime) {
           resp += `- Slaapvenster: ${latest.sleepTime} tot ${latest.wakeTime}\n`;
@@ -585,7 +582,7 @@ export function buildIntentAwareResponse(
 
       if (checkIns.length >= 3) {
         resp += isDutch
-          ? `\nJe hebt momenteel ${checkIns.length} opgeslagen check-ins in je persoonlijke dataset voor trendobservatie.`
+          ? `\nJe hebt er nu ${checkIns.length}. Genoeg om straks wat patronen te zien.`
           : `\nYou currently have ${checkIns.length} recorded check-ins for trend observation.`;
       }
 
@@ -595,7 +592,7 @@ export function buildIntentAwareResponse(
     case 'ambiguous':
     default: {
       if (isDutch) {
-        return `Wil je dat ik naar je specifieke planning kijk, of wil je dat we samen bepalen waar je deze week strategisch op focust?`;
+        return `Zal ik naar je planning kijken, of wil je gewoon even hardop denken over wat er deze week toe doet?`;
       } else {
         return `Would you like to review your specific schedule for this week, or brainstorm your strategic focus?`;
       }

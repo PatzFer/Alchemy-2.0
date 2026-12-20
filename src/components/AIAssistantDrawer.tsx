@@ -88,22 +88,22 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
       icon: Sparkles,
     },
     {
-      label: 'Realistische dagcapaciteit',
+      label: 'Past dit vandaag?',
       prompt: 'Bekijk mijn realistische capaciteit voor vandaag.',
       icon: Calendar,
     },
     {
-      label: 'Brainstorm invalshoeken',
-      prompt: 'Brainstorm 3 frisse strategische invalshoeken voor Mariluna-content rond ons huidige kwartaalthema.',
+      label: 'Content-ideeën',
+      prompt: 'Brainstorm 3 frisse ideeën voor Mariluna-content rond wat er nu speelt.',
       icon: Compass,
     },
     {
-      label: 'Daag mijn prioriteiten uit',
+      label: 'Zeg eens eerlijk',
       prompt: 'Daag me uit: bekijk mijn huidige taken en zeg eerlijk of er afleidingen tussen zitten die zich voordoen als productiviteit.',
       icon: ShieldCheck,
     },
     {
-      label: 'Splits een doel op',
+      label: 'Doel in kleine stukjes',
       prompt: 'Help me mijn belangrijkste doel op te splitsen in drie rustige, haalbare kleine stappen.',
       icon: Layers,
     },
@@ -323,7 +323,7 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
           </div>
         )}
         {assistantWorld !== 'all' && <div className="px-4 py-2.5 bg-[#F6F2EB] border-b border-[#EDE7DB] overflow-x-auto scrollbar-none flex gap-2">
-          {quickPrompts.filter((item) => assistantWorld !== 'personal' || item.label !== 'Brainstorm invalshoeken').map((item, idx) => (
+          {quickPrompts.filter((item) => assistantWorld !== 'personal' || item.label !== 'Content-ideeën').map((item, idx) => (
             <button
               key={idx}
               onClick={() => handleSend(item.prompt)}
@@ -412,7 +412,7 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
               type="text"
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
-              placeholder="Vraag om advies, planning of ideeën…"
+              placeholder="Zeg het maar…"
               className="flex-1 bg-[#FFFFFF] border border-[#D8D0C2] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-[#2C2825] placeholder-[#9E958B] focus:outline-hidden focus:border-[#8C7654] focus:ring-1 focus:ring-[#8C7654]/40 transition"
             />
             <button

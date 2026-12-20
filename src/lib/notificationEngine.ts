@@ -9,7 +9,6 @@ import {
   CycleProfile,
   DailyCheckIn,
 } from '../types';
-import { calculateCycleStatus, hasValidCycleAnchor } from './cycleUtils';
 
 /** Calendar-day keys must use the device's local timezone, not UTC midnight. */
 export function getNotificationLocalDateKey(date: Date = new Date()): string {
@@ -133,7 +132,6 @@ export function evaluateSmartNotifications(params: {
   const tasks = params.tasks || [];
   const calendarEvents = params.calendarEvents || [];
   const ideas = params.ideas || [];
-  const cycleProfile = params.cycleProfile;
 
   if (!settings || !settings.enabled) return existingNotifications;
 
@@ -168,23 +166,21 @@ export function evaluateSmartNotifications(params: {
 
     let digestBody = '';
     if (todayTasks.length === 0) {
-      digestBody = 'Your day is open and spacious with no pressing deadlines.';
+      digestBody = todayEvents.length
+        ? `Geen taken vandaag, wel ${todayEvents.length} ${todayEvents.length > 1 ? 'afspraken' : 'afspraak'}. De rest van de dag is van jou.`
+        : 'Niks dat moet vandaag. Doe waar je zin in hebt, of helemaal niks.';
     } else {
       const mainTask = highPriority[0] || todayTasks[0];
-      const realmName = mainTask.realm === 'mariluna' ? 'Mariluna Studio' : 'Personal';
-      digestBody = `You have ${todayTasks.length} task${todayTasks.length > 1 ? 's' : ''} planned. Key focus: "${mainTask.title}" (${realmName}). You have ${todayEvents.length} scheduled event${todayEvents.length > 1 ? 's' : ''}.`;
+      const extra = todayTasks.length > 1 ? ` (en nog ${todayTasks.length - 1} andere)` : '';
+      const events = todayEvents.length ? ` Plus ${todayEvents.length} ${todayEvents.length > 1 ? 'afspraken' : 'afspraak'}.` : '';
+      digestBody = `Als je één ding doet: "${mainTask.title}"${extra}.${events}`;
     }
-
-    // Add gentle cycle context if available and enabled
-    if (cycleProfile?.trackingEnabled && categories.cycle_insight && hasValidCycleAnchor(cycleProfile, todayStr)) {
-      const cycleStatus = calculateCycleStatus(cycleProfile, todayStr);
-      digestBody += ` (Rhythm: ${cycleStatus.activePhase} phase, Day ${cycleStatus.cycleDay}).`;
-    }
+    // Deliberately no cycle info here: this text can show up on a lock screen.
 
     newItems.push({
       id: 'sn-digest-' + todayStr,
       category: 'upcoming_task',
-      title: 'Daily Synthesis & Space',
+      title: 'Je dag in het kort',
       body: digestBody,
       timestamp: new Date().toISOString(),
       read: false,
@@ -208,8 +204,8 @@ export function evaluateSmartNotifications(params: {
       newItems.push({
         id: 'sn-idea-' + Date.now(),
         category: 'forgotten_idea',
-        title: 'Een idee wacht rustig in je braindump',
-        body: `"${spark.title}" ligt er al even. Wil je er iets mee doen, of mag het gewoon blijven liggen?`,
+        title: 'Er ligt nog een idee',
+        body: `"${spark.title}" ligt er al even. Iets mee doen, of mag het lekker blijven liggen?`,
         timestamp: new Date().toISOString(),
         read: false,
         priority: 'gentle',
@@ -234,8 +230,8 @@ export function evaluateSmartNotifications(params: {
       newItems.push({
         id: 'sn-resched-' + missed.id,
         category: 'rescheduling_suggestion',
-        title: 'Thoughtful Rescheduling Opportunity',
-        body: `"${missed.title}" was not reached yesterday. No guilt—would you like to slide it to a more spacious day?`,
+        title: 'Iets van eerder',
+        body: `"${missed.title}" is gisteren blijven liggen. Gebeurt. Zet je het op een rustigere dag?`,
         timestamp: new Date().toISOString(),
         read: false,
         priority: 'gentle',

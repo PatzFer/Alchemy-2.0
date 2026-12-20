@@ -241,7 +241,7 @@ export const CycleView: React.FC<CycleViewProps> = ({
             className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#74334D] text-[#FFF4F0] text-xs font-medium hover:bg-[#87405B] transition shadow-xs cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5 text-[#C5A880]" />
-            <span>Menstruatie noteren</span>
+            <span>Bloeding noteren</span>
           </button>
           <button
             onClick={() => setIsEditingSettings(!isEditingSettings)}
@@ -493,9 +493,9 @@ export const CycleView: React.FC<CycleViewProps> = ({
       </> : (
         <div className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-6 sm:p-8 space-y-3">
           <div className="text-[10px] uppercase tracking-widest text-[var(--accent-secondary)] font-semibold">Cyclusregistratie</div>
-          <h2 className="font-serif text-2xl text-[var(--text-primary)]">Begin met jouw eigen cyclusgegevens</h2>
-          <p className="text-sm text-[var(--text-secondary)] leading-relaxed max-w-xl">Log een menstruatiestartdatum om een persoonlijke cyclusinschatting te zien. Zonder die datum tonen we geen fase of volgende menstruatie alsof we die kennen.</p>
-          <button type="button" onClick={() => { setPeriodLogError(null); setShowLogPeriodModal(true); }} className="px-4 py-2 rounded-xl bg-[#74334D] text-[#FFF4F0] text-xs font-medium">Eerste menstruatiedatum toevoegen</button>
+          <h2 className="font-serif text-2xl text-[var(--text-primary)]">Eerst even een startpunt</h2>
+          <p className="text-sm text-[var(--text-secondary)] leading-relaxed max-w-xl">Noteer wanneer je laatste bloeding begon, ook als die licht was. Zonder die datum ga ik niet doen alsof ik je cyclus ken.</p>
+          <button type="button" onClick={() => { setPeriodLogError(null); setShowLogPeriodModal(true); }} className="px-4 py-2 rounded-xl bg-[#74334D] text-[#FFF4F0] text-xs font-medium">Laatste bloeding noteren</button>
         </div>
       )}
 
@@ -629,7 +629,7 @@ export const CycleView: React.FC<CycleViewProps> = ({
 
           <div className="flex items-center justify-between pt-1">
             <div className="text-[11px] text-[var(--text-secondary)]">
-              Samengevat: <strong className="font-medium text-[var(--text-primary)]">{hasCycleAnchor ? energyGuidance.headline : 'Je eigen energie-inschatting staat centraal. Voeg een menstruatiestartdatum toe voor cycluscontext.'}</strong>
+              Samengevat: <strong className="font-medium text-[var(--text-primary)]">{hasCycleAnchor ? energyGuidance.headline : 'Jouw gevoel telt hier, niet een rekensom.'}</strong>
             </div>
             <button
               type="button"
@@ -754,7 +754,7 @@ export const CycleView: React.FC<CycleViewProps> = ({
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h3 className="font-serif text-lg font-medium text-[var(--text-primary)]">Hoe voelt je lichaam?</h3>
-            <p className="text-xs text-[var(--text-secondary)]">Tik aan wat klopt. Alleen in Privé; je kunt alles aanpassen of wissen.</p>
+            <p className="text-xs text-[var(--text-secondary)]">Tik aan wat klopt. Blijft in Privé, en je kunt alles weer aanpassen of wissen.</p>
           </div>
           <label className="text-xs text-[var(--text-secondary)]">Datum 
             <input type="date" value={logDate} max={todayStr} onChange={(e) => e.target.value && loadLogDate(e.target.value)} className="ml-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-2)] px-2 py-1 text-xs text-[var(--text-primary)]" />
@@ -825,7 +825,7 @@ export const CycleView: React.FC<CycleViewProps> = ({
 
           <div className="space-y-2">
             {cycleProfile.history.length === 0 ? (
-              <p className="text-xs text-[var(--text-muted)] py-3 text-center">Nog niets genoteerd.</p>
+              <p className="text-xs text-[var(--text-muted)] py-3 text-center">Nog niks genoteerd.</p>
             ) : (
               cycleProfile.history.slice(0, 3).map((entry) => (
                 <div
@@ -886,7 +886,7 @@ export const CycleView: React.FC<CycleViewProps> = ({
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1A1816]/40 backdrop-blur-xs p-4">
           <div className="w-full max-w-md rounded-2xl bg-[var(--surface-1)] border border-[var(--border-subtle)] p-6 shadow-2xl space-y-4 text-[var(--text-primary)]">
             <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
-              <h3 className="font-serif text-lg font-medium">Menstruatie noteren</h3>
+              <h3 className="font-serif text-lg font-medium">Bloeding noteren</h3>
               <button
                 onClick={() => setShowLogPeriodModal(false)}
                 className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"

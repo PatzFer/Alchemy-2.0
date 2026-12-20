@@ -52,7 +52,7 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
     const st = calculateCycleStatus(cycleProfile, todayStr);
     if (!usesCyclePhases(cycleProfile)) {
       const since = daysSinceLastBleeding(cycleProfile, todayStr);
-      return since ? `dag ${since} sinds je laatste bloeding · geen vaste fases, je lijf beslist` : null;
+      return since ? `dag ${since} sinds je laatste bloeding · je lijf heeft de regie` : null;
     }
     const d = PHASE_DETAILS[st.activePhase];
     return `${d.title} · dag ${st.cycleDay} · ${d.suggestedFocus}`;
@@ -84,8 +84,8 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
     <header className="flex flex-wrap items-end justify-between gap-4">
       <div>
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--accent-secondary)]">{dateLabel}</p>
-        <h1 className="mt-2 font-serif text-4xl sm:text-5xl">{nl ? 'Jouw dag, in balans.' : 'Your day, in balance.'}</h1>
-        <p className="mt-2 text-sm text-[var(--text-secondary)]">{nl ? `Een helder overzicht van wat vandaag aandacht vraagt${activeWorld === 'mariluna' ? ' in Mariluna' : activeWorld === 'personal' ? ' in Privé' : ''}.` : 'A clear view of what needs your attention today.'}</p>
+        <h1 className="mt-2 font-serif text-4xl sm:text-5xl">{nl ? 'Hoi Patz. Dit is je dag.' : 'Your day, in balance.'}</h1>
+        <p className="mt-2 text-sm text-[var(--text-secondary)]">{nl ? `Wat er vandaag speelt${activeWorld === 'mariluna' ? ' in Mariluna' : activeWorld === 'personal' ? ' in Privé' : ''}. Niet alles hoeft.` : 'A clear view of what needs your attention today.'}</p>
       </div>
       <div className="flex flex-wrap gap-2">
         {onAskWatNu && (activeWorld === 'all'
@@ -95,7 +95,7 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
             </>
           : <button id="today-wat-nu" onClick={() => onAskWatNu(activeWorld)} className="inline-flex items-center gap-2 rounded-full bg-[var(--accent-primary)] px-4 py-2 text-sm text-white hover:opacity-90"><Sparkles size={16}/>Wat nu?</button>)}
         <button onClick={onOpenJarvis} className="inline-flex items-center gap-2 rounded-full border border-[var(--border-strong)] px-4 py-2 text-sm hover:bg-[var(--surface-2)]">
-          {nl ? 'Sparren met Jarvis' : 'Talk with Jarvis'}
+          {nl ? 'Even kletsen met Jarvis' : 'Talk with Jarvis'}
         </button>
       </div>
     </header>
@@ -109,7 +109,7 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
     </section>
 
     {activeWorld !== 'mariluna' && onSetEnergy && <section id="today-energy" className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-5">
-      <div className="text-sm font-semibold text-[var(--accent-secondary)]">Hoe is je energie nu?</div>
+      <div className="text-sm font-semibold text-[var(--accent-secondary)]">Hoe zit je erbij?</div>
       <div className="mt-3 grid grid-cols-5 gap-1.5">
         {ENERGY_OPTIONS.map(o => <button key={o.id} type="button" aria-pressed={todayEnergy === o.id} onClick={() => onSetEnergy(o.id)}
           className={`rounded-xl border px-1 py-2 text-center text-[11px] transition ${todayEnergy === o.id ? 'border-[var(--accent-primary)] bg-[var(--surface-2)] font-semibold' : 'border-[var(--border-subtle)] hover:bg-[var(--surface-2)]'}`}>
@@ -117,8 +117,8 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
         </button>)}
       </div>
       {todayEnergy && <p className="mt-3 text-sm text-[var(--text-secondary)]">{isLowEnergy(todayEnergy)
-        ? 'Rustige dag. Doe alleen wat echt moet; de rest mag naar later. Dat is ook goed.'
-        : 'Fijn. Kies één ding dat ertoe doet en begin klein.'}</p>}
+        ? 'Dan doen we het rustig aan. Alleen wat echt moet, de rest kan morgen ook nog.'
+        : 'Top. Kies één ding dat ertoe doet en begin gewoon.'}</p>}
     </section>}
 
     {activeWorld !== 'personal' && onOpenMariluna && <section id="today-week-focus" className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-5">
@@ -128,13 +128,13 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
       </div>
       {weekFocus.length
         ? <ul className="mt-3 flex flex-wrap gap-2">{weekFocus.map(i => <li key={i.id} className="rounded-full bg-[var(--surface-2)] px-3 py-1 text-sm">{i.title}</li>)}</ul>
-        : <p className="mt-2 text-sm text-[var(--text-muted)]">Nog niets gekozen. Kies 1 tot 3 ideeën voor deze week.</p>}
+        : <p className="mt-2 text-sm text-[var(--text-muted)]">Nog niks gekozen. Pak 1 tot 3 ideeën voor deze week, meer hoeft echt niet.</p>}
     </section>}
 
     <div className="grid gap-4 sm:grid-cols-2">
       <section className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-5">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-sm font-semibold text-[var(--accent-secondary)]"><CheckCircle2 size={17}/>{nl ? 'Aandacht vandaag' : 'Today’s focus'}</div>
+          <div className="flex items-center gap-2 text-sm font-semibold text-[var(--accent-secondary)]"><CheckCircle2 size={17}/>{nl ? 'Vandaag' : 'Today’s focus'}</div>
           <span className="rounded-full bg-[var(--surface-2)] px-3 py-1 text-xs">{todayTasks.length}</span>
         </div>
         <div className="mt-4 space-y-4">
@@ -168,7 +168,7 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
               </button>)}
             </div>
           </div>}
-          {todayTasks.length === 0 && <p className="py-3 text-sm text-[var(--text-muted)]">{nl ? 'Geen dringende taken. Ademruimte.' : 'No urgent tasks. Room to breathe.'}</p>}
+          {todayTasks.length === 0 && <p className="py-3 text-sm text-[var(--text-muted)]">{nl ? 'Niks dringends. Lekker.' : 'No urgent tasks. Room to breathe.'}</p>}
           {todayTasks.length > 6 && <p className="px-2 text-[11px] text-[var(--text-muted)]">{nl ? `En nog ${todayTasks.length - 6} taken in je takenlijst.` : `And ${todayTasks.length - 6} more in your task list.`}</p>}
           {taskGroups.dueToday.length > 0 && <p className="px-2 pt-2 text-[11px] text-[var(--text-muted)]">{nl ? `Geschatte taakduur: ${formatDuration(estimatedTaskMinutes)}` : `Estimated task time: ${formatDuration(estimatedTaskMinutes)}`}</p>}
         </div>
@@ -184,7 +184,7 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
           {todayEvents.length ? todayEvents.slice(0,6).map(event => <div key={event.id} className="flex items-start gap-3 text-sm">
             <span className="flex items-center gap-1 text-xs tabular-nums text-[var(--text-muted)]"><Clock size={13}/>{event.startTime}</span>
             <span>{event.title}</span>
-          </div>) : <p className="py-3 text-sm text-[var(--text-muted)]">{nl ? 'Nog niets gepland voor vandaag.' : 'Nothing scheduled yet today.'}</p>}
+          </div>) : <p className="py-3 text-sm text-[var(--text-muted)]">{nl ? 'Niks in je agenda vandaag.' : 'Nothing scheduled yet today.'}</p>}
           {scheduledMinutes > 0 && <p className="pt-2 text-[11px] text-[var(--text-muted)]">{nl ? `Ingeplande tijd: ${formatDuration(scheduledMinutes)}` : `Scheduled time: ${formatDuration(scheduledMinutes)}`}</p>}
         </div>
         <button onClick={onOpenCalendar} className="mt-5 inline-flex items-center gap-2 text-xs font-semibold text-[var(--accent-secondary)]">{nl ? 'Open agenda' : 'Open calendar'} <ArrowRight size={14}/></button>

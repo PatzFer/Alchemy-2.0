@@ -45,7 +45,7 @@ export const PHASE_DETAILS: Record<CyclePhase, PhaseEducationalDetails> = {
       'Goed voor terugblikken, journalen en rustig afwegen, niet voor haastwerk.',
     ],
     nourishmentNuance: 'Warme bouillons rijk aan mineralen, voldoende drinken, aardend eten.',
-    suggestedFocus: 'Reflecteer, laat overbodige dingen los en rust zonder schuldgevoel.',
+    suggestedFocus: 'Rust telt nu gewoon mee. Laat los wat niet hoeft.',
     gentleCaveat:
       'Algemeen patroon; je energie hangt ook af van slaap, stress en werkdruk.',
   },
@@ -64,7 +64,7 @@ export const PHASE_DETAILS: Record<CyclePhase, PhaseEducationalDetails> = {
       'Zet haalbare stappen uit zolang je energie hebt, zonder je volgende weken vol te plannen.',
     ],
     nourishmentNuance: 'Lichte eiwitten (vis, ei, kip), gegaarde groenten in soep of saus, witte rijst of pasta voor stabiele energie.',
-    suggestedFocus: 'Begin met nieuwe ideeën, brainstorm en plan.',
+    suggestedFocus: 'Lekker moment om nieuwe dingen te proberen en plannen te smeden.',
     gentleCaveat:
       'Meer energie komt vaak voor, maar is geen verplichting. Werk in je eigen tempo.',
   },
@@ -83,7 +83,7 @@ export const PHASE_DETAILS: Record<CyclePhase, PhaseEducationalDetails> = {
       'Drink voldoende en plan pauzes, zodat je niet leegloopt.',
     ],
     nourishmentNuance: 'Lichte, voedzame maaltijden met vis of ei, verkoelende kruiden, groenten in een soep of saus.',
-    suggestedFocus: 'Naar buiten communiceren, klanten begeleiden en belangrijke gesprekken.',
+    suggestedFocus: 'Fijn moment voor gesprekken, klanten en jezelf laten zien.',
     gentleCaveat:
       'Sociaal zijn is geen verplichting. Doe wat echt bij je past.',
   },
@@ -102,7 +102,7 @@ export const PHASE_DETAILS: Record<CyclePhase, PhaseEducationalDetails> = {
       'Plan meer pauzes en vermijd veel sociale afspraken na elkaar als je gevoelig bent.',
     ],
     nourishmentNuance: 'Warme stoofpotjes en ovenschotels, zoete aardappel, cacao met magnesium, genoeg eiwit.',
-    suggestedFocus: 'Verfijn, werk af en maak ruimte voor rust.',
+    suggestedFocus: 'Afmaken wat er ligt, en wat vaker nee zeggen.',
     gentleCaveat:
       'Je energie kan per dag wisselen. Voel je minder, maak je dag eenvoudiger.',
   },
