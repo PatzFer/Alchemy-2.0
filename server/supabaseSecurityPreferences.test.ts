@@ -68,7 +68,7 @@ test('rejects invalid owner and unsafe settings before writing', async () => {
     return new Response(JSON.stringify(preferences), { status: 200 });
   });
   await assert.rejects(() => store.load('not-a-uuid'), /verified Supabase owner/);
-  await assert.rejects(() => store.save(ownerId, { ...preferences, aiRequiresConfirmationForModifications: false }), /invalid|weaken/i);
+  await assert.rejects(() => store.save(ownerId, { ...preferences, aiRequiresConfirmationForModifications: false } as unknown as DurableSecurityPreferences), /invalid|weaken/i);
   assert.equal(calls, 0);
 });
 
