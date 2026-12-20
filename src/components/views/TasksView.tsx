@@ -334,7 +334,10 @@ export const TasksView: React.FC<TasksViewProps> = ({
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex items-start gap-3 flex-1">
                     <button
+                      type="button"
                       onClick={() => onToggleTask(task.id)}
+                      aria-label={isCompleted ? `Taak opnieuw openen: ${task.title}` : `Taak afronden: ${task.title}`}
+                      aria-pressed={isCompleted}
                       className="mt-0.5 text-[var(--accent-secondary)] hover:text-[var(--text-primary)] transition cursor-pointer"
                     >
                       {isCompleted ? (
@@ -442,14 +445,22 @@ export const TasksView: React.FC<TasksViewProps> = ({
                   {/* Actions */}
                   <div className="flex items-center gap-1">
                     <button
+                      type="button"
                       onClick={() => openEditModal(task)}
+                      aria-label={`Taak bewerken: ${task.title}`}
                       className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-2)] transition cursor-pointer"
                       title="Taak bewerken"
                     >
                       <Edit3 className="w-4 h-4" />
                     </button>
                     <button
-                      onClick={() => onDeleteTask(task.id)}
+                      type="button"
+                      onClick={() => {
+                        const confirmed = typeof window !== 'undefined' &&
+                          window.confirm(`Weet je zeker dat je de taak "${task.title}" wilt verwijderen? Dit kan niet ongedaan worden gemaakt.`);
+                        if (confirmed) onDeleteTask(task.id);
+                      }}
+                      aria-label={`Taak verwijderen: ${task.title}`}
                       className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[#E29B8D] hover:bg-[var(--surface-2)] transition cursor-pointer"
                       title="Taak verwijderen"
                     >
