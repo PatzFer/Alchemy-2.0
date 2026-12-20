@@ -19,6 +19,7 @@ import {
   Edit2,
   Trash2,
   Check,
+  Heart,
 } from 'lucide-react';
 import { Idea, ContentPlan, Project, Task, IdeaStatus } from '../../types';
 const IDEA_STOP_WORDS = new Set([
@@ -78,6 +79,8 @@ interface MarilunaIdeaSanctuaryProps {
   tasks: Task[];
   onSaveIdea: (idea: Partial<Idea>) => void;
   onArchiveIdea?: (ideaId: string) => void;
+  /** Moves a thought that turns out to be private out of Mariluna into Privé. */
+  onMoveToPrive?: (idea: Idea) => void;
   onOpenSparring: (idea: Idea) => void;
   onConvertToContent: (idea: Idea, initialTitle?: string, initialNotes?: string) => void;
   onConvertToProject: (idea: Idea, initialTitle?: string, initialDescription?: string) => void;
@@ -92,6 +95,7 @@ export const MarilunaIdeaSanctuary: React.FC<MarilunaIdeaSanctuaryProps> = ({
   tasks,
   onSaveIdea,
   onArchiveIdea,
+  onMoveToPrive,
   onOpenSparring,
   onConvertToContent,
   onConvertToProject,
@@ -647,6 +651,22 @@ export const MarilunaIdeaSanctuary: React.FC<MarilunaIdeaSanctuaryProps> = ({
                       <CheckSquare className="w-3 h-3 text-[#8C7654]" />
                       <span>Maak taak</span>
                     </button>
+
+                    {onMoveToPrive && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (window.confirm(`"${idea.title}" naar Privé verplaatsen? Het verdwijnt dan uit Mariluna en staat in Privé bij Gedachten & notities.`)) {
+                            onMoveToPrive(idea);
+                          }
+                        }}
+                        className="px-2 py-1 rounded-lg text-[#554C42] hover:bg-[#EAE4D7] transition flex items-center gap-1 cursor-pointer font-medium"
+                        title="Dit is eigenlijk privé"
+                      >
+                        <Heart className="w-3 h-3 text-[#52786B]" />
+                        <span>Naar Privé</span>
+                      </button>
+                    )}
 
                     {onArchiveIdea && idea.status !== 'archived' && (
                       <button

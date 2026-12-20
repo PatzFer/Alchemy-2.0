@@ -257,6 +257,7 @@ Misschien helpt deze vraag om een laag dieper te gaan: wat maakt dit idee voor j
           </div>
           <button
             onClick={onClose}
+            aria-label="Sluiten"
             className="p-1.5 rounded-full text-[#7A7167] hover:text-[#2C2825] hover:bg-[#EAE4D7] transition cursor-pointer"
           >
             <X className="w-5 h-5" />

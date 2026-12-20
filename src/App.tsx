@@ -1291,6 +1291,9 @@ export default function App() {
             onUpdateCycleProfile={handleUpdateCycleProfile}
             dailyCheckIns={state.dailyCheckIns}
             onSaveDailyCheckIn={handleSaveDailyCheckIn}
+            ideas={state.ideas}
+            onSaveIdea={handleSaveIdea}
+            onArchiveIdea={handleArchiveIdea}
             tasks={state.tasks}
             onToggleTask={handleToggleTask}
             onSaveTask={handleSaveTask}
@@ -1332,6 +1335,9 @@ export default function App() {
             onUpdateCycleProfile={handleUpdateCycleProfile}
             dailyCheckIns={state.dailyCheckIns}
             onSaveDailyCheckIn={handleSaveDailyCheckIn}
+            ideas={state.ideas}
+            onSaveIdea={handleSaveIdea}
+            onArchiveIdea={handleArchiveIdea}
             tasks={state.tasks}
             onToggleTask={handleToggleTask}
             onSaveTask={handleSaveTask}
@@ -1373,6 +1379,9 @@ export default function App() {
             onUpdateCycleProfile={handleUpdateCycleProfile}
             dailyCheckIns={state.dailyCheckIns}
             onSaveDailyCheckIn={handleSaveDailyCheckIn}
+            ideas={state.ideas}
+            onSaveIdea={handleSaveIdea}
+            onArchiveIdea={handleArchiveIdea}
             tasks={state.tasks}
             onToggleTask={handleToggleTask}
             onSaveTask={handleSaveTask}

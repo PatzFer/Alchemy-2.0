@@ -972,6 +972,14 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
           tasks={tasks}
           onSaveIdea={onSaveIdea || (() => {})}
           onArchiveIdea={onArchiveIdea}
+          onMoveToPrive={(idea) => onSaveIdea?.({
+            id: idea.id,
+            realm: 'personal',
+            // Business links do not travel into Privé.
+            connectedProjectId: undefined,
+            contentPillar: undefined,
+            relatedContentIds: [],
+          })}
           onOpenSparring={handleSparringOpen}
           onConvertToContent={handleStartConvertToContent}
           onConvertToProject={handleStartConvertToProject}

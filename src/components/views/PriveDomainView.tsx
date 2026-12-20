@@ -18,6 +18,9 @@ import {
   Smile,
   AlertCircle,
   Droplet,
+  Lightbulb,
+  Archive,
+  Briefcase,
 } from 'lucide-react';
 import {
   LifeProfile,
@@ -35,8 +38,10 @@ import {
   FoundationFoodProfile,
   FoundationPersonalStyling,
   IntegrationsState,
+  Idea,
 } from '../../types';
 import { CycleView } from './CycleView';
+import { getLocalCalendarDateString } from '../../lib/calendarDate';
 import { WellbeingView } from './WellbeingView';
 import { MealsAndMenuPlanningView } from '../meals/MealsAndMenuPlanningView';
 import { PersonalStylingView } from '../styling/PersonalStylingView';
@@ -52,6 +57,10 @@ export type PriveSubTab =
 ;
 
 interface PriveDomainViewProps {
+  /** Private thoughts and notes (from Quick Capture or moved out of Mariluna). */
+  ideas?: Idea[];
+  onSaveIdea?: (idea: Partial<Idea>) => void;
+  onArchiveIdea?: (ideaId: string) => void;
   initialSubTab?: PriveSubTab;
   lifeProfile: LifeProfile;
   onUpdateProfile: (profile: LifeProfile) => void;
@@ -95,6 +104,9 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
   onUpdateCycleProfile,
   dailyCheckIns,
   onSaveDailyCheckIn,
+  ideas = [],
+  onSaveIdea,
+  onArchiveIdea,
   tasks,
   onToggleTask,
   onSaveTask,
@@ -425,6 +437,87 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
               )}
             </div>
           </div>
+
+          {/* Private thoughts & notes: no full brain dump, just a place where nothing gets lost */}
+          {(() => {
+            const privateThoughts = ideas
+              .filter((idea) => idea.realm === 'personal' && idea.status !== 'archived')
+              .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+            return (
+              <div className="p-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-1)] space-y-3 shadow-xs">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-sm font-serif text-[var(--text-primary)]">
+                    <Lightbulb className="w-4 h-4 text-[var(--accent-secondary)]" />
+                    <span>{isNl ? 'Gedachten & notities' : 'Thoughts & notes'}</span>
+                  </div>
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-[var(--surface-2)] text-[var(--text-secondary)]">{privateThoughts.length}</span>
+                </div>
+                {privateThoughts.length === 0 ? (
+                  <p className="text-xs italic text-[var(--text-secondary)] text-center py-3">
+                    {isNl ? 'Nog niets. Leg iets vast met Snel vastleggen, of verplaats een idee vanuit Mariluna.' : 'Nothing yet.'}
+                  </p>
+                ) : (
+                  <ul className="space-y-2">
+                    {privateThoughts.slice(0, 8).map((idea) => (
+                      <li key={idea.id} className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-2)] p-3 space-y-2">
+                        <div>
+                          <div className="text-xs font-medium text-[var(--text-primary)]">{idea.title}</div>
+                          {idea.content && <p className="text-[11px] text-[var(--text-secondary)] whitespace-pre-wrap line-clamp-3">{idea.content}</p>}
+                        </div>
+                        <div className="flex flex-wrap gap-1.5 text-[11px]">
+                          {onSaveTask && <button
+                            type="button"
+                            onClick={() => {
+                              const today = getLocalCalendarDateString();
+                              onSaveTask?.({
+                                id: 't-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+                                title: idea.title.slice(0, 200),
+                                description: idea.content || '',
+                                realm: 'personal',
+                                category: 'personal',
+                                priority: 'medium',
+                                estimatedDuration: 30,
+                                recurring: 'none',
+                                status: 'todo',
+                                subtasks: [],
+                                dueDate: today,
+                                createdAt: today,
+                              });
+                              onSaveIdea?.({ id: idea.id, status: 'archived', convertedToType: 'task' });
+                            }}
+                            className="px-2 py-1 rounded-lg border border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--accent-secondary)] flex items-center gap-1 cursor-pointer"
+                          >
+                            <CheckCircle2 className="w-3 h-3" /> {isNl ? 'Maak taak' : 'Make task'}
+                          </button>}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (window.confirm(isNl ? `"${idea.title}" naar Mariluna verplaatsen?` : `Move "${idea.title}" to Mariluna?`)) {
+                                onSaveIdea?.({ id: idea.id, realm: 'mariluna' });
+                              }
+                            }}
+                            className="px-2 py-1 rounded-lg border border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--accent-secondary)] flex items-center gap-1 cursor-pointer"
+                          >
+                            <Briefcase className="w-3 h-3" /> {isNl ? 'Naar Mariluna' : 'To Mariluna'}
+                          </button>
+                          {onArchiveIdea && (
+                            <button
+                              type="button"
+                              onClick={() => onArchiveIdea(idea.id)}
+                              className="px-2 py-1 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center gap-1 cursor-pointer"
+                              title={isNl ? 'Archiveren' : 'Archive'}
+                            >
+                              <Archive className="w-3 h-3" /> {isNl ? 'Archiveren' : 'Archive'}
+                            </button>
+                          )}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            );
+          })()}
 
           {/* Nutrition shortcut */}
           <div className="grid grid-cols-1 gap-4">
