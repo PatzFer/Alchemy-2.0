@@ -423,7 +423,7 @@ export const SecurityPrivacyCenter: React.FC<SecurityPrivacyCenterProps> = ({
 
   // Update Permissions
   const handleUpdatePermission = (key: string, value: any) => {
-    const isDestructive = ['calendarWrite', 'allowCycleDataToAI', 'allowWellbeingDataToAI', 'allowPersonalDataToAI', 'allowMarilunaDataToAI', 'allowFinancialDataToAI', 'activeAiProvider'].includes(key);
+    const isDestructive = ['calendarWrite', 'allowCycleDataToAI', 'allowWellbeingDataToAI', 'allowPersonalDataToAI', 'allowMarilunaDataToAI', 'allowFinancialDataToAI'].includes(key);
     const execute = async () => {
       try {
         const res = await fetch('/api/security/permissions', {
