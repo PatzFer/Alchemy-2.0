@@ -1,0 +1,261 @@
+/**
+ * Decides which (if any) phone notification to send right now. Pure and testable:
+ * the server calls it on every hourly tick with the owner's latest app state.
+ *
+ * Mindful by design:
+ * - at most `maxPerDay` per day (default 2) and at most one per tick;
+ * - nothing during quiet hours (default 21:00–08:30);
+ * - no guilt: no counting of what is late, "van eerder" is opt-in;
+ * - NEVER cycle information: this text can show up on a lock screen;
+ * - only the kinds she switched on.
+ */
+import type { CalendarEvent, Idea, NotificationSettings, Task } from '../types';
+import { getUpcomingMoonEvents } from './moonPhase';
+import { getIsoWeekKey, getWeekFocusIdeas } from './weekFocus';
+
+export type PushKind = 'morning' | 'calendar' | 'week_choice' | 'moon' | 'ideas' | 'from_earlier';
+
+export const PUSH_KIND_OPTIONS: { id: PushKind; label: string; hint: string }[] = [
+  { id: 'morning', label: 'Je dag in het kort', hint: "'s Ochtends, na je stille uren: het ene ding van vandaag." },
+  { id: 'calendar', label: 'Afspraak straks', hint: 'Ongeveer een uur voor een afspraak in je agenda.' },
+  { id: 'week_choice', label: 'Weekkeuze Mariluna', hint: 'Maandag, als je nog geen ideeën voor de week koos.' },
+  { id: 'moon', label: 'Nieuwe en volle maan', hint: 'Eén seintje op de dag zelf, vóór je stille uren.' },
+  { id: 'ideas', label: 'Er ligt nog een idee', hint: 'Hooguit één keer per week.' },
+  { id: 'from_earlier', label: 'Iets van eerder', hint: 'Hooguit om de paar dagen, zonder lijstje of oordeel.' },
+];
+
+export const DEFAULT_PUSH_KINDS: Record<PushKind, boolean> = {
+  morning: true,
+  calendar: true,
+  week_choice: true,
+  moon: true,
+  ideas: true,
+  from_earlier: false,
+};
+
+export const DEFAULT_PUSH_MAX_PER_DAY = 2;
+
+export interface PushMessage {
+  kind: PushKind;
+  /** Unique per occasion; a delivery with the same key is never sent twice. */
+  dedupeKey: string;
+  title: string;
+  body: string;
+  url: string;
+}
+
+export interface PushDeliveryRecord {
+  kind: string;
+  dedupe_key: string;
+  local_date: string;
+  sent_at: string;
+}
+
+export interface LocalClock {
+  /** YYYY-MM-DD in her time zone. */
+  date: string;
+  /** Minutes since local midnight. */
+  minutes: number;
+  /** 0 = Sunday … 6 = Saturday. */
+  weekday: number;
+}
+
+/** Local date/time in a time zone, independent of the server's own zone. */
+export function getLocalClock(now: Date, timeZone = 'Europe/Brussels'): LocalClock {
+  let parts: Intl.DateTimeFormatPart[];
+  try {
+    parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', weekday: 'short', hourCycle: 'h23',
+    }).formatToParts(now);
+  } catch {
+    return getLocalClock(now, 'Europe/Brussels');
+  }
+  const get = (type: string) => parts.find((p) => p.type === type)?.value || '';
+  const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  return {
+    date: `${get('year')}-${get('month')}-${get('day')}`,
+    minutes: Number(get('hour')) * 60 + Number(get('minute')),
+    weekday: Math.max(0, weekdays.indexOf(get('weekday'))),
+  };
+}
+
+const toMinutes = (hhmm: string | undefined, fallback: number): number => {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm || '');
+  return m ? Number(m[1]) * 60 + Number(m[2]) : fallback;
+};
+
+export function isQuietTime(minutes: number, start: string | undefined, end: string | undefined): boolean {
+  const s = toMinutes(start, 21 * 60);
+  const e = toMinutes(end, 8 * 60 + 30);
+  if (s === e) return false;
+  return s < e ? minutes >= s && minutes < e : minutes >= s || minutes < e;
+}
+
+const daysBetween = (a: string, b: string) =>
+  Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86_400_000);
+
+const dateFromLocal = (date: string): Date => {
+  const [y, m, d] = date.split('-').map(Number);
+  return new Date(y, m - 1, d, 12);
+};
+
+export function resolvePushKinds(settings?: Partial<NotificationSettings>): Record<PushKind, boolean> {
+  return { ...DEFAULT_PUSH_KINDS, ...(settings?.pushKinds || {}) };
+}
+
+export function resolvePushMaxPerDay(settings?: Partial<NotificationSettings>): number {
+  const n = Number(settings?.maxDailyFrequency);
+  return Number.isFinite(n) && n >= 1 ? Math.min(5, Math.floor(n)) : DEFAULT_PUSH_MAX_PER_DAY;
+}
+
+export interface PlanPushInput {
+  clock: LocalClock;
+  settings?: Partial<NotificationSettings>;
+  tasks?: Task[];
+  calendarEvents?: CalendarEvent[];
+  ideas?: Idea[];
+  /** Recent deliveries (at least the last 8 days). */
+  deliveries?: PushDeliveryRecord[];
+}
+
+/** The single best message for this moment, or null. */
+export function planPushMessage(input: PlanPushInput): PushMessage | null {
+  const { clock, settings } = input;
+  if (settings && settings.enabled === false) return null;
+  if (isQuietTime(clock.minutes, settings?.quietHoursStart, settings?.quietHoursEnd)) return null;
+
+  const deliveries = input.deliveries || [];
+  const sentToday = deliveries.filter((d) => d.local_date === clock.date);
+  if (sentToday.length >= resolvePushMaxPerDay(settings)) return null;
+
+  const kinds = resolvePushKinds(settings);
+  const sentKeys = new Set(deliveries.map((d) => d.dedupe_key));
+  const lastOf = (kind: PushKind) => deliveries
+    .filter((d) => d.kind === kind)
+    .map((d) => d.local_date)
+    .sort()
+    .pop();
+  const fresh = (m: PushMessage | null) => (m && !sentKeys.has(m.dedupeKey) ? m : null);
+
+  const tasks = (input.tasks || []).filter((t) => t && t.status !== 'completed');
+  const events = input.calendarEvents || [];
+  const ideas = input.ideas || [];
+  const quietEnd = toMinutes(settings?.quietHoursEnd, 8 * 60 + 30);
+
+  const candidates: (() => PushMessage | null)[] = [
+    // 1. A fixed appointment coming up in about an hour.
+    () => {
+      if (!kinds.calendar) return null;
+      const soon = events
+        .filter((e) => e.date === clock.date && /^\d{1,2}:\d{2}$/.test(e.startTime || ''))
+        .map((e) => ({ e, diff: toMinutes(e.startTime, 0) - clock.minutes }))
+        .filter(({ diff }) => diff >= 15 && diff < 75)
+        .sort((a, b) => a.diff - b.diff)[0];
+      if (!soon) return null;
+      return fresh({
+        kind: 'calendar',
+        dedupeKey: `calendar:${soon.e.id}:${clock.date}`,
+        title: `Om ${soon.e.startTime}: ${soon.e.title}`,
+        body: 'Even een seintje, dan hoef jij er niet aan te denken.',
+        url: '/?open=vandaag',
+      });
+    },
+    // 2. Morning: the one thing for today, right after quiet hours.
+    () => {
+      if (!kinds.morning || clock.minutes < quietEnd || clock.minutes >= 11 * 60) return null;
+      const today = tasks.filter((t) => t.dueDate === clock.date);
+      const main = today.find((t) => t.priority === 'high') || today[0];
+      const nEvents = events.filter((e) => e.date === clock.date).length;
+      const agenda = nEvents ? ` Plus ${nEvents} ${nEvents > 1 ? 'afspraken' : 'afspraak'}.` : '';
+      const body = main
+        ? `Als je één ding doet: "${main.title}".${agenda}`
+        : nEvents
+          ? `Geen taken vandaag, wel ${nEvents} ${nEvents > 1 ? 'afspraken' : 'afspraak'}. De rest is van jou.`
+          : 'Niks dat moet vandaag. Doe waar je zin in hebt, of lekker niks.';
+      return fresh({ kind: 'morning', dedupeKey: `morning:${clock.date}`, title: 'Goeiemorgen Patz', body, url: '/?open=vandaag' });
+    },
+    // 3. Monday: week choice for Mariluna, only if none chosen yet.
+    () => {
+      if (!kinds.week_choice || clock.weekday !== 1 || clock.minutes < 10 * 60) return null;
+      const weekKey = getIsoWeekKey(dateFromLocal(clock.date));
+      if (getWeekFocusIdeas(ideas, weekKey).length) return null;
+      return fresh({
+        kind: 'week_choice',
+        dedupeKey: `week_choice:${weekKey}`,
+        title: 'Nieuwe week, nieuwe keuze',
+        body: 'Zin om 1 tot 3 ideeën voor Mariluna uit te kiezen? Meer hoeft echt niet.',
+        url: '/?open=vandaag',
+      });
+    },
+    // 4. New or full moon, on the day itself, early evening.
+    () => {
+      if (!kinds.moon || clock.minutes < 17 * 60) return null;
+      const [y, m, d] = clock.date.split('-').map(Number);
+      const events = getUpcomingMoonEvents(new Date(y, m - 1, d, 0, 0));
+      const full = events.fullMoon === clock.date;
+      if (!full && events.newMoon !== clock.date) return null;
+      return fresh({
+        kind: 'moon',
+        dedupeKey: `moon:${clock.date}`,
+        title: full ? 'Volle maan vandaag 🌕' : 'Nieuwe maan vandaag 🌑',
+        body: full
+          ? 'Ritueeltje, iets loslaten, of gewoon even naar buiten kijken. Alles telt.'
+          : 'Mooi moment voor een intentie. Eén zinnetje is genoeg.',
+        url: '/?open=vandaag',
+      });
+    },
+    // 5. An idea waiting, at most once a week, in the afternoon.
+    () => {
+      if (!kinds.ideas || clock.minutes < 14 * 60) return null;
+      const last = lastOf('ideas');
+      if (last && daysBetween(last, clock.date) < 7) return null;
+      const raw = ideas.filter((i) => i.status === 'raw');
+      if (raw.length < 3) return null;
+      const spark = raw[0];
+      return fresh({
+        kind: 'ideas',
+        dedupeKey: `ideas:${clock.date}`,
+        title: 'Er ligt nog een idee',
+        body: `"${spark.title}" ligt er al even. Iets mee doen, of mag het lekker blijven liggen?`,
+        url: spark.realm === 'mariluna' ? '/?open=braindump' : '/?open=vandaag',
+      });
+    },
+    // 6. Things from earlier: opt-in, never a count, at most every 4 days.
+    () => {
+      if (!kinds.from_earlier || clock.minutes < 13 * 60) return null;
+      const last = lastOf('from_earlier');
+      if (last && daysBetween(last, clock.date) < 4) return null;
+      if (!tasks.some((t) => t.dueDate && t.dueDate < clock.date)) return null;
+      return fresh({
+        kind: 'from_earlier',
+        dedupeKey: `from_earlier:${clock.date}`,
+        title: 'Iets van eerder',
+        body: 'Er ligt nog wat van eerder. Mag gerust naar later, met één tik.',
+        url: '/?open=vandaag',
+      });
+    },
+  ];
+
+  for (const candidate of candidates) {
+    const message = candidate();
+    if (message) return message;
+  }
+  return null;
+}
+
+export const MINDFUL_DEFAULTS_VERSION = 1;
+
+/**
+ * One-time move to the mindful defaults (max 2 a day, quiet 21:00–08:30). After that,
+ * whatever she picks herself is kept.
+ */
+export function withMindfulDefaults<T extends Partial<NotificationSettings>>(settings: T): T {
+  if (settings?.mindfulDefaultsVersion === MINDFUL_DEFAULTS_VERSION) return settings;
+  return {
+    ...settings,
+    maxDailyFrequency: DEFAULT_PUSH_MAX_PER_DAY,
+    quietHoursStart: '21:00',
+    quietHoursEnd: '08:30',
+    mindfulDefaultsVersion: MINDFUL_DEFAULTS_VERSION,
+  };
+}

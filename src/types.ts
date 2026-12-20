@@ -717,6 +717,12 @@ export interface NotificationSettings {
   cycleInsights?: boolean;
   weeklyPlanning?: boolean;
   rescheduleSuggestions?: boolean;
+  /** Phone notifications (web push): which kinds she wants. Missing keys use the defaults. */
+  pushKinds?: Partial<Record<'morning' | 'calendar' | 'week_choice' | 'moon' | 'ideas' | 'from_earlier', boolean>>;
+  /** IANA time zone used by the server for quiet hours, e.g. 'Europe/Brussels'. */
+  timeZone?: string;
+  /** Set once the mindful defaults (max 2/day, quiet 21:00–08:30) have been applied. */
+  mindfulDefaultsVersion?: number;
 }
 
 export interface SmartNotification {

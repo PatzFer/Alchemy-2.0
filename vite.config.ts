@@ -39,6 +39,8 @@ export default defineConfig(() => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+          // Phone notifications: show pushes and open the app on tap.
+          importScripts: ['/push-handler.js'],
         },
         devOptions: {
           enabled: true,

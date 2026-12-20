@@ -1,0 +1,106 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { getLocalClock, isQuietTime, planPushMessage, withMindfulDefaults, LocalClock } from './pushPlanner';
+import type { CalendarEvent, Idea, Task } from '../types';
+
+const clock = (date: string, hhmm: string, weekday = 3): LocalClock => {
+  const [h, m] = hhmm.split(':').map(Number);
+  return { date, minutes: h * 60 + m, weekday };
+};
+const task = (extra: Partial<Task>): Task => ({ id: 't', title: 'Kruidenthee bestellen', status: 'todo', priority: 'medium', dueDate: '2026-12-16', realm: 'personal', ...extra } as Task);
+const event = (extra: Partial<CalendarEvent>): CalendarEvent => ({ id: 'e1', title: 'Cacaoceremonie', startTime: '10:30', endTime: '12:00', date: '2026-12-16', realm: 'mariluna', type: 'appointment', ...extra });
+const idea = (i: number): Idea => ({ id: 'i' + i, title: 'Idee ' + i, status: 'raw', realm: 'mariluna' } as Idea);
+
+test('local clock follows her time zone, not the server', () => {
+  const c = getLocalClock(new Date('2026-12-16T07:30:00Z'), 'Europe/Brussels');
+  assert.equal(c.date, '2026-12-16');
+  assert.equal(c.minutes, 8 * 60 + 30);
+  assert.equal(c.weekday, 3);
+  const summer = getLocalClock(new Date('2026-07-01T22:30:00Z'), 'Europe/Brussels');
+  assert.equal(summer.date, '2026-07-02');
+  assert.equal(summer.minutes, 30);
+});
+
+test('quiet hours 21:00–08:30 wrap around midnight', () => {
+  assert.equal(isQuietTime(21 * 60, '21:00', '08:30'), true);
+  assert.equal(isQuietTime(3 * 60, '21:00', '08:30'), true);
+  assert.equal(isQuietTime(8 * 60 + 29, '21:00', '08:30'), true);
+  assert.equal(isQuietTime(8 * 60 + 30, '21:00', '08:30'), false);
+  assert.equal(isQuietTime(20 * 60 + 59, undefined, undefined), false);
+  assert.equal(planPushMessage({ clock: clock('2026-12-16', '22:00'), tasks: [task({})] }), null);
+});
+
+test('morning message names one thing, after quiet hours', () => {
+  const m = planPushMessage({ clock: clock('2026-12-16', '09:00'), tasks: [task({}), task({ id: 't2', title: 'Belangrijk', priority: 'high' })] });
+  assert.equal(m?.kind, 'morning');
+  assert.match(m!.body, /"Belangrijk"/);
+  assert.equal(planPushMessage({ clock: clock('2026-12-16', '08:00') }), null);
+  assert.equal(planPushMessage({ clock: clock('2026-12-16', '08:00'), settings: { quietHoursEnd: '07:00' } as any })?.kind, 'morning');
+});
+
+test('an appointment in about an hour wins and is sent only once', () => {
+  const input = { clock: clock('2026-12-16', '09:30'), calendarEvents: [event({})] };
+  const m = planPushMessage(input);
+  assert.equal(m?.kind, 'calendar');
+  assert.match(m!.title, /10:30/);
+  const again = planPushMessage({ ...input, deliveries: [{ kind: 'calendar', dedupe_key: m!.dedupeKey, local_date: '2026-12-16', sent_at: '' }] });
+  assert.notEqual(again?.kind, 'calendar');
+});
+
+test('never more than the daily maximum (default 2)', () => {
+  const deliveries = [
+    { kind: 'morning', dedupe_key: 'a', local_date: '2026-12-16', sent_at: '' },
+    { kind: 'moon', dedupe_key: 'b', local_date: '2026-12-16', sent_at: '' },
+  ];
+  assert.equal(planPushMessage({ clock: clock('2026-12-16', '09:30'), calendarEvents: [event({})], deliveries }), null);
+  assert.equal(planPushMessage({ clock: clock('2026-12-16', '09:30'), calendarEvents: [event({})], deliveries, settings: { maxDailyFrequency: 3 } as any })?.kind, 'calendar');
+});
+
+test('only the kinds she switched on', () => {
+  const settings = { pushKinds: { morning: false, calendar: false } } as any;
+  assert.equal(planPushMessage({ clock: clock('2026-12-16', '09:30'), calendarEvents: [event({})], tasks: [task({})], settings }), null);
+  assert.equal(planPushMessage({ clock: clock('2026-12-16', '09:30'), settings: { enabled: false } as any, calendarEvents: [event({})] }), null);
+});
+
+test('"van eerder" is off by default, gentle and never counts', () => {
+  const old = [task({ dueDate: '2026-12-01' }), task({ id: 'x', dueDate: '2026-12-02' })];
+  assert.equal(planPushMessage({ clock: clock('2026-12-16', '15:00'), tasks: old }), null);
+  const m = planPushMessage({ clock: clock('2026-12-16', '15:00'), tasks: old, settings: { pushKinds: { from_earlier: true } } as any });
+  assert.equal(m?.kind, 'from_earlier');
+  assert.doesNotMatch(m!.body + m!.title, /\d/);
+  assert.doesNotMatch(m!.body, /achterstallig|te laat|vergeten/i);
+});
+
+test('ideas at most once a week', () => {
+  const ideas = [idea(1), idea(2), idea(3)];
+  assert.equal(planPushMessage({ clock: clock('2026-12-16', '15:00'), ideas })?.kind, 'ideas');
+  const deliveries = [{ kind: 'ideas', dedupe_key: 'ideas:2026-12-12', local_date: '2026-12-12', sent_at: '' }];
+  assert.equal(planPushMessage({ clock: clock('2026-12-16', '15:00'), ideas, deliveries }), null);
+});
+
+test('monday week choice only when nothing is chosen', () => {
+  const monday = clock('2026-12-14', '11:00', 1);
+  assert.equal(planPushMessage({ clock: monday })?.kind, 'week_choice');
+  const chosen = { ...idea(1), weekFocus: '2026-W51' } as Idea;
+  assert.equal(planPushMessage({ clock: monday, ideas: [chosen] }), null);
+});
+
+test('never any cycle information in a notification', () => {
+  const words = /cyclus|menstru|bloeding|eisprong|ovula|fase|spiraal/i;
+  const ideas = [idea(1), idea(2), idea(3)];
+  for (const hhmm of ['09:00', '09:30', '15:00', '19:00']) {
+    for (const date of ['2026-12-14', '2026-12-16', '2026-12-24']) {
+      const m = planPushMessage({ clock: clock(date, hhmm, 1), tasks: [task({ dueDate: date })], calendarEvents: [event({ date })], ideas, settings: { pushKinds: { from_earlier: true } } as any });
+      if (m) assert.doesNotMatch(m.title + ' ' + m.body, words);
+    }
+  }
+});
+
+test('mindful defaults are applied once, then her own choice is kept', () => {
+  const migrated = withMindfulDefaults({ maxDailyFrequency: 3, quietHoursStart: '22:00', quietHoursEnd: '07:00' } as any);
+  assert.equal(migrated.maxDailyFrequency, 2);
+  assert.equal(migrated.quietHoursStart, '21:00');
+  assert.equal(migrated.quietHoursEnd, '08:30');
+  const own = withMindfulDefaults({ ...migrated, maxDailyFrequency: 1 });
+  assert.equal(own.maxDailyFrequency, 1);
+});

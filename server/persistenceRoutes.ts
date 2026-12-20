@@ -44,7 +44,7 @@ router.post('/snapshot', (_req: Request, res: Response) => {
 const SOURCES = ['migration', 'autosave', 'manual_backup', 'restore'] as const;
 type Source = typeof SOURCES[number];
 
-async function resolveOwnerId(req: Request, res: Response): Promise<string | null> {
+export async function resolveOwnerId(req: Request, res: Response): Promise<string | null> {
   if (!checkSupabaseConfiguration(res)) return null;
   if (!isSnapshotEncryptionConfigured()) {
     res.status(503).json(SNAPSHOT_ENCRYPTION_BLOCKED);

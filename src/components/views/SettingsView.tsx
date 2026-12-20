@@ -22,7 +22,7 @@ import {
   CalendarEvent,
 } from '../../types';
 import { AppState } from '../../lib/storage';
-import { requestPushPermission, sendBrowserNotification } from '../../lib/notificationEngine';
+import { PhoneNotificationsSettings } from './PhoneNotificationsSettings';
 import { SecurityPrivacyCenter } from './SecurityPrivacyCenter';
 import { FoundationSettingsView } from './FoundationSettingsView';
 import { IntegrationsView } from './IntegrationsView';
@@ -99,7 +99,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [newMemoryContent, setNewMemoryContent] = useState('');
   const [newMemoryCategory, setNewMemoryCategory] = useState('Lifestyle & Energy');
   const [newMemoryRealm, setNewMemoryRealm] = useState<Realm>('personal');
-  const [pushStatus, setPushStatus] = useState<string>('default');
   const [aiProvider, setAiProvider] = useState<'local-rules' | 'gemini-server' | 'openai-server'>('local-rules');
   const [aiProviderReady, setAiProviderReady] = useState<{ gemini: boolean; openai: boolean }>({ gemini: false, openai: false });
   const [aiProviderBusy, setAiProviderBusy] = useState(false);
@@ -177,26 +176,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   const isNl = foundation.aboutYou.preferredLanguage !== 'en';
 
-  useEffect(() => {
-    if (typeof window !== 'undefined' && 'Notification' in window) {
-      setPushStatus(Notification.permission);
-    }
-  }, []);
-
-  const handleRequestPush = async () => {
-    const granted = await requestPushPermission();
-    setPushStatus(granted ? 'granted' : 'denied');
-    if (granted && notificationSettings && onUpdateNotificationSettings) {
-      onUpdateNotificationSettings({
-        ...notificationSettings,
-        browserPushEnabled: true,
-      });
-      sendBrowserNotification(
-        'P & M Alchemy',
-        'Thoughtful notifications are now calibrated. We will protect your quiet hours.'
-      );
-    }
-  };
 
   const handleCreateMemory = (e: React.FormEvent) => {
     e.preventDefault();
@@ -273,7 +252,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             }`}
           >
             <Bell className="w-3.5 h-3.5" />
-            <span>{isNl ? 'Meldingen & Stille Uren' : 'Smart Notifications & Quiet Hours'}</span>
+            <span>{isNl ? 'Meldingen' : 'Notifications'}</span>
           </button>
           <button
             onClick={() => setActiveTab('integrations')}
@@ -356,283 +335,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         />
       )}
 
-      {/* Tab 2: Smart Notifications & Quiet Hours */}
+      {/* Tab 2: Notifications (phone + quiet hours + kinds) */}
       {activeTab === 'notifications' && notificationSettings && onUpdateNotificationSettings && (
-        <div className="space-y-6">
-          {/* Main Notification Controls */}
-          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-2)] p-6 shadow-xs space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[var(--surface-2)]">
-              <div>
-                <h3 className="font-serif text-lg font-medium text-[var(--text-primary)]">
-                  Meldingen met mate
-                </h3>
-                <p className="text-xs text-[var(--text-secondary)] mt-1 font-light">
-                  Kies wanneer Alchemy je mag storen. Belangrijke herinneringen blijven gericht; onnodige meldingen vermijden we.
-                </p>
-              </div>
-
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() =>
-                    onUpdateNotificationSettings({
-                      ...notificationSettings,
-                      enabled: !notificationSettings.enabled,
-                    })
-                  }
-                  className={`px-4 py-1.5 rounded-full text-xs font-medium transition cursor-pointer ${
-                    notificationSettings.enabled
-                      ? 'bg-[var(--surface-raised)] text-[var(--text-primary)] border border-[var(--border-strong)]'
-                      : 'bg-[var(--surface-2)] text-[var(--text-secondary)]'
-                  }`}
-                >
-                  {notificationSettings.enabled ? 'Meldingen ingeschakeld' : 'Meldingen gepauzeerd'}
-                </button>
-              </div>
-            </div>
-
-            {/* Quiet Hours Configuration */}
-            <div className="p-4 rounded-xl bg-[var(--surface-1)] border border-[var(--surface-raised)] space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-[var(--accent-secondary)]">
-                  <Clock className="w-4 h-4" />
-                  <span className="text-xs font-semibold uppercase tracking-wider">
-                    Stille uren (niet storen)
-                  </span>
-                </div>
-                <span className="text-[11px] text-[var(--text-secondary)]">Geen niet-dringende meldingen</span>
-              </div>
-
-              <p className="text-xs text-[var(--text-secondary)] font-light">
-                Tijdens deze uren worden niet-dringende herinneringen en suggesties stilgehouden.
-              </p>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-                <div>
-                  <label className="text-xs font-medium text-[var(--text-primary)] block mb-1">
-                    Stille uren beginnen
-                  </label>
-                  <input
-                    type="time"
-                    value={notificationSettings.quietHoursStart}
-                    onChange={(e) =>
-                      onUpdateNotificationSettings({
-                        ...notificationSettings,
-                        quietHoursStart: e.target.value,
-                      })
-                    }
-                    className="w-full bg-[var(--surface-2)] border border-[var(--border-subtle)] rounded-lg p-2 text-xs text-[var(--text-primary)]"
-                  />
-                </div>
-                <div>
-                  <label className="text-xs font-medium text-[var(--text-primary)] block mb-1">
-                    Stille uren eindigen
-                  </label>
-                  <input
-                    type="time"
-                    value={notificationSettings.quietHoursEnd}
-                    onChange={(e) =>
-                      onUpdateNotificationSettings({
-                        ...notificationSettings,
-                        quietHoursEnd: e.target.value,
-                      })
-                    }
-                    className="w-full bg-[var(--surface-2)] border border-[var(--border-subtle)] rounded-lg p-2 text-xs text-[var(--text-primary)]"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Frequency & Channels */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="p-4 rounded-xl border border-[var(--surface-raised)] bg-[var(--surface-1)] space-y-3">
-                <span className="text-xs font-semibold text-[var(--text-primary)] block">
-                  Waar ontvang je meldingen?
-                </span>
-
-                <div className="space-y-2.5">
-                  <label className="flex items-center justify-between cursor-pointer">
-                    <span className="text-xs text-[var(--text-secondary)]">In Alchemy</span>
-                    <input
-                      type="checkbox"
-                      checked={notificationSettings.inAppNotificationsEnabled}
-                      onChange={(e) =>
-                        onUpdateNotificationSettings({
-                          ...notificationSettings,
-                          inAppNotificationsEnabled: e.target.checked,
-                        })
-                      }
-                      className="accent-[var(--accent-secondary)] w-4 h-4"
-                    />
-                  </label>
-
-                  <label className="flex items-center justify-between cursor-pointer">
-                    <div>
-                      <span className="text-xs text-[var(--text-secondary)] block">Pushmeldingen op dit toestel</span>
-                      <span className="text-[10px] text-[var(--text-muted)]">
-                        Toestemming: {pushStatus}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      {pushStatus !== 'granted' && (
-                        <button
-                          type="button"
-                          onClick={handleRequestPush}
-                          className="text-[10px] font-medium text-[var(--accent-secondary)] underline cursor-pointer"
-                        >
-                          Aanzetten
-                        </button>
-                      )}
-                      <input
-                        type="checkbox"
-                        checked={notificationSettings.browserPushEnabled && pushStatus === 'granted'}
-                        disabled={pushStatus !== 'granted'}
-                        onChange={(e) =>
-                          onUpdateNotificationSettings({
-                            ...notificationSettings,
-                            browserPushEnabled: e.target.checked,
-                          })
-                        }
-                        className="accent-[var(--accent-secondary)] w-4 h-4"
-                      />
-                    </div>
-                  </label>
-
-                  <label className="flex items-center justify-between cursor-pointer">
-                    <span className="text-xs text-[var(--text-secondary)]">Geluid bij meldingen</span>
-                    <input
-                      type="checkbox"
-                      checked={notificationSettings.soundEnabled}
-                      onChange={(e) =>
-                        onUpdateNotificationSettings({
-                          ...notificationSettings,
-                          soundEnabled: e.target.checked,
-                        })
-                      }
-                      className="accent-[var(--accent-secondary)] w-4 h-4"
-                    />
-                  </label>
-                </div>
-              </div>
-
-              {/* Maximum Daily Rate */}
-              <div className="p-4 rounded-xl border border-[var(--surface-raised)] bg-[var(--surface-1)] space-y-3">
-                <span className="text-xs font-semibold text-[var(--text-primary)] block">
-                  Maximaal aantal meldingen
-                </span>
-                <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
-                  Beperk het aantal proactieve meldingen per dag.
-                </p>
-
-                <div>
-                  <div className="flex items-center justify-between mb-1 text-xs">
-                    <span className="text-[var(--text-secondary)]">Maximum per dag:</span>
-                    <strong className="text-[var(--text-primary)]">{notificationSettings.maxDailyFrequency} per dag</strong>
-                  </div>
-                  <input
-                    type="range"
-                    min={1}
-                    max={5}
-                    value={notificationSettings.maxDailyFrequency}
-                    onChange={(e) =>
-                      onUpdateNotificationSettings({
-                        ...notificationSettings,
-                        maxDailyFrequency: parseInt(e.target.value, 10),
-                      })
-                    }
-                    className="w-full accent-[var(--accent-secondary)]"
-                  />
-                  <div className="flex justify-between text-[10px] text-[var(--text-muted)] mt-1">
-                    <span>1 (weinig)</span>
-                    <span>3 (gemiddeld)</span>
-                    <span>5 (meer)</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Notification Topics */}
-            <div className="space-y-3 pt-2">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-[var(--text-muted)] block">
-                  {isNl ? 'Welke meldingen wil je ontvangen?' : 'Which notifications should Alchemy send?'}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    sendBrowserNotification(
-                      'P & M Alchemy Sovereign OS',
-                      isNl
-                        ? 'Testmelding: Je notificaties zijn discreet en doelgericht ingesteld.'
-                        : 'Test alert: Your notifications are calibrated with discretion and purpose.'
-                    );
-                  }}
-                  className="text-xs text-[var(--accent-secondary)] hover:underline font-medium cursor-pointer"
-                >
-                  {isNl ? 'Testmelding versturen' : 'Send test notification'}
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {[
-                  {
-                    key: 'reminderNotifications',
-                    label: isNl ? 'Herinneringsnotificaties (bv. zondagse lichaamsmetingen)' : 'Reminder notifications (e.g. Sunday measurement)',
-                  },
-                  {
-                    key: 'calendarNotifications',
-                    label: isNl ? 'Agenda-afspraken & tijdslots (Patricia\'s agenda)' : 'Calendar notifications (Patricia\'s schedule)',
-                  },
-                  {
-                    key: 'mealPlanningNotifications',
-                    label: isNl ? 'Maaltijdplanning herinneringen (donderdag 18:00)' : 'Meal planning alerts (Thursday 18:00 prompt)',
-                  },
-                  {
-                    key: 'healthMovementReminders',
-                    label: isNl ? 'Gezondheid & zachte bewegingsreminders (stappen)' : 'Health & movement reminders (steps/walks)',
-                  },
-                  {
-                    key: 'marilunaNotifications',
-                    label: isNl ? 'Mariluna zakelijke alerts (cliëntberichten & follow-ups)' : 'Mariluna business alerts (client inquiries)',
-                  },
-                  {
-                    key: 'importantAiSuggestions',
-                    label: isNl ? 'Belangrijke AI-suggesties (capaciteit & herplanning)' : 'Important AI suggestions (capacity & rescheduling)',
-                  },
-                  {
-                    key: 'cycleInsights',
-                    label: isNl ? 'Cyclus-inzichten & energievensters (Strikt privé)' : 'Cycle phase insights (Strictly private)',
-                  },
-                  {
-                    key: 'forgottenIdeas',
-                    label: isNl ? 'Herontdekken vergeten ideeën' : 'Rediscovering dormant ideas',
-                  },
-                ].map((item) => {
-                  const isChecked = Boolean(notificationSettings[item.key as keyof NotificationSettings]);
-                  return (
-                    <label
-                      key={item.key}
-                      className="flex items-center justify-between p-3 rounded-xl bg-[var(--surface-1)] border border-[var(--border-subtle)] cursor-pointer hover:bg-[var(--surface-2)] transition"
-                    >
-                      <span className="text-xs text-[var(--text-primary)] pr-2">{item.label}</span>
-                      <input
-                        type="checkbox"
-                        checked={isChecked}
-                        onChange={(e) =>
-                          onUpdateNotificationSettings({
-                            ...notificationSettings,
-                            [item.key]: e.target.checked,
-                          })
-                        }
-                        className="accent-[var(--accent-secondary)] w-4 h-4 shrink-0"
-                      />
-                    </label>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        </div>
+        <PhoneNotificationsSettings settings={notificationSettings} onChange={onUpdateNotificationSettings} />
       )}
 
       {/* Tab: Integrations */}

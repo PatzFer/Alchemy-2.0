@@ -27,8 +27,9 @@ export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
   inAppNotificationsEnabled: true,
   quietHoursStart: '21:00',
   quietHoursEnd: '08:30',
-  maxDailyFrequency: 3,
+  maxDailyFrequency: 2,
   soundEnabled: false,
+  mindfulDefaultsVersion: 1,
   categories: {
     important_deadline: true,
     upcoming_task: true,

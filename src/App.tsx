@@ -29,7 +29,6 @@ import {
   SAMPLE_STATE,
   DEFAULT_INTEGRATIONS_STATE,
 } from './lib/storage';
-import { IntegrationsService } from './lib/integrationsService';
 import { getCachedAccessToken, createRealCalendarEventInApi } from './lib/googleAuthService';
 import {
   ActiveWorldFilter,
@@ -51,7 +50,7 @@ import {
   ProactiveSuggestion,
   FoundationData,
 } from './types';
-import { evaluateSmartNotifications, shouldDispatchBrowserPush } from './lib/notificationEngine';
+import { evaluateSmartNotifications } from './lib/notificationEngine';
 import { applyFoundationToAppState } from './lib/foundationDefaults';
 import { Sparkles } from 'lucide-react';
 import { MorningCheckInModal } from './components/MorningCheckInModal';
@@ -229,7 +228,6 @@ export default function App() {
   }, [state]);
 
   // Prevent duplicate external pushes when React replays effects in development Strict Mode.
-  const dispatchedPushIds = useRef(new Set<string>());
 
   // Evaluate the notification digest whenever its source data changes.
   useEffect(() => {
@@ -254,15 +252,8 @@ export default function App() {
     const newOnes = generated.filter((item) => !existingIds.has(item.id));
     if (!newOnes.length) return;
 
-    // External side effects stay outside the React state updater.
-    if (shouldDispatchBrowserPush(settings, !!state.integrations?.pushNotifications?.enabled)) {
-      for (const item of newOnes) {
-        if (dispatchedPushIds.current.has(item.id)) continue;
-        dispatchedPushIds.current.add(item.id);
-        void IntegrationsService.sendBrowserPush(item.title, { body: item.body });
-      }
-    }
-
+    // Phone notifications come from the server (web push), so they also arrive when
+    // the app is closed; in here they only appear in the in-app list (no doubles).
     setState((previous) => {
       const previousIds = new Set((previous.notifications || []).map((item) => item.id));
       const additions = newOnes.filter((item) => !previousIds.has(item.id));

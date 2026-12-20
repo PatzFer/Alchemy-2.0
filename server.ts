@@ -15,6 +15,7 @@ import securityRouter from "./server/securityRoutes";
 import integrationsRouter from "./server/integrationsRoutes";
 import brainRouter from "./server/brainRoutes";
 import persistenceRouter from "./server/persistenceRoutes";
+import pushRouter from "./server/pushRoutes";
 import { securityVault, requireAppAuth, requireAiRateLimit } from "./server/security";
 import { classifyIntent, buildIntentAwareResponse, isDutchMessage } from "./server/brainEngine";
 import { validateGoalBreakdown } from "./src/lib/goalBreakdownValidation";
@@ -45,6 +46,8 @@ app.use("/api/integrations", integrationsRouter);
 app.use("/api/brain", brainRouter);
 // Supabase-backed snapshot endpoints: legacy verified bearer-token API plus the app's owner-bound HttpOnly session API.
 app.use("/api/persistence", persistenceRouter);
+// Phone notifications (web push); /tick is called hourly by Supabase pg_cron.
+app.use("/api/push", pushRouter);
 
 type AiWorkspace = 'personal' | 'mariluna' | 'all';
 

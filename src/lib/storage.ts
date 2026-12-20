@@ -1,3 +1,4 @@
+import { withMindfulDefaults } from './pushPlanner';
 import {
   Task,
   Goal,
@@ -878,16 +879,18 @@ export function loadState(): AppState {
         mealHistory: parsed.nutrition?.mealHistory || [],
         pastWeeklyPlans: parsed.nutrition?.pastWeeklyPlans || [],
       },
-      notificationSettings: {
+      notificationSettings: withMindfulDefaults({
         ...DEFAULT_NOTIFICATION_SETTINGS,
         ...(INITIAL_STATE.notificationSettings || {}),
         ...(parsed.notificationSettings || {}),
+        // Older saves have no version yet: they get the mindful defaults once.
+        mindfulDefaultsVersion: parsed.notificationSettings?.mindfulDefaultsVersion,
         categories: {
           ...DEFAULT_NOTIFICATION_SETTINGS.categories,
           ...(INITIAL_STATE.notificationSettings?.categories || {}),
           ...(parsed.notificationSettings?.categories || {}),
         },
-      },
+      }),
       dailyCheckIns: deduplicatedCheckIns,
       intentions: deduplicatedIntentions,
       notifications: parsed.notifications || [],
