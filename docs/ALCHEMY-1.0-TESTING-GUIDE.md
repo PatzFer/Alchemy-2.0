@@ -57,6 +57,7 @@ The `main` branch is the source of truth. For the visual preview, update/import 
 
 - Core app records are saved in browser localStorage on the current browser/device. Cross-device cloud sync is not activated.
 - Snapshot APIs and concurrency safeguards exist, but no live Supabase project has been provisioned or migrated for this test build.
+- Without a configured Supabase project, the Jarvis provider choice and AI consents are saved in server memory only (the API reports `durable: false`); after a server restart Jarvis falls back to Local privacy mode with all data sharing off. Enabling cycle, wellbeing, financial or calendar-write access requires a server-verified step-up or sensitive unlock.
 - Server-side auth/session/credential vaults remain in-memory. Preview mode is for synthetic data only and can reset on server restart.
 - Google Calendar uses a read-only connection. Google OAuth token caching is currently session-memory only, so a reconnect may be requested after reload.
 - Health Connect is not yet implemented as a native Android integration. The wellbeing module supports manual entries and Renpho CSV import as an interim path.
