@@ -591,7 +591,7 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
       {activeSubTab === 'overview' && (
         <div className="space-y-6">
           {/* Top Business Pulse Bar */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div
               onClick={() => setActiveSubTab('projects')}
               className="p-3.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-1)] hover:border-[var(--accent-secondary)] transition cursor-pointer space-y-1 shadow-xs"
@@ -647,6 +647,25 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
                   : isNl ? 'Nog geen cijfers' : 'No metrics yet'}
               </p>
             </div>
+
+            <button
+              type="button"
+              onClick={() => onOpenAssistantWithPrompt(isNl
+                ? 'Bekijk mijn openstaande Mariluna-taken en help me bepalen wat vandaag de belangrijkste eerstvolgende actie is. Gebruik alleen de gegevens uit mijn Mariluna-werkruimte.'
+                : 'Review my open Mariluna tasks and help me identify the most important next action for today. Use only data from my Mariluna workspace.')}
+              className="text-left p-3.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-1)] hover:border-[var(--accent-secondary)] transition cursor-pointer space-y-1 shadow-xs"
+            >
+              <div className="flex items-center justify-between text-[10px] text-[var(--accent-secondary)] font-medium uppercase tracking-wider">
+                <span>{isNl ? 'Open acties' : 'Open actions'}</span>
+                <CheckCircle2 className="w-3.5 h-3.5" />
+              </div>
+              <div className="font-serif text-lg text-[var(--text-primary)]">
+                {todayMarilunaTasks.length} {isNl ? 'open' : 'open'}
+              </div>
+              <p className="text-[10px] text-[var(--text-secondary)]">
+                {isNl ? 'Laat Jarvis prioriteren' : 'Ask Jarvis to prioritize'}
+              </p>
+            </button>
           </div>
 
           {/* Business Attention Horizon (Only showing items that actually exist) */}
