@@ -1229,3 +1229,11 @@ A user can reliably open Alchemy without a startup security interstitial; captur
 - Updated this roadmap's working agreement to reflect the user's current instruction: work only on `main`, do not create branches, and do not merge.
 - Remaining Version 1.0 release blockers include verified durable persistence/recovery, end-to-end privacy boundary checks, supported Health Connect integration, and a verified Renpho import/sync pathway. Renpho CSV parsing exists in the codebase; this is not equivalent to a live API integration.
 - The app is not yet declared release-ready. Continue incremental implementation and only mark features complete after their relevant tests and integration checks pass.
+
+
+## Progress log — 20 December 2026 (continued)
+
+- Added a confirmation step before deleting tasks in the task list, preventing accidental destructive actions. Added accessible labels and pressed-state semantics to task completion controls.
+- Localized the task editor's remaining English labels to Dutch.
+- Added an explicit confirmation before the full local environment reset, including a reminder to export a backup first; localized the reset controls to Dutch.
+- Quality gates passed for commit `1c4b314edfc294f0e1bbe3d9740d01355fab4c35`: TypeScript, Supabase migration safety checks, privacy regression tests and production build. Later UI commits are awaiting their own workflow verification.
