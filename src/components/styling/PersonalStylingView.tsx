@@ -434,7 +434,7 @@ export const PersonalStylingView: React.FC<PersonalStylingViewProps> = ({
           <div className="space-y-1.5">
             <div className="flex items-center gap-2.5">
               <span className="px-2.5 py-0.5 rounded-full text-[10px] uppercase tracking-widest font-medium bg-[#EFE8DC] text-[#78664D]">
-                Privé Sanctuary
+                Privé
               </span>
               <span className="w-1 h-1 rounded-full bg-[#C5A880]" />
               <span className="text-[11px] text-[#7A7167] font-serif italic">

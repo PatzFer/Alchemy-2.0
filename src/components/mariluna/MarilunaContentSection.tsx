@@ -619,7 +619,7 @@ export const MarilunaContentSection: React.FC<MarilunaContentSectionProps> = ({
               </h3>
               <p className="text-xs text-[#7A7167] max-w-sm mx-auto">
                 {isNl
-                  ? 'Plan je eerste contentbericht of zet een idee uit de Idea Sanctuary om.'
+                  ? 'Plan je eerste contentbericht of zet een idee uit de braindump om.'
                   : 'Schedule your first piece or convert a spark from the sanctuary.'}
               </p>
               <button

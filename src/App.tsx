@@ -1173,7 +1173,7 @@ export default function App() {
       )}
 
       {/* Main Content Area */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-24 lg:pb-16">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-36 lg:pb-16">
         {currentTab === 'home' && (
           <HomeLauncher
             onEnterMariluna={() => { setActiveWorld('mariluna'); setCurrentTab('mariluna'); }}
@@ -1487,7 +1487,7 @@ export default function App() {
             setIsQuickTaskModalOpen(true);
           }}
           className="fixed left-4 bottom-20 lg:bottom-6 z-30 flex items-center gap-2 rounded-full border border-[var(--border-strong)] bg-[var(--surface-raised)] px-4 py-3 text-xs font-medium text-[var(--text-primary)] shadow-xl transition hover:-translate-y-0.5 hover:border-[var(--accent-secondary)]"
-          aria-label="Quick Capture"
+          aria-label="Snel vastleggen"
         >
           <span className="text-base leading-none">＋</span>
           <span className="hidden sm:inline">Snel vastleggen</span>

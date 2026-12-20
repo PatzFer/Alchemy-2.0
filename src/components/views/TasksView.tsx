@@ -694,7 +694,7 @@ export const TasksView: React.FC<TasksViewProps> = ({
                   type="submit"
                   className="px-5 py-2 rounded-xl bg-[var(--accent-primary)] text-[#171916] text-xs font-medium hover:bg-[var(--surface-raised)] transition cursor-pointer"
                 >
-                  Save Task
+                  Taak opslaan
                 </button>
               </div>
             </form>

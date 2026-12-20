@@ -83,7 +83,7 @@ export const WellbeingAiPromptsSection: React.FC<WellbeingAiPromptsSectionProps>
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#E8E2D6] pb-6">
         <div>
           <span className="text-[11px] uppercase tracking-[0.2em] text-[#8C8377] font-serif">
-            Intelligent Strategic Partner
+            Jarvis denkt mee
           </span>
           <h2 className="text-2xl font-serif text-[#2C2825] mt-1">
             Wellbeing AI & Guided Actions

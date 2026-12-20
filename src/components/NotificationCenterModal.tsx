@@ -132,7 +132,7 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
               onClick={requestBrowserPermission}
               className="px-2.5 py-1 rounded-lg bg-[#2C2825] text-[#F9F7F2] text-[11px] font-medium hover:bg-[#433D37] transition cursor-pointer"
             >
-              Enable Browser Push
+              Browsermeldingen aanzetten
             </button>
           </div>
         )}
@@ -146,7 +146,7 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
                 onClick={handleMarkAll}
                 className="text-[11px] text-[#8C7654] hover:text-[#2C2825] transition cursor-pointer"
               >
-                Mark all as read
+                Alles gelezen
               </button>
             )}
             {notifications.length > 0 && (
@@ -154,7 +154,7 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
                 onClick={handleClear}
                 className="text-[11px] text-[#9E4A4A] hover:text-[#7A2A2A] transition ml-2 cursor-pointer"
               >
-                Clear all
+                Alles wissen
               </button>
             )}
           </div>
@@ -166,7 +166,7 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
             <div className="py-12 text-center text-xs text-[#8C8377] space-y-1">
               <p>Your notification sanctuary is clear.</p>
               <p className="text-[11px] text-[#A69D91]">
-                P & M Alchemy preserves your focus and avoids unnecessary alarms.
+                Alchemy beschermt je focus en stuurt geen onnodige meldingen.
               </p>
             </div>
           ) : (
@@ -208,7 +208,7 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
                           className="text-[11px] text-[#8C7654] font-medium hover:underline cursor-pointer flex items-center gap-1"
                         >
                           <Sparkles className="w-3 h-3" />
-                          Consult Partner
+                          Vraag Jarvis
                         </button>
                       )}
                       {notif.targetTab && onNavigateTab && (
@@ -247,7 +247,7 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
             onClick={onClose}
             className="px-4 py-1.5 rounded-xl bg-[#2C2825] text-[#F9F7F2] font-medium hover:bg-[#433D37] transition cursor-pointer"
           >
-            Done
+            Klaar
           </button>
         </div>
       </div>

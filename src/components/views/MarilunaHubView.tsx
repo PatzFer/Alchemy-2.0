@@ -526,7 +526,7 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div>
             <div className="flex items-center gap-2 text-[11px] uppercase tracking-widest text-[#D1A9B9] font-semibold">
-              <span>Studio & Enterprise</span>
+              <span>Studio & bedrijf</span>
               <span>•</span>
               <span>{isNl ? 'Zakelijk Domein' : 'Business Domain'}</span>
             </div>
@@ -560,7 +560,7 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
 
         {/* Clean Scrollable Secondary Sub-Navigation */}
         <nav
-          className="relative z-10 mt-6 pt-5 border-t border-[#873F5B]/50 flex items-center gap-2 overflow-x-auto no-scrollbar text-xs"
+          className="relative z-10 mt-6 pt-5 border-t border-[#873F5B]/50 flex items-center gap-2 overflow-x-auto no-scrollbar text-xs pr-8 [mask-image:linear-gradient(to_right,black_85%,transparent)] sm:[mask-image:none] sm:pr-0"
           aria-label="Mariluna Subsections"
         >
           {subTabs.map((tab) => {
@@ -860,7 +860,7 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
                   onClick={() => setActiveSubTab('brainstorm')}
                   className="text-xs text-[var(--accent-secondary)] hover:text-[var(--text-primary)] font-medium flex items-center gap-0.5 ml-1 transition"
                 >
-                  <span>{isNl ? 'Open Sanctuary' : 'Open Sanctuary'}</span>
+                  <span>{isNl ? 'Open braindump' : 'Open braindump'}</span>
                   <ArrowRight className="w-3 h-3" />
                 </button>
               </div>

@@ -191,19 +191,19 @@ export const CycleView: React.FC<CycleViewProps> = ({
         <div>
           <div className="flex items-center gap-2 mb-2">
             <span className="text-[11px] uppercase tracking-widest text-[var(--accent-secondary)] font-medium">
-              Personal Sanctuary
+              Privé
             </span>
             <span className="text-[#C5BAA8]">•</span>
             <div className="flex items-center gap-1 text-[11px] text-[var(--text-secondary)] bg-[var(--surface-2)] px-2 py-0.5 rounded-full">
               <Lock className="w-3 h-3 text-[var(--accent-secondary)]" />
-              <span>Private to Personal Realm</span>
+              <span>Alleen zichtbaar in Privé</span>
             </div>
           </div>
           <h1 className="font-serif text-3xl sm:text-4xl font-normal tracking-tight text-[var(--text-primary)]">
-            Cycle Intelligence
+            Mijn cyclus
           </h1>
           <p className="mt-1 text-sm text-[var(--text-secondary)] max-w-xl font-light">
-            A calm, grounded rhythm for energy pacing and lifestyle planning. Designed to honor your natural ebb and flow without rigid prescriptions.
+            Een rustig ritme om je energie en planning af te stemmen op je natuurlijke eb en vloed, zonder strakke regels.
           </p>
         </div>
 
@@ -215,7 +215,7 @@ export const CycleView: React.FC<CycleViewProps> = ({
             className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#74334D] text-[#FFF4F0] text-xs font-medium hover:bg-[#87405B] transition shadow-xs cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5 text-[#C5A880]" />
-            <span>Log Period Date</span>
+            <span>Menstruatie noteren</span>
           </button>
           <button
             onClick={() => setIsEditingSettings(!isEditingSettings)}
@@ -223,7 +223,7 @@ export const CycleView: React.FC<CycleViewProps> = ({
             className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-2)] text-xs text-[var(--text-secondary)] hover:bg-[var(--surface-raised)] transition cursor-pointer"
           >
             <Sliders className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
-            <span>Settings</span>
+            <span>Instellingen</span>
           </button>
         </div>
       </div>
@@ -252,15 +252,15 @@ export const CycleView: React.FC<CycleViewProps> = ({
         >
           <div className="flex items-center justify-between pb-3 border-b border-[#EBE4D5]">
             <h3 className="font-serif text-base font-medium text-[var(--text-primary)]">
-              Cycle Parameters & Calibration
+              Cyclusinstellingen
             </h3>
-            <span className="text-[11px] text-[#7E756C]">Values adjust estimates gracefully</span>
+            <span className="text-[11px] text-[#7E756C]">Deze waarden verfijnen de inschatting</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div>
               <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
-                Last Period Start Date
+                Startdatum laatste menstruatie
               </label>
               <input
                 type="date"
@@ -272,7 +272,7 @@ export const CycleView: React.FC<CycleViewProps> = ({
             </div>
             <div>
               <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
-                Average Cycle Length (Days)
+                Gemiddelde cycluslengte (dagen)
               </label>
               <input
                 type="number"
@@ -286,7 +286,7 @@ export const CycleView: React.FC<CycleViewProps> = ({
             </div>
             <div>
               <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
-                Average Period Duration (Days)
+                Gemiddelde duur menstruatie (dagen)
               </label>
               <input
                 type="number"
@@ -300,18 +300,18 @@ export const CycleView: React.FC<CycleViewProps> = ({
             </div>
             <div>
               <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
-                Phase Override (Manual)
+                Fase handmatig kiezen
               </label>
               <select
                 value={overridePhaseInput}
                 onChange={(e) => setOverridePhaseInput(e.target.value as CyclePhase | 'auto')}
                 className="w-full px-3 py-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-2)] text-xs text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent-secondary)]"
               >
-                <option value="auto">Auto Model Estimate ({cycleStatus.estimatedPhase})</option>
-                <option value="menstrual">Force Menstrual</option>
-                <option value="follicular">Force Follicular</option>
-                <option value="ovulatory">Force Ovulatory</option>
-                <option value="luteal">Force Luteal</option>
+                <option value="auto">Automatische inschatting ({cycleStatus.estimatedPhase})</option>
+                <option value="menstrual">Menstruatie</option>
+                <option value="follicular">Folliculair</option>
+                <option value="ovulatory">Ovulatie</option>
+                <option value="luteal">Luteaal</option>
               </select>
             </div>
           </div>
@@ -328,7 +328,7 @@ export const CycleView: React.FC<CycleViewProps> = ({
               type="submit"
               className="px-4 py-1.5 rounded-lg bg-[#74334D] text-[#FFF4F0] text-xs font-medium hover:bg-[#87405B] transition"
             >
-              Update Parameters
+              Opslaan
             </button>
           </div>
         </form>
@@ -345,7 +345,7 @@ export const CycleView: React.FC<CycleViewProps> = ({
           <div className="lg:col-span-7 space-y-4">
             <div className="flex flex-wrap items-center gap-2">
               <span className="px-3 py-1 rounded-full text-[11px] font-medium tracking-wide uppercase bg-[var(--surface-2)]/80 border border-[var(--border-subtle)] text-[var(--text-secondary)] shadow-2xs">
-                Day {cycleStatus.cycleDay} of {cycleStatus.totalCycleLength}
+                Dag {cycleStatus.cycleDay} van {cycleStatus.totalCycleLength}
               </span>
               <span
                 className={`px-2.5 py-0.5 rounded-full text-[10px] font-medium tracking-wide ${
@@ -354,7 +354,7 @@ export const CycleView: React.FC<CycleViewProps> = ({
                     : 'bg-[#EBF1E8] text-[#3E5C38]'
                 }`}
               >
-                {cycleStatus.isOverridden ? 'Manual Override' : cycleStatus.phaseConfidence}
+                {cycleStatus.isOverridden ? 'Handmatig gekozen' : cycleStatus.phaseConfidence}
               </span>
             </div>
 
@@ -374,7 +374,7 @@ export const CycleView: React.FC<CycleViewProps> = ({
             {/* Cycle Progress Bar */}
             <div className="space-y-1.5 pt-2">
               <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
-                <span>Cycle Rhythm Progress</span>
+                <span>Voortgang cyclus</span>
                 <span className="font-mono text-[11px] text-[var(--text-primary)]">{cycleStatus.cycleProgressPercent}%</span>
               </div>
               <div className="h-2 w-full rounded-full bg-[#E5DDCF] overflow-hidden p-0.5">
@@ -388,15 +388,15 @@ export const CycleView: React.FC<CycleViewProps> = ({
             {/* Next phase & next period metrics */}
             <div className="pt-2 grid grid-cols-2 gap-4 border-t border-[#E5DDCF]/80">
               <div>
-                <span className="block text-[11px] text-[var(--text-muted)] uppercase tracking-wider">Upcoming Shift</span>
+                <span className="block text-[11px] text-[var(--text-muted)] uppercase tracking-wider">Volgende fase</span>
                 <span className="text-xs font-medium text-[var(--text-primary)]">
-                  {cycleStatus.nextPhase.phase.charAt(0).toUpperCase() + cycleStatus.nextPhase.phase.slice(1)} in ~{cycleStatus.nextPhase.daysUntil} day{cycleStatus.nextPhase.daysUntil > 1 ? 's' : ''}
+                  {cycleStatus.nextPhase.phase.charAt(0).toUpperCase() + cycleStatus.nextPhase.phase.slice(1)} over ~{cycleStatus.nextPhase.daysUntil} {cycleStatus.nextPhase.daysUntil > 1 ? 'dagen' : 'dag'}
                 </span>
               </div>
               <div>
-                <span className="block text-[11px] text-[var(--text-muted)] uppercase tracking-wider">Next Period Window</span>
+                <span className="block text-[11px] text-[var(--text-muted)] uppercase tracking-wider">Volgende menstruatie</span>
                 <span className="text-xs font-medium text-[var(--text-primary)]">
-                  Estimated {cycleStatus.nextPeriodDate} (~{cycleStatus.daysUntilNextPeriod} days)
+                  Rond {cycleStatus.nextPeriodDate} (~{cycleStatus.daysUntilNextPeriod} dagen)
                 </span>
               </div>
             </div>
@@ -405,7 +405,7 @@ export const CycleView: React.FC<CycleViewProps> = ({
           {/* Right Column: 4 Phases Map */}
           <div className="lg:col-span-5 bg-[var(--surface-2)]/70 rounded-2xl border border-[var(--border-subtle)] p-5 shadow-xs space-y-3">
             <span className="text-[11px] uppercase tracking-wider text-[var(--accent-secondary)] font-medium block">
-              Four Phase Cadence
+              De vier fasen
             </span>
 
             <div className="space-y-2">
@@ -432,10 +432,10 @@ export const CycleView: React.FC<CycleViewProps> = ({
                     </div>
                     {isCurrent ? (
                       <span className="text-[10px] font-medium text-[var(--accent-secondary)] bg-[var(--surface-2)] px-2 py-0.5 rounded-full border border-[var(--border-subtle)]">
-                        Current
+                        Nu
                       </span>
                     ) : (
-                      <span className="text-[10px] text-[#A69C8E]">Upcoming</span>
+                      <span className="text-[10px] text-[#A69C8E]">Later</span>
                     )}
                   </div>
                 );
@@ -461,16 +461,16 @@ export const CycleView: React.FC<CycleViewProps> = ({
             <div className="flex items-center gap-2">
               <Activity className="w-4 h-4 text-[var(--accent-secondary)]" />
               <h3 className="font-serif text-lg font-medium text-[var(--text-primary)]">
-                Today’s Energy Check-In
+                Energie vandaag
               </h3>
             </div>
             <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-              Your actual experience takes absolute precedence over theoretical cycle predictions in all daily planning.
+              Hoe jij je echt voelt gaat altijd voor op de cyclusinschatting.
             </p>
           </div>
           {checkInSavedNotice && (
             <span className="text-xs text-[#3E5C38] flex items-center gap-1 bg-[#EBF1E8] px-2.5 py-1 rounded-full animate-in fade-in">
-              <CheckCircle2 className="w-3.5 h-3.5" /> Check-in honored
+              <CheckCircle2 className="w-3.5 h-3.5" /> Opgeslagen
             </span>
           )}
         </div>
@@ -479,15 +479,15 @@ export const CycleView: React.FC<CycleViewProps> = ({
           {/* Energy Rating Scale */}
           <div>
             <label className="block text-xs font-medium text-[var(--text-secondary)] mb-2">
-              How is your energy feeling today?
+              Hoe is je energie vandaag?
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
               {[
-                { val: 'very_low', label: 'Very Low', desc: 'Rest sanctuary' },
-                { val: 'low', label: 'Low', desc: 'Gentle cadence' },
-                { val: 'normal', label: 'Normal', desc: 'Sustainable flow' },
-                { val: 'good', label: 'Good', desc: 'Steady focus' },
-                { val: 'high', label: 'High', desc: 'Expansive capacity' },
+                { val: 'very_low', label: 'Heel laag', desc: 'Rust nemen' },
+                { val: 'low', label: 'Laag', desc: 'Rustig aan' },
+                { val: 'normal', label: 'Normaal', desc: 'Gewoon tempo' },
+                { val: 'good', label: 'Goed', desc: 'Goede focus' },
+                { val: 'high', label: 'Hoog', desc: 'Veel energie' },
               ].map((item) => {
                 const isSelected = energyLevel === item.val;
                 return (
@@ -517,53 +517,53 @@ export const CycleView: React.FC<CycleViewProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
             <div>
               <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">
-                Mood Nuance (Optional)
+                Stemming (optioneel)
               </label>
               <select
                 value={mood || ''}
                 onChange={(e) => setMood((e.target.value as MoodState) || undefined)}
                 className="w-full px-3 py-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-2)] text-xs text-[var(--text-primary)] focus:outline-none"
               >
-                <option value="">Select mood...</option>
-                <option value="calm">Calm & Centered</option>
-                <option value="focused">Deeply Focused</option>
-                <option value="reflective">Reflective / Introspective</option>
-                <option value="sensitive">Sensory Sensitive</option>
-                <option value="expansive">Expansive & Sociable</option>
-                <option value="overstimulated">Overstimulated</option>
+                <option value="">Kies stemming...</option>
+                <option value="calm">Rustig & gecentreerd</option>
+                <option value="focused">Gefocust</option>
+                <option value="reflective">Naar binnen gekeerd</option>
+                <option value="sensitive">Gevoelig voor prikkels</option>
+                <option value="expansive">Open & sociaal</option>
+                <option value="overstimulated">Overprikkeld</option>
               </select>
             </div>
 
             <div>
               <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">
-                Appetite & Satiety (Optional)
+                Eetlust (optioneel)
               </label>
               <select
                 value={hunger || ''}
                 onChange={(e) => setHunger((e.target.value as AppetiteLevel) || undefined)}
                 className="w-full px-3 py-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-2)] text-xs text-[var(--text-primary)] focus:outline-none"
               >
-                <option value="">Normal appetite...</option>
-                <option value="low">Lower appetite</option>
-                <option value="normal">Normal, balanced</option>
-                <option value="increased">Increased cravings / hunger</option>
+                <option value="">Normale eetlust...</option>
+                <option value="low">Minder eetlust</option>
+                <option value="normal">Normaal</option>
+                <option value="increased">Meer trek / cravings</option>
               </select>
             </div>
 
             <div>
               <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">
-                Physical Comfort (Optional)
+                Lichaam (optioneel)
               </label>
               <select
                 value={comfort || ''}
                 onChange={(e) => setComfort((e.target.value as PhysicalComfort) || undefined)}
                 className="w-full px-3 py-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-2)] text-xs text-[var(--text-primary)] focus:outline-none"
               >
-                <option value="comfortable">Comfortable baseline</option>
-                <option value="mild_cramps">Mild cramps / aches</option>
-                <option value="fatigue">Physical fatigue</option>
-                <option value="tension">Tension or tightness</option>
-                <option value="restorative">Restorative / light</option>
+                <option value="comfortable">Voelt goed</option>
+                <option value="mild_cramps">Lichte krampen / pijn</option>
+                <option value="fatigue">Lichamelijk moe</option>
+                <option value="tension">Gespannen</option>
+                <option value="restorative">Licht & hersteld</option>
               </select>
             </div>
           </div>
@@ -571,11 +571,11 @@ export const CycleView: React.FC<CycleViewProps> = ({
           {/* Quick reflection note */}
           <div>
             <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">
-              Personal Reflection or Physical Notes
+              Notitie
             </label>
             <input
               type="text"
-              placeholder="e.g., Slept 8 hours, morning clarity, need unhurried evening"
+              placeholder="bv. 8 uur geslapen, helder in de ochtend, rustige avond nodig"
               value={checkInNotes}
               onChange={(e) => setCheckInNotes(e.target.value)}
               className="w-full px-3 py-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-2)] text-xs text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent-secondary)]"
@@ -584,7 +584,7 @@ export const CycleView: React.FC<CycleViewProps> = ({
 
           <div className="flex items-center justify-between pt-1">
             <div className="text-[11px] text-[var(--text-secondary)]">
-              Synthesis: <strong className="font-medium text-[var(--text-primary)]">{hasCycleAnchor ? energyGuidance.headline : 'Je eigen energie-inschatting staat centraal. Voeg een menstruatiestartdatum toe voor cycluscontext.'}</strong>
+              Samengevat: <strong className="font-medium text-[var(--text-primary)]">{hasCycleAnchor ? energyGuidance.headline : 'Je eigen energie-inschatting staat centraal. Voeg een menstruatiestartdatum toe voor cycluscontext.'}</strong>
             </div>
             <button
               type="button"
@@ -592,7 +592,7 @@ export const CycleView: React.FC<CycleViewProps> = ({
               id="save-daily-checkin-btn"
               className="px-4 py-2 rounded-xl bg-[#74334D] text-[#FFF4F0] border border-[#C77A99] text-xs font-medium hover:bg-[#87405B] transition shadow-xs cursor-pointer"
             >
-              Record Today’s Check-In
+              Opslaan
             </button>
           </div>
         </div>
@@ -605,7 +605,7 @@ export const CycleView: React.FC<CycleViewProps> = ({
           <div className="flex items-center gap-2">
             <Compass className="w-4 h-4 text-[var(--accent-secondary)]" />
             <h3 className="font-serif text-lg font-medium text-[var(--text-primary)]">
-              Your Week: Strategic Rhythm
+              Jouw week
             </h3>
           </div>
           <span className="text-[11px] text-[var(--text-secondary)] bg-[#EDE6D7] px-2.5 py-0.5 rounded-full font-medium">
@@ -619,16 +619,16 @@ export const CycleView: React.FC<CycleViewProps> = ({
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
           <div className="p-4 rounded-xl bg-[var(--surface-2)] border border-[var(--border-subtle)] space-y-2">
-            <span className="font-medium text-[var(--text-primary)] block text-xs">What you might notice</span>
+            <span className="font-medium text-[var(--text-primary)] block text-xs">Wat je kunt merken</span>
             <p className="text-[var(--text-secondary)] leading-relaxed">{weeklyInsight.whatYouMightNotice}</p>
-            <span className="font-medium text-[var(--text-primary)] block text-xs pt-2">What could be useful</span>
+            <span className="font-medium text-[var(--text-primary)] block text-xs pt-2">Wat kan helpen</span>
             <p className="text-[var(--text-secondary)] leading-relaxed">{weeklyInsight.whatCouldBeUseful}</p>
           </div>
 
           <div className="p-4 rounded-xl bg-[var(--surface-2)] border border-[var(--border-subtle)] space-y-2">
-            <span className="font-medium text-[var(--text-primary)] block text-xs">Recommended Priorities</span>
+            <span className="font-medium text-[var(--text-primary)] block text-xs">Prioriteiten</span>
             <p className="text-[var(--text-secondary)] leading-relaxed">{weeklyInsight.whatToPrioritize}</p>
-            <span className="font-medium text-[var(--text-primary)] block text-xs pt-2">What to avoid overloading</span>
+            <span className="font-medium text-[var(--text-primary)] block text-xs pt-2">Niet te veel van</span>
             <p className="text-[var(--text-secondary)] leading-relaxed">{weeklyInsight.whatToAvoid}</p>
           </div>
         </div>
@@ -636,7 +636,7 @@ export const CycleView: React.FC<CycleViewProps> = ({
         {/* 1-2 Practical Suggestions */}
         <div className="p-3.5 rounded-xl bg-[#EDE7DB] border border-[var(--border-subtle)] space-y-1.5">
           <span className="text-[11px] uppercase tracking-wider font-semibold text-[#6C5E48] block">
-            Practical Suggestions for this Week
+            Praktische tips voor deze week
           </span>
           <ul className="space-y-1 text-xs text-[var(--text-primary)]">
             {weeklyInsight.practicalSuggestions.map((sug, idx) => (
@@ -653,13 +653,13 @@ export const CycleView: React.FC<CycleViewProps> = ({
             <button
               onClick={() =>
                 onOpenAssistantWithPrompt(
-                  `Partner with me to optimize this week's schedule considering my ${cycleStatus.activePhase} cycle phase and today's energy report.`
+                  `Help me mijn week af te stemmen op mijn cyclusfase (${activePhaseDetails.title}) en mijn energie van vandaag.`
                 )
               }
               className="flex items-center gap-1.5 text-xs text-[var(--accent-secondary)] hover:text-[var(--text-primary)] font-medium transition cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5 text-[#C5A880]" />
-              <span>Discuss week alignment with JARVIS</span>
+              <span>Bespreek je week met Jarvis</span>
               <ChevronRight className="w-3 h-3" />
             </button>
           </div>
@@ -674,13 +674,13 @@ export const CycleView: React.FC<CycleViewProps> = ({
         <div className="flex items-center gap-2 pb-2 border-b border-[#EAE4D7]">
           <Info className="w-4 h-4 text-[var(--accent-secondary)]" />
           <h3 className="font-serif text-base font-medium text-[var(--text-primary)]">
-            Phase Context & Experiences
+            Over deze fase
           </h3>
         </div>
 
         <div className="space-y-3 text-xs text-[var(--text-secondary)]">
           <p className="leading-relaxed">
-            In {activePhaseDetails.title}, hormone levels adapt dynamically. Here is what is commonly experienced without obligation:
+            In {activePhaseDetails.title} veranderen hormonen. Dit merken veel vrouwen, maar het hoeft niet:
           </p>
           <ul className="space-y-2">
             {activePhaseDetails.generalExperiences.map((exp, idx) => (
@@ -693,7 +693,7 @@ export const CycleView: React.FC<CycleViewProps> = ({
 
           <div className="mt-3 p-3 rounded-xl bg-[var(--surface-2)] border border-[#E0D7C7] text-[var(--text-secondary)]">
             <span className="font-semibold block text-[11px] uppercase tracking-wider text-[var(--accent-secondary)]">
-              Nourishment Nuance
+              Voeding
             </span>
             <p className="mt-0.5 text-xs">{activePhaseDetails.nourishmentNuance}</p>
           </div>
@@ -708,19 +708,19 @@ export const CycleView: React.FC<CycleViewProps> = ({
         <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-5 shadow-xs space-y-3">
           <div className="flex items-center justify-between">
             <h4 className="font-serif text-sm font-medium text-[var(--text-primary)]">
-              Recorded Cycle History
+              Eerdere cycli
             </h4>
             <button
               onClick={() => setShowLogPeriodModal(true)}
               className="text-xs text-[var(--accent-secondary)] hover:underline"
             >
-              + Log
+              + Noteren
             </button>
           </div>
 
           <div className="space-y-2">
             {cycleProfile.history.length === 0 ? (
-              <p className="text-xs text-[var(--text-muted)] py-3 text-center">No past entries recorded yet.</p>
+              <p className="text-xs text-[var(--text-muted)] py-3 text-center">Nog niets genoteerd.</p>
             ) : (
               cycleProfile.history.slice(0, 3).map((entry) => (
                 <div
@@ -730,14 +730,14 @@ export const CycleView: React.FC<CycleViewProps> = ({
                   <div>
                     <span className="font-medium text-[var(--text-primary)]">{entry.startDate}</span>
                     {entry.endDate && (
-                      <span className="text-[var(--text-secondary)] text-[11px] ml-1">to {entry.endDate}</span>
+                      <span className="text-[var(--text-secondary)] text-[11px] ml-1">tot {entry.endDate}</span>
                     )}
                     {entry.notes && (
                       <p className="text-[11px] text-[var(--text-muted)] mt-0.5 truncate max-w-xs">{entry.notes}</p>
                     )}
                   </div>
                   <span className="text-[10px] text-[#4E6845] bg-[#EEF4ED] px-2 py-0.5 rounded-full font-medium">
-                    {entry.confirmedByUser ? 'Confirmed' : 'Estimated'}
+                    {entry.confirmedByUser ? 'Bevestigd' : 'Geschat'}
                   </span>
                 </div>
               ))
@@ -749,13 +749,13 @@ export const CycleView: React.FC<CycleViewProps> = ({
         <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-2)] p-5 shadow-xs space-y-3">
           <div className="flex items-center gap-2 text-[var(--text-primary)]">
             <ShieldCheck className="w-4 h-4 text-[var(--accent-secondary)]" />
-            <h4 className="font-serif text-sm font-medium">Sanctuary Privacy & Safety</h4>
+            <h4 className="font-serif text-sm font-medium">Privacy & veiligheid</h4>
           </div>
           <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-            <strong>Absolute Realm Containment:</strong> Your cycle dates and physical check-ins are restricted exclusively to your Personal sanctuary. They are never transmitted to Mariluna studio or third parties.
+            <strong>Blijft in Privé:</strong> je cyclusdata en check-ins blijven alleen in Privé. Ze gaan nooit naar Mariluna of naar derden.
           </p>
           <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed border-t border-[#E5DFD4] pt-2">
-            <strong>Non-Medical Clarification:</strong> P & M Alchemy offers educational context for lifestyle pacing. It does not diagnose medical conditions or predict fertility. Your reported energy always overrides automated algorithms.
+            <strong>Geen medisch advies:</strong> Alchemy geeft alleen achtergrondinformatie. Het stelt geen diagnoses en voorspelt geen vruchtbaarheid. Jouw eigen gevoel gaat altijd voor.
           </p>
         </div>
       </div>
@@ -765,18 +765,18 @@ export const CycleView: React.FC<CycleViewProps> = ({
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1A1816]/40 backdrop-blur-xs p-4">
           <div className="w-full max-w-md rounded-2xl bg-[var(--surface-1)] border border-[var(--border-subtle)] p-6 shadow-2xl space-y-4 text-[var(--text-primary)]">
             <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
-              <h3 className="font-serif text-lg font-medium">Record Period Onset</h3>
+              <h3 className="font-serif text-lg font-medium">Menstruatie noteren</h3>
               <button
                 onClick={() => setShowLogPeriodModal(false)}
                 className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
-                Close
+                Sluiten
               </button>
             </div>
 
             <form onSubmit={handleLogNewPeriod} className="space-y-4 text-xs">
               <div>
-                <label className="block font-medium text-[var(--text-secondary)] mb-1">Period Start Date</label>
+                <label className="block font-medium text-[var(--text-secondary)] mb-1">Startdatum</label>
                 <input
                   type="date"
                   value={newLogStartDate}
@@ -788,7 +788,7 @@ export const CycleView: React.FC<CycleViewProps> = ({
               </div>
 
               <div>
-                <label className="block font-medium text-[var(--text-secondary)] mb-1">Period End Date (Optional)</label>
+                <label className="block font-medium text-[var(--text-secondary)] mb-1">Einddatum (optioneel)</label>
                 <input
                   type="date"
                   value={newLogEndDate}
@@ -800,10 +800,10 @@ export const CycleView: React.FC<CycleViewProps> = ({
               </div>
 
               <div>
-                <label className="block font-medium text-[var(--text-secondary)] mb-1">Notes / Physical Sensations (Optional)</label>
+                <label className="block font-medium text-[var(--text-secondary)] mb-1">Notitie (optioneel)</label>
                 <textarea
                   rows={2}
-                  placeholder="e.g., Mild fatigue, gentle warm tea helped, restful sleep"
+                  placeholder="bv. licht moe, warme thee hielp, goed geslapen"
                   value={newLogNotes}
                   onChange={(e) => setNewLogNotes(e.target.value)}
                   className="w-full px-3 py-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-2)] text-xs text-[var(--text-primary)]"
@@ -828,7 +828,7 @@ export const CycleView: React.FC<CycleViewProps> = ({
                   type="submit"
                   className="px-4 py-2 rounded-xl bg-[#74334D] text-[#FFF4F0] font-medium hover:bg-[#87405B] transition"
                 >
-                  Confirm & Update Cycle
+                  Opslaan
                 </button>
               </div>
             </form>

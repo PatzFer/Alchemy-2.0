@@ -219,7 +219,7 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
             <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-[#A2A36B] font-medium">
               <span>{isNl ? 'Persoonlijk Domein' : 'Personal Domain'}</span>
               <span>•</span>
-              <span>Sanctuary</span>
+              <span>Privé</span>
             </div>
             <h1 className="font-serif text-3xl sm:text-4xl font-normal text-[#F0EBDD] tracking-tight mt-1">
               {isNl ? 'Privé & Leven' : 'Private Life & Sanctuary'}
@@ -251,7 +251,7 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
 
         {/* Clean Scrollable Secondary Sub-Navigation */}
         <nav
-          className="mt-6 pt-4 border-t border-[#39776D] flex items-center gap-1.5 overflow-x-auto no-scrollbar"
+          className="mt-6 pt-4 border-t border-[#39776D] flex items-center gap-1.5 overflow-x-auto no-scrollbar pr-8 [mask-image:linear-gradient(to_right,black_85%,transparent)] sm:[mask-image:none] sm:pr-0"
           aria-label="Prive Subsections"
         >
           {subTabs.map((tab) => {

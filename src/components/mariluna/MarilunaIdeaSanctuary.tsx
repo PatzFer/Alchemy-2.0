@@ -233,7 +233,7 @@ export const MarilunaIdeaSanctuary: React.FC<MarilunaIdeaSanctuaryProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="font-serif text-xl sm:text-2xl font-normal text-[#2C2825]">
-            {isNl ? 'Mariluna Idea Sanctuary' : 'Mariluna Idea Sanctuary'}
+            {isNl ? 'Mariluna braindump' : 'Mariluna braindump'}
           </h2>
           <p className="text-xs text-[#7A7167] mt-0.5 max-w-xl">
             {isNl

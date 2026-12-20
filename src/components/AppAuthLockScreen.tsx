@@ -132,7 +132,7 @@ export const AppAuthLockScreen: React.FC<AppAuthLockScreenProps> = ({
             ALCHEMY
           </h1>
           <p className="text-xs text-[#7A7167] font-light tracking-wide uppercase">
-            Personal Operating System • Sovereign Sanctuary
+            Privé & Mariluna • jouw persoonlijke assistent
           </p>
         </div>
 

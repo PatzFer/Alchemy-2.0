@@ -467,7 +467,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                           onClick={handleRequestPush}
                           className="text-[10px] font-medium text-[var(--accent-secondary)] underline cursor-pointer"
                         >
-                          Enable
+                          Aanzetten
                         </button>
                       )}
                       <input

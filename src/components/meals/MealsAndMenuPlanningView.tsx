@@ -359,7 +359,7 @@ export const MealsAndMenuPlanningView: React.FC<MealsAndMenuPlanningViewProps> =
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
           <div>
             <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-[#8C7654] font-medium">
-              <span>Privé Sanctuary</span>
+              <span>Privé</span>
               <span>•</span>
               <span>Maaltijden & Menuplanning</span>
             </div>
