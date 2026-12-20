@@ -70,6 +70,12 @@ function hasAiWorkspaceConsent(
 }
 
 // Health check endpoint
+// Public, non-secret settings for the browser (an OAuth client ID is meant to be public).
+app.get("/api/public-config", (_req: Request, res: Response) => {
+  const id = process.env.GOOGLE_OAUTH_CLIENT_ID?.trim();
+  res.json({ googleClientId: id && /^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/.test(id) ? id : null });
+});
+
 app.get("/api/health", (_req: Request, res: Response) => {
   res.json({
     status: "ok",

@@ -1,4 +1,3 @@
-import firebaseConfig from '../../firebase-applet-config.json';
 import { MarilunaGmailMessage, CalendarEvent, InstagramPostItem } from '../types';
 
 type GoogleService = 'calendar' | 'gmail';
@@ -59,9 +58,19 @@ export const revokeGoogleAccessToken = async (service: GoogleService): Promise<v
   });
 };
 
-const CLIENT_ID =
-  firebaseConfig.oAuthClientId ||
-  '869228464647-3fetdjdv9ru3a192vq7ukdrcr0ro6jt3.apps.googleusercontent.com';
+// Her own Google OAuth client ID (public, not a secret) comes from the server
+// environment (GOOGLE_OAUTH_CLIENT_ID), so no key of an old project lives in the code.
+let clientIdPromise: Promise<string | null> | null = null;
+export const getGoogleClientId = (): Promise<string | null> => {
+  if (!clientIdPromise) {
+    clientIdPromise = fetch('/api/public-config', { credentials: 'include' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => (typeof data?.googleClientId === 'string' && data.googleClientId ? data.googleClientId : null))
+      .catch(() => null)
+      .then((id) => { if (!id) clientIdPromise = null; return id; });
+  }
+  return clientIdPromise;
+};
 
 declare global {
   interface Window {
@@ -90,7 +99,11 @@ export const googleSignInForService = async (
       ])
     );
 
-    const triggerGIS = () => {
+    const triggerGIS = async () => {
+      const CLIENT_ID = await getGoogleClientId();
+      if (!CLIENT_ID) {
+        return reject(new Error('Google is nog niet gekoppeld: er staat nog geen eigen Google-sleutel (OAuth-client) op de server.'));
+      }
       if (!window.google?.accounts?.oauth2) {
         return reject(new Error('Google Identity Services SDK is niet beschikbaar.'));
       }
@@ -485,3 +498,6 @@ export const fetchRealInstagramPostsFromApi = async (
 
   return { posts, accountUsername };
 };
+
+// Fetch it early, so the Google popup opens straight away on tap.
+if (typeof window !== 'undefined' && typeof fetch === 'function') void getGoogleClientId();
