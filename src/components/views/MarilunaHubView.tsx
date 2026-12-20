@@ -129,7 +129,7 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
   integrations,
 }) => {
   const isNl = lang === 'nl';
-  const [activeSubTab, setActiveSubTab] = useState<MarilunaSubTab>('brainstorm');
+  const [activeSubTab, setActiveSubTab] = useState<MarilunaSubTab>('overview');
 
   // Use the browser's local calendar date; ISO/UTC can roll over a day
   // early or late for users outside UTC.
@@ -170,6 +170,7 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
   // Keep Mariluna intentionally lightweight: idea work first, with only the
   // practical destinations needed to develop an idea.
   const subTabs: { id: MarilunaSubTab; label: string; icon: React.FC<{ className?: string }> }[] = [
+    { id: 'overview', label: isNl ? 'Overzicht' : 'Overview', icon: LayoutDashboard },
     { id: 'brainstorm', label: isNl ? 'Braindump & Sparring' : 'Brain dump & Sparring', icon: Lightbulb },
     { id: 'projects', label: isNl ? 'Projecten' : 'Projects', icon: Briefcase },
     { id: 'content', label: isNl ? 'Content' : 'Content', icon: FileText },
