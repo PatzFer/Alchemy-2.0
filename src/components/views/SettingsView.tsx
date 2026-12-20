@@ -119,7 +119,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     if (granted && notificationSettings && onUpdateNotificationSettings) {
       onUpdateNotificationSettings({
         ...notificationSettings,
-        browserPushEnabled: true,
+        browserPushInschakelend: true,
       });
       sendBrowserNotification(
         'P & M Alchemy',
@@ -153,7 +153,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           {isNl ? 'P & M Alchemy — Instellingen' : 'P & M Alchemy — Settings'}
         </h1>
         <p className="text-xs text-[var(--text-secondary)] mt-1 font-light">
-          {isNl ? 'Beheer wat Jarvis mag weten, stel meldingen en stille uren af en bepaal je privacy.' : 'Inspect what Jarvis knows, calibrate quiet hours, and configure data privacy.'}
+          {isNl ? 'Beheer je persoonlijke basis, Jarvis-geheugen, meldingen, koppelingen en reservekopieën.' : 'Manage your personal foundation, Jarvis memory, notifications, integrations and backups.'}
         </p>
         <p className="mt-2 text-[10px] font-medium tracking-wide text-[var(--text-muted)]">
           Alchemy 1.0.0-beta.1 · {isNl ? 'interne testversie' : 'internal test build'}
@@ -225,7 +225,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 : 'bg-[var(--surface-2)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--surface-2)]'
             }`}
           >
-            {isNl ? 'Data Soevereiniteit & Backups' : 'Data Sovereignty & Backups'}
+            {isNl ? 'Gegevens & Reservekopieën' : 'Data & Backups'}
           </button>
         </div>
       </div>
@@ -258,10 +258,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[var(--surface-2)]">
               <div>
                 <h3 className="font-serif text-lg font-medium text-[var(--text-primary)]">
-                  Sparse, High-Signal Notifications
+                  Meldingen met mate
                 </h3>
                 <p className="text-xs text-[var(--text-secondary)] mt-1 font-light">
-                  A sophisticated assistant speaks rarely, with great relevance. Never spammy or frantic.
+                  Kies wanneer Alchemy je mag storen. Belangrijke herinneringen blijven gericht; onnodige meldingen vermijden we.
                 </p>
               </div>
 
@@ -280,7 +280,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       : 'bg-[var(--surface-2)] text-[var(--text-secondary)]'
                   }`}
                 >
-                  {notificationSettings.enabled ? 'Notifications Enabled' : 'Notifications Paused'}
+                  {notificationSettings.enabled ? 'Meldingen ingeschakeld' : 'Meldingen gepauzeerd'}
                 </button>
               </div>
             </div>
@@ -291,20 +291,20 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <div className="flex items-center gap-2 text-[var(--accent-secondary)]">
                   <Clock className="w-4 h-4" />
                   <span className="text-xs font-semibold uppercase tracking-wider">
-                    Sacred Quiet Hours (Do Not Disturb)
+                    Stille uren (niet storen)
                   </span>
                 </div>
-                <span className="text-[11px] text-[var(--text-secondary)]">No non-critical alerts</span>
+                <span className="text-[11px] text-[var(--text-secondary)]">Geen niet-dringende meldingen</span>
               </div>
 
               <p className="text-xs text-[var(--text-secondary)] font-light">
-                During these hours, your assistant holds all proactive ideas, non-urgent reminders, and digest pings silently until your morning start window.
+                Tijdens deze uren worden niet-dringende herinneringen en suggesties stilgehouden.
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
                 <div>
                   <label className="text-xs font-medium text-[var(--text-primary)] block mb-1">
-                    Evening Wind-down (Starts)
+                    Stille uren beginnen
                   </label>
                   <input
                     type="time"
@@ -320,7 +320,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 </div>
                 <div>
                   <label className="text-xs font-medium text-[var(--text-primary)] block mb-1">
-                    Morning Emergence (Ends)
+                    Stille uren eindigen
                   </label>
                   <input
                     type="time"
@@ -341,12 +341,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="p-4 rounded-xl border border-[var(--surface-raised)] bg-[var(--surface-1)] space-y-3">
                 <span className="text-xs font-semibold text-[var(--text-primary)] block">
-                  Delivery Channels
+                  Waar ontvang je meldingen?
                 </span>
 
                 <div className="space-y-2.5">
                   <label className="flex items-center justify-between cursor-pointer">
-                    <span className="text-xs text-[var(--text-secondary)]">In-App Notification Center</span>
+                    <span className="text-xs text-[var(--text-secondary)]">In Alchemy</span>
                     <input
                       type="checkbox"
                       checked={notificationSettings.inAppNotificationsEnabled}
@@ -362,9 +362,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
                   <label className="flex items-center justify-between cursor-pointer">
                     <div>
-                      <span className="text-xs text-[var(--text-secondary)] block">Browser Push Notifications</span>
+                      <span className="text-xs text-[var(--text-secondary)] block">Pushmeldingen op dit toestel</span>
                       <span className="text-[10px] text-[var(--text-muted)]">
-                        Status: {pushStatus}
+                        Toestemming: {pushStatus}
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
@@ -393,7 +393,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   </label>
 
                   <label className="flex items-center justify-between cursor-pointer">
-                    <span className="text-xs text-[var(--text-secondary)]">Subtle Audio Chime</span>
+                    <span className="text-xs text-[var(--text-secondary)]">Geluid bij meldingen</span>
                     <input
                       type="checkbox"
                       checked={notificationSettings.soundEnabled}
@@ -412,16 +412,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               {/* Maximum Daily Rate */}
               <div className="p-4 rounded-xl border border-[var(--surface-raised)] bg-[var(--surface-1)] space-y-3">
                 <span className="text-xs font-semibold text-[var(--text-primary)] block">
-                  Daily Attention Budget
+                  Maximaal aantal meldingen
                 </span>
                 <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
-                  Maximum proactive notification digests delivered per day to preserve your focus.
+                  Beperk het aantal proactieve meldingen per dag.
                 </p>
 
                 <div>
                   <div className="flex items-center justify-between mb-1 text-xs">
-                    <span className="text-[var(--text-secondary)]">Max Daily Alerts:</span>
-                    <strong className="text-[var(--text-primary)]">{notificationSettings.maxDailyFrequency} per day</strong>
+                    <span className="text-[var(--text-secondary)]">Maximum per dag:</span>
+                    <strong className="text-[var(--text-primary)]">{notificationSettings.maxDailyFrequency} per dag</strong>
                   </div>
                   <input
                     type="range"
@@ -437,9 +437,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     className="w-full accent-[var(--accent-secondary)]"
                   />
                   <div className="flex justify-between text-[10px] text-[var(--text-muted)] mt-1">
-                    <span>1 (Strict Minimalism)</span>
-                    <span>3 (Balanced)</span>
-                    <span>5 (More Frequent)</span>
+                    <span>1 (weinig)</span>
+                    <span>3 (gemiddeld)</span>
+                    <span>5 (meer)</span>
                   </div>
                 </div>
               </div>
@@ -449,7 +449,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <div className="space-y-3 pt-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] block">
-                  {isNl ? 'Toegestane Notificatie Categorieën' : 'Allowed Notification Categories'}
+                  {isNl ? 'Welke meldingen wil je ontvangen?' : 'Which notifications should Alchemy send?'}
                 </span>
                 <button
                   type="button"
@@ -463,7 +463,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   }}
                   className="text-xs text-[var(--accent-secondary)] hover:underline font-medium cursor-pointer"
                 >
-                  {isNl ? 'Test Notificatie Verzenden' : 'Send Test Notification'}
+                  {isNl ? 'Testmelding versturen' : 'Send Testmelding'}
                 </button>
               </div>
 
@@ -559,7 +559,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-2)] p-5 space-y-4">
             <div>
               <h3 className="font-serif text-lg font-medium text-[var(--text-primary)]">
-                {isNl ? 'Opslagstatus' : 'Storage status'}
+                {isNl ? 'Waar staan je gegevens?' : 'Where your data is stored'}
               </h3>
               <p className="text-xs text-[var(--text-secondary)] mt-1">
                 {isNl ? 'Controleer wanneer Alchemy je gegevens lokaal heeft bewaard en wanneer je laatste reservekopie werd gemaakt.' : 'Check when Alchemy last saved your data locally and when your latest backup was created.'}
@@ -567,7 +567,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="rounded-xl bg-[var(--surface-1)] border border-[var(--border-subtle)] p-4">
-                <div className="flex items-center gap-2 text-xs font-medium text-[var(--text-secondary)]"><Database className="w-4 h-4 text-[#8C7654]" />{isNl ? 'Laatst lokaal bewaard' : 'Last local save'}</div>
+                <div className="flex items-center gap-2 text-xs font-medium text-[var(--text-secondary)]"><Database className="w-4 h-4 text-[#8C7654]" />{isNl ? 'Laatst lokaal opgeslagen' : 'Last saved locally'}</div>
                 <p className="mt-2 text-sm font-semibold text-[var(--text-primary)]">{lastSavedAt ? new Date(lastSavedAt).toLocaleString(isNl ? 'nl-BE' : 'en-GB') : (isNl ? 'Nog geen wijziging sinds openen' : 'No changes since opening')}</p>
               </div>
               <div className="rounded-xl bg-[var(--surface-1)] border border-[var(--border-subtle)] p-4">
@@ -594,19 +594,19 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <div className="flex items-center justify-between p-4 rounded-xl bg-[var(--surface-1)] border border-[var(--border-subtle)]">
               <div>
                 <span className="text-xs font-semibold text-[var(--text-primary)] block">
-                  Sample Data Mode
+                  Voorbeeldgegevens
                 </span>
                 <span className="text-[11px] text-[var(--text-secondary)]">
                   {isSampleData
-                    ? 'Currently showing curated sample tasks, goals, ideas, and calendar.'
-                    : 'Curated sample mode disabled. Using clean custom entries.'}
+                    ? 'Voorbeeldtaken, doelen, ideeën en agenda-items worden getoond.'
+                    : 'Voorbeeldgegevens zijn uitgeschakeld. Je eigen gegevens worden getoond.'}
                 </span>
               </div>
               <button
                 onClick={onToggleSampleData}
                 className="px-3.5 py-1.5 rounded-lg border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--surface-raised)] transition cursor-pointer"
               >
-                {isSampleData ? 'Clear Sample Data' : 'Reload Sample Data'}
+                {isSampleData ? 'Verwijder voorbeeldgegevens' : 'Laad voorbeeldgegevens'}
               </button>
             </div>
 
