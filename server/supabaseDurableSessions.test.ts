@@ -132,5 +132,5 @@ test('touch and revoke only address the hashed session and report whether a row 
 
 test('fails closed on Supabase errors without returning response bodies', async () => {
   const store = new SupabaseDurableSessionStore(config, async () => new Response('sensitive database detail', { status: 500 }));
-  await assert.rejects(() => store.findActive(cookieToken, now), /Supabase durable session request failed (500)/);
+  await assert.rejects(() => store.findActive(cookieToken, now), /Supabase durable session request failed \(500\)\./);
 });
