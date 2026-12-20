@@ -373,7 +373,7 @@ export const TasksView: React.FC<TasksViewProps> = ({
 
                         {task.priority === 'high' && (
                           <span className="text-[9px] uppercase tracking-wider font-semibold text-[var(--accent-secondary)] bg-[var(--surface-2)] px-2 py-0.5 rounded-full">
-                            High
+                            Hoog
                           </span>
                         )}
 
@@ -479,7 +479,7 @@ export const TasksView: React.FC<TasksViewProps> = ({
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--app-bg)]/40 backdrop-blur-xs p-4 overflow-y-auto">
           <div className="w-full max-w-lg rounded-2xl bg-[var(--surface-1)] border border-[var(--border-subtle)] p-6 shadow-2xl my-8">
             <h2 className="font-serif text-xl font-medium text-[var(--text-primary)] mb-4">
-              {editingTask ? 'Edit Focus Item' : 'New Focus Item'}
+              {editingTask ? 'Taak bewerken' : 'Nieuwe taak'}
             </h2>
 
             <form onSubmit={handleSave} className="space-y-4">
@@ -546,9 +546,9 @@ export const TasksView: React.FC<TasksViewProps> = ({
                     onChange={(e) => setFormPriority(e.target.value as any)}
                     className="w-full bg-[var(--surface-raised)] border border-[var(--border-subtle)] rounded-xl px-2.5 py-2 text-xs text-[var(--text-primary)]"
                   >
-                    <option value="high">High</option>
-                    <option value="medium">Medium</option>
-                    <option value="low">Low</option>
+                    <option value="high">Hoog</option>
+                    <option value="medium">Gemiddeld</option>
+                    <option value="low">Laag</option>
                   </select>
                 </div>
 
@@ -688,7 +688,7 @@ export const TasksView: React.FC<TasksViewProps> = ({
                   onClick={() => setIsModalOpen(false)}
                   className="px-4 py-2 rounded-xl text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-2)] transition cursor-pointer"
                 >
-                  Cancel
+                  Annuleren
                 </button>
                 <button
                   type="submit"
