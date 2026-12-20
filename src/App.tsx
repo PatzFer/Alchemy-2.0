@@ -10,18 +10,13 @@ import { energyLabel, nextLocalDate } from './lib/energyCheckIn';
 import { AIAssistantDrawer } from './components/AIAssistantDrawer';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { NotificationCenterModal } from './components/NotificationCenterModal';
-import { TodayView } from './components/views/TodayView';
 import { TasksView } from './components/views/TasksView';
 import { CalendarView } from './components/views/CalendarView';
-import { GoalsView } from './components/views/GoalsView';
-import { IdeasView } from './components/views/IdeasView';
 import { MarilunaHubView } from './components/views/MarilunaHubView';
 import { PriveDomainView } from './components/views/PriveDomainView';
 import { CycleView } from './components/views/CycleView';
 import { WellbeingView } from './components/views/WellbeingView';
-import { MyLifeView } from './components/views/MyLifeView';
 import { SettingsView } from './components/views/SettingsView';
-import { SecurityPrivacyCenter } from './components/views/SecurityPrivacyCenter';
 import { PasswordLogin } from './components/PasswordLogin';
 import { FirstTimeSetup } from './components/onboarding/FirstTimeSetup';
 import { getNextRecurringTaskDate } from './lib/taskRecurrence';
@@ -1296,29 +1291,6 @@ export default function App() {
           />
         )}
 
-        {currentTab === 'goals' && (
-          <GoalsView
-            goals={state.goals}
-            tasks={state.tasks}
-            projects={state.projects}
-            activeWorld={activeWorld}
-            onSaveGoal={handleSaveGoal}
-            onToggleMilestone={handleToggleMilestone}
-          />
-        )}
-
-        {currentTab === 'ideas' && (
-          <IdeasView
-            ideas={state.ideas}
-            activeWorld={activeWorld}
-            onSaveIdea={handleSaveIdea}
-            onConvertToProject={handleConvertToProject}
-            onArchiveIdea={handleArchiveIdea}
-            onDeleteIdea={handleDeleteIdea}
-            onOpenAssistantWithPrompt={openAssistantWithPrompt}
-          />
-        )}
-
         {currentTab === 'mariluna' && (
           <MarilunaHubView
             initialSubTab={launchTarget === 'braindump' ? 'brainstorm' : undefined}
@@ -1340,15 +1312,10 @@ export default function App() {
             onSaveGoal={handleSaveGoal}
             onDeleteGoal={handleDeleteGoal}
             onToggleMilestone={handleToggleMilestone}
-            metricsState={state.marilunaMetrics}
-            onUpdateMetricsState={(metrics) => setState((prev) => ({ ...prev, marilunaMetrics: metrics }))}
             offerings={state.marilunaOfferings}
             onUpdateOfferings={(offerings) => setState((prev) => ({ ...prev, marilunaOfferings: offerings }))}
-            clients={state.marilunaClients}
-            onUpdateClients={(clients) => setState((prev) => ({ ...prev, marilunaClients: clients }))}
             onOpenAssistantWithPrompt={openAssistantWithPrompt}
             lang={state.foundation?.aboutYou?.preferredLanguage || 'nl'}
-            integrations={state.integrations}
           />
         )}
 
@@ -1522,18 +1489,6 @@ export default function App() {
           />
         )}
 
-        {currentTab === 'security' && (
-          <SecurityPrivacyCenter
-            memories={state.memories}
-            onDeleteMemory={handleDeleteMemory}
-            onClearAllMemories={() => {
-              state.memories.forEach((m) => handleDeleteMemory(m.id));
-            }}
-            onExportCompleteData={handleExportData}
-            onResetCompleteData={handleResetData}
-            onLockApp={handleLockApp}
-          />
-        )}
       </main>
 
       {/* Notification Center Modal */}
@@ -1548,7 +1503,11 @@ export default function App() {
         onMarkAllAsRead={handleMarkAllNotificationsRead}
         onMarkAllRead={handleMarkAllNotificationsRead}
         onClearAll={handleClearAllNotifications}
-        onNavigateTab={(tab) => setCurrentTab(tab)}
+        onNavigateTab={(tab) => {
+          // Older notifications may point to pages that no longer exist.
+          const legacy: Record<string, string> = { ideas: 'mariluna', goals: 'prive', security: 'settings', mylife: 'prive' };
+          setCurrentTab((legacy[tab] || tab) as typeof currentTab);
+        }}
         onOpenAssistantWithPrompt={openAssistantWithPrompt}
       />
 

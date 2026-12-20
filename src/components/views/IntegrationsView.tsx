@@ -1,23 +1,13 @@
 import React, { useState } from 'react';
 import {
   Calendar,
-  Activity,
-  Instagram,
   Bell,
-  CheckCircle2,
   AlertCircle,
-  Clock,
-  Shield,
   RefreshCw,
   ExternalLink,
-  ChevronRight,
-  Info,
-  Lock,
-  Sparkles,
   Smartphone,
   Check,
   X,
-  MessageSquare,
 } from 'lucide-react';
 import {
   IntegrationsState,
@@ -27,13 +17,9 @@ import {
 } from '../../types';
 import { IntegrationsService } from '../../lib/integrationsService';
 
-// Health Connect (no native Android bridge yet) and Instagram (no Graph API refresh) are not
-// working integrations. Keep their cards out of sight until they are.
-const SHOW_UNFINISHED_INTEGRATIONS = false;
 import {
   googleSignInForService,
   fetchRealCalendarEventsFromApi,
-  fetchRealInstagramPostsFromApi,
   getCachedAccessToken,
   revokeGoogleAccessToken,
 } from '../../lib/googleAuthService';
@@ -59,10 +45,6 @@ export const IntegrationsView: React.FC<IntegrationsViewProps> = ({
   const [authError, setAuthError] = useState<string | null>(null);
 
   // Connection modals / dialogs
-  const [connectModalService, setConnectModalService] = useState<string | null>(null);
-  const [emailInput, setEmailInput] = useState('');
-  const [usernameInput, setUsernameInput] = useState('');
-  const [instagramTokenInput, setInstagramTokenInput] = useState('');
 
   const getStatusBadge = (status: IntegrationConnectionStatus, customLabel?: string) => {
     switch (status) {
@@ -181,7 +163,6 @@ export const IntegrationsView: React.FC<IntegrationsViewProps> = ({
       }));
     } finally {
       setSyncingService(null);
-      setConnectModalService(null);
     }
   };
 
@@ -253,100 +234,6 @@ export const IntegrationsView: React.FC<IntegrationsViewProps> = ({
     } finally {
       setSyncingService(null);
     }
-  };
-
-  const handleConnectInstagram = async () => {
-    const token = instagramTokenInput.trim();
-    const username = usernameInput.trim() || '@mariluna.studio';
-
-    if (!token) {
-      setAuthError('Een Meta / Instagram Graph Access Token is vereist om de Instagram API te verifiëren.');
-      onUpdateIntegrations((prev) => ({
-        ...prev,
-        instagram: {
-          ...prev.instagram,
-          status: 'needs_attention',
-          error: 'Meta Graph Access Token vereist.',
-          posts: [],
-        },
-      }));
-      setConnectModalService(null);
-      return;
-    }
-
-    setAuthError(null);
-    setSyncingService('instagram');
-
-    try {
-      const { posts, accountUsername } = await fetchRealInstagramPostsFromApi(token);
-      const now = new Date().toISOString();
-
-      onUpdateIntegrations((prev) => ({
-        ...prev,
-        instagram: {
-          ...prev.instagram,
-          status: 'connected',
-          accountUsername: accountUsername || username,
-          accountType: 'business',
-          lastSync: now,
-          posts: posts,
-          error: undefined,
-        },
-      }));
-
-    } catch (err: any) {
-      console.warn('Instagram Graph API error:', err);
-      const userFacingErr = err?.message || 'Instagram token verificatie mislukt.';
-      setAuthError(userFacingErr);
-
-      onUpdateIntegrations((prev) => ({
-        ...prev,
-        instagram: {
-          ...prev.instagram,
-          status: 'needs_attention',
-          error: userFacingErr,
-          posts: [],
-        },
-      }));
-    } finally {
-      setSyncingService(null);
-      setConnectModalService(null);
-      setInstagramTokenInput('');
-    }
-  };
-
-  const handleDisconnectInstagram = async () => {
-    setSyncingService('instagram');
-    onUpdateIntegrations((prev) => ({
-      ...prev,
-      instagram: {
-        ...prev.instagram,
-        status: 'not_connected',
-        accountUsername: undefined,
-        lastSync: undefined,
-        posts: [],
-        error: undefined,
-      },
-    }));
-    setSyncingService(null);
-  };
-
-  const handleSyncInstagram = async () => {
-    setAuthError(
-      isNl
-        ? 'Instagram-verversing via de Meta Graph API is nog niet geïmplementeerd. De bestaande gegevens blijven ongewijzigd.'
-        : 'Instagram refresh through the Meta Graph API is not implemented yet. Existing data remains unchanged.'
-    );
-    onUpdateIntegrations((prev) => ({
-      ...prev,
-      instagram: {
-        ...prev.instagram,
-        status: 'needs_attention',
-        error: isNl
-          ? 'Handmatige synchronisatie is nog niet beschikbaar.'
-          : 'Manual synchronization is not available yet.',
-      },
-    }));
   };
 
   const handleToggleNotifications = async () => {
@@ -545,98 +432,12 @@ export const IntegrationsView: React.FC<IntegrationsViewProps> = ({
         {/* 2. GOOGLE HEALTH CONNECT                                    */}
         {/* ============================================================ */}
         {/* Hidden until a real connection exists, so the app never suggests a live link. */}
-        {SHOW_UNFINISHED_INTEGRATIONS && (
-        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-5 sm:p-6 space-y-4 shadow-xs">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-start gap-3.5">
-              <div className="w-10 h-10 rounded-xl bg-[var(--surface-2)] border border-[var(--border-subtle)] flex items-center justify-center shrink-0 text-[var(--text-primary)] shadow-xs">
-                <Activity className="w-5 h-5 text-[var(--accent-secondary)]" />
-              </div>
-              <div>
-                <div className="flex items-center gap-3">
-                  <h3 className="font-serif text-lg font-medium text-[var(--text-primary)]">
-                    Health Connect (Android)
-                  </h3>
-                  {getStatusBadge('unavailable', isNl ? 'Nog niet gekoppeld' : 'Not connected yet')}
-                </div>
-                <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-                  {isNl
-                    ? 'De native Android Health Connect-koppeling is nog in ontwikkeling. Renpho-metingen kun je voorlopig via CSV importeren in Welzijn → Voortgang.'
-                    : 'The native Android Health Connect connection is still in development. Renpho readings can currently be imported from CSV in Wellbeing → Progress.'}
-                </p>
-              </div>
-            </div>
 
-            <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
-              <span className="text-xs text-[var(--text-muted)] italic">
-                {isNl ? 'Native Android-koppeling in ontwikkeling' : 'Native Android connection in development'}
-              </span>
-            </div>
-          </div>
-
-
-        </div>
-        )}
 
         {/* ============================================================ */}
         {/* 4. MARILUNA INSTAGRAM                                        */}
         {/* ============================================================ */}
-        {SHOW_UNFINISHED_INTEGRATIONS && (
-        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-5 sm:p-6 space-y-4 shadow-xs">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-start gap-3.5">
-              <div className="w-10 h-10 rounded-xl bg-[var(--surface-2)] border border-[var(--border-subtle)] flex items-center justify-center shrink-0 text-[var(--text-primary)] shadow-xs">
-                <Instagram className="w-5 h-5 text-[var(--accent-secondary)]" />
-              </div>
-              <div>
-                <div className="flex items-center gap-3">
-                  <h3 className="font-serif text-lg font-medium text-[var(--text-primary)]">
-                    Mariluna Instagram
-                  </h3>
-                  {getStatusBadge(integrations.instagram.status)}
-                </div>
-                <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-                  {isNl
-                    ? 'Inzichten in recente atelierposts en bereik voor contentplanning.'
-                    : 'Insights into recent studio posts and reach for content planning.'}
-                </p>
-              </div>
-            </div>
 
-            <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
-              {integrations.instagram.status === 'connected' ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={handleSyncInstagram}
-                    disabled={syncingService === 'instagram'}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--surface-2)] border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--surface-raised)] transition cursor-pointer"
-                  >
-                    <RefreshCw className={`w-3.5 h-3.5 ${syncingService === 'instagram' ? 'animate-spin' : ''}`} />
-                    <span>{isNl ? 'Synchroniseren' : 'Sync'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleDisconnectInstagram}
-                    className="px-3 py-1.5 rounded-xl text-xs font-medium text-[#A64A38] hover:bg-[var(--surface-2)] transition cursor-pointer"
-                  >
-                    {isNl ? 'Verbreken' : 'Disconnect'}
-                  </button>
-                </>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setConnectModalService('instagram')}
-                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--text-primary)] text-[var(--surface-1)] text-xs font-medium hover:bg-[var(--surface-raised)] transition cursor-pointer shadow-xs"
-                >
-                  <ExternalLink className="w-3.5 h-3.5" />
-                  <span>{isNl ? 'Koppelen met Instagram' : 'Connect Instagram'}</span>
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-        )}
 
         {/* ============================================================ */}
         {/* 5. PUSH NOTIFICATIES                                         */}
@@ -699,74 +500,6 @@ export const IntegrationsView: React.FC<IntegrationsViewProps> = ({
         </div>
       </div>
 
-      {/* Instagram Connect Modal */}
-      {connectModalService === 'instagram' && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
-          <div className="bg-[var(--surface-1)] border border-[var(--border-subtle)] rounded-3xl max-w-sm w-full p-6 space-y-4 shadow-xl text-[var(--text-primary)]">
-            <div className="flex items-center justify-between">
-              <h3 className="font-serif text-lg text-[var(--text-primary)]">
-                {isNl ? 'Mariluna Instagram Koppelen' : 'Connect Instagram'}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setConnectModalService(null)}
-                className="p-1 rounded-full text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="space-y-3">
-              <div>
-                <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
-                  {isNl ? 'Instagram Gebruikersnaam' : 'Instagram Username'}
-                </label>
-                <input
-                  type="text"
-                  placeholder="@mariluna.studio"
-                  value={usernameInput}
-                  onChange={(e) => setUsernameInput(e.target.value)}
-                  className="w-full px-3.5 py-2 rounded-xl bg-[var(--surface-2)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
-                  {isNl ? 'Meta Graph API Access Token' : 'Meta Graph API Access Token'}
-                </label>
-                <input
-                  type="password"
-                  placeholder="EAAG..."
-                  value={instagramTokenInput}
-                  onChange={(e) => setInstagramTokenInput(e.target.value)}
-                  className="w-full px-3.5 py-2 rounded-xl bg-[var(--surface-2)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)]"
-                  autoFocus
-                />
-                <p className="text-[10px] text-[var(--text-muted)] mt-1 leading-relaxed">
-                  {isNl
-                    ? 'Vul je actieve Instagram/Meta Graph API token in om posts te synchroniseren. Geen verbinding mogelijk zonder geverifieerde token.'
-                    : 'Provide your active Meta Graph API token to sync posts.'}
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setConnectModalService(null)}
-                className="px-3 py-1.5 rounded-xl text-xs text-[var(--text-secondary)] hover:bg-[var(--surface-raised)] transition"
-              >
-                {isNl ? 'Annuleren' : 'Cancel'}
-              </button>
-              <button
-                type="button"
-                onClick={handleConnectInstagram}
-                className="px-4 py-1.5 rounded-xl bg-[var(--text-primary)] text-[var(--surface-1)] text-xs font-medium hover:bg-[var(--surface-raised)] transition"
-              >
-                {isNl ? 'Koppelen' : 'Connect'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

@@ -36,12 +36,8 @@ import {
   Idea,
   Goal,
   MarilunaAdminState,
-  MarilunaMetricsState,
   MarilunaOffering,
-  MarilunaClient,
   Language,
-  MarilunaMetric,
-  IntegrationsState,
 } from '../../types';
 import { MarilunaContentSection } from '../mariluna/MarilunaContentSection';
 import { MarilunaIdeaSanctuary } from '../mariluna/MarilunaIdeaSanctuary';
@@ -50,13 +46,11 @@ import type { CycleHint } from '../MoonRhythmStrip';
 import { MarilunaIdeaSparringModal } from '../mariluna/MarilunaIdeaSparringModal';
 import { MarilunaProjectsSection } from '../mariluna/MarilunaProjectsSection';
 import { MarilunaStrategySection } from '../mariluna/MarilunaStrategySection';
-import { MarilunaMetricsSection } from '../mariluna/MarilunaMetricsSection';
 import {
   ConvertToContentModal,
   ConvertToProjectModal,
   ConvertToTaskModal,
 } from '../mariluna/IdeaConversionModals';
-import { MarilunaClientsManager } from '../mariluna/MarilunaClientsManager';
 import { getLocalCalendarDateString } from '../../lib/calendarDate';
 import { validateOfferingInput } from '../../lib/offeringValidation';
 import { filterMarilunaOfferings } from '../../lib/offeringFilters';
@@ -65,11 +59,9 @@ export type MarilunaSubTab =
   | 'overview'
   | 'content'
   | 'projects'
-  | 'metrics'
   | 'brainstorm'
   | 'strategy'
-  | 'offerings'
-  | 'clients';
+  | 'offerings';
 
 interface MarilunaHubViewProps {
   contentPlan: ContentPlan;
@@ -95,15 +87,10 @@ interface MarilunaHubViewProps {
   onToggleMilestone?: (goalId: string, milestoneId: string) => void;
   adminState?: MarilunaAdminState;
   onUpdateAdminState?: (admin: MarilunaAdminState) => void;
-  metricsState?: MarilunaMetricsState;
-  onUpdateMetricsState?: (metrics: MarilunaMetricsState) => void;
   offerings?: MarilunaOffering[];
   onUpdateOfferings?: (offerings: MarilunaOffering[]) => void;
-  clients?: MarilunaClient[];
-  onUpdateClients?: (clients: MarilunaClient[]) => void;
   onOpenAssistantWithPrompt: (prompt: string) => void;
   lang?: Language;
-  integrations?: IntegrationsState;
 }
 
 export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
@@ -126,15 +113,10 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
   onSaveGoal,
   onDeleteGoal,
   onToggleMilestone,
-  metricsState = { metrics: [], records: [] } as MarilunaMetricsState,
-  onUpdateMetricsState,
   offerings = [],
   onUpdateOfferings,
-  clients = [],
-  onUpdateClients,
   onOpenAssistantWithPrompt,
   lang = 'nl',
-  integrations,
 }) => {
   const isNl = lang === 'nl';
   const [activeSubTab, setActiveSubTab] = useState<MarilunaSubTab>(initialSubTab ?? 'overview');
@@ -153,13 +135,6 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
   const marilunaIdeas = ideas.filter((i) => i.realm === 'mariluna' && i.status !== 'archived');
   const marilunaGoals = goals.filter((g) => g.realm === 'mariluna');
 
-  const recentMetric =
-    metricsState.records && metricsState.records.length > 0
-      ? metricsState.records[0]
-      : metricsState.metrics && metricsState.metrics.length > 0
-      ? metricsState.metrics[metricsState.metrics.length - 1]
-      : null;
-
   const activeProject = marilunaProjects.find((p) => p.status === 'active') || null;
   const currentStrategicGoal =
     marilunaGoals.find((g) => g.status === 'active') || marilunaGoals[0] || null;
@@ -169,7 +144,6 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
     ) || null;
 
   const hasAnyStrategicAttention =
-    !!recentMetric ||
     !!activeProject ||
     !!currentStrategicGoal ||
     !!attentionContent;
@@ -207,12 +181,6 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
   const [newProjectDeadline, setNewProjectDeadline] = useState('');
   const [newProjectPriority, setNewProjectPriority] = useState<'high' | 'normal' | 'low'>('normal');
 
-  // Metrics Modal state
-  const [isMetricModalOpen, setIsMetricModalOpen] = useState(false);
-  const [metricName, setMetricName] = useState('');
-  const [metricValue, setMetricValue] = useState('');
-  const [metricUnit, setMetricUnit] = useState('€');
-  const [metricPeriod, setMetricPeriod] = useState(new Date().getFullYear().toString());
 
   // Offering Modal & Search state
   const [isOfferingModalOpen, setIsOfferingModalOpen] = useState(false);
@@ -430,25 +398,6 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
     setIsProjectModalOpen(false);
   };
 
-  const handleSaveMetric = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!metricName.trim() || metricValue === '' || !onUpdateMetricsState) return;
-    const newM: MarilunaMetric = {
-      id: 'm-' + Date.now(),
-      name: metricName.trim(),
-      value: metricValue.trim(),
-      unit: metricUnit.trim(),
-      period: metricPeriod.trim(),
-    };
-    onUpdateMetricsState({
-      ...metricsState,
-      metrics: [...metricsState.metrics, newM],
-    });
-    setMetricName('');
-    setMetricValue('');
-    setIsMetricModalOpen(false);
-  };
-
   const handleSaveOffering = (e: React.FormEvent) => {
     e.preventDefault();
     if (!onUpdateOfferings) return;
@@ -634,7 +583,6 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
               </p>
             </div>
 
-            {/* Metrics stay hidden while Mariluna is starting up; the brain dump matters more now. */}
             <div
               onClick={() => setActiveSubTab('brainstorm')}
               className="p-3.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-1)] hover:border-[var(--accent-secondary)] transition cursor-pointer space-y-1 shadow-xs"
@@ -689,27 +637,6 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {/* 1. Recent Business Figure */}
-                {recentMetric && (
-                  <div
-                    onClick={() => setActiveSubTab('metrics')}
-                    className="p-3 rounded-xl bg-[var(--surface-2)] border border-[var(--border-subtle)] hover:border-[var(--accent-secondary)] transition cursor-pointer space-y-1"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-[9px] uppercase font-semibold tracking-wider text-[var(--accent-secondary)]">
-                        {isNl ? 'Recent Cijfer' : 'Recent Metric'}
-                      </span>
-                      <span className="text-[10px] text-[var(--text-secondary)]">{recentMetric.period}</span>
-                    </div>
-                    <div className="text-xs font-medium text-[var(--text-primary)] truncate">
-                      {recentMetric.name}:{' '}
-                      {recentMetric.unit === '€'
-                        ? `€${Number(recentMetric.value).toLocaleString('nl-NL')}`
-                        : `${recentMetric.value} ${recentMetric.unit || ''}`}
-                    </div>
-                  </div>
-                )}
-
                 {/* 2. Active Project */}
                 {activeProject && (
                   <div
@@ -953,20 +880,6 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
           onSaveTask={onSaveTask || (() => {})}
           onToggleTask={onToggleTask || (() => {})}
           onAddContentPost={onAddContentPost}
-          onOpenAssistantWithPrompt={onOpenAssistantWithPrompt}
-          isNl={isNl}
-        />
-      )}
-
-      {/* ============================================================ */}
-      {/* 5. CIJFERS (Business Figures, Metrics & Trends)              */}
-      {/* ============================================================ */}
-      {activeSubTab === 'metrics' && (
-        <MarilunaMetricsSection
-          metricsState={metricsState}
-          onUpdateMetricsState={onUpdateMetricsState}
-          projects={marilunaProjects}
-          goals={marilunaGoals}
           onOpenAssistantWithPrompt={onOpenAssistantWithPrompt}
           isNl={isNl}
         />
@@ -1344,15 +1257,6 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
       {/* ============================================================ */}
       {/* 9. KLANTEN                                                   */}
       {/* ============================================================ */}
-      {activeSubTab === 'clients' && (
-        <MarilunaClientsManager
-          clients={clients}
-          onUpdateClients={onUpdateClients || (() => {})}
-          offerings={offerings}
-          integrations={integrations}
-          isNl={isNl}
-        />
-      )}
 
       {/* Sparring Modal */}
       <MarilunaIdeaSparringModal

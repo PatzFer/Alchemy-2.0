@@ -208,13 +208,13 @@ export function evaluateSmartNotifications(params: {
       newItems.push({
         id: 'sn-idea-' + Date.now(),
         category: 'forgotten_idea',
-        title: 'Untouched Spark in Idea Sanctuary',
-        body: `"${spark.title}" has rested in your sanctuary. Would you like to elevate it to a project or let it gently compost?`,
+        title: 'Een idee wacht rustig in je braindump',
+        body: `"${spark.title}" ligt er al even. Wil je er iets mee doen, of mag het gewoon blijven liggen?`,
         timestamp: new Date().toISOString(),
         read: false,
         priority: 'gentle',
-        targetTab: 'ideas',
-        actionPrompt: `Review the idea "${spark.title}" and suggest whether to turn it into an active project or archive it.`,
+        targetTab: spark.realm === 'personal' ? 'prive' : 'mariluna',
+        actionPrompt: `Bekijk het idee "${spark.title}" en zeg eerlijk of het een project, taak of content kan worden, of beter mag rusten.`,
       });
     }
   }
