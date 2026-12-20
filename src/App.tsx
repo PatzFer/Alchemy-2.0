@@ -1196,6 +1196,8 @@ export default function App() {
             onOpenTasks={() => setCurrentTab('tasks')}
             onOpenCalendar={() => setCurrentTab('calendar')}
             onOpenJarvis={() => setIsAssistantOpen(true)}
+            ideas={state.ideas}
+            onOpenMariluna={() => { setActiveWorld('mariluna'); setCurrentTab('mariluna'); }}
             lang={userLang}
           />
         )}

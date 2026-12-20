@@ -130,6 +130,8 @@ export interface Idea {
   sparringNotes?: string;
   sparringMessages?: { id: string; role: 'user' | 'assistant'; content: string; timestamp: string }[];
   convertedToType?: 'content' | 'project' | 'task';
+  /** ISO week (e.g. '2026-W51') in which this idea was chosen as a weekly focus. */
+  weekFocus?: string;
 }
 
 export type ProjectStatus =

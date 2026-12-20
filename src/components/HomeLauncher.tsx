@@ -70,7 +70,7 @@ export const HomeLauncher: React.FC<HomeLauncherProps> = ({
               <ArrowUpRight className="mt-1 opacity-65 transition-transform group-hover:-translate-y-1 group-hover:translate-x-1" size={21} />
             </div>
             <div className="mt-16">
-              <p className="alchemy-eyebrow alchemy-eyebrow--light">PRIVÉ</p>
+              <p className="alchemy-eyebrow alchemy-eyebrow--light">ZAKELIJK</p>
               <h2 className="mt-2 font-serif text-4xl sm:text-5xl">Mariluna</h2>
               <p className="mt-3 max-w-xs text-sm leading-6 opacity-80">
                 {isNl ? 'Je creatieve atelier voor visie, strategie en onderneming.' : 'Your creative atelier for vision, strategy and business.'}
@@ -85,7 +85,7 @@ export const HomeLauncher: React.FC<HomeLauncherProps> = ({
               <ArrowUpRight className="mt-1 opacity-65 transition-transform group-hover:-translate-y-1 group-hover:translate-x-1" size={21} />
             </div>
             <div className="mt-16">
-              <p className="alchemy-eyebrow alchemy-eyebrow--light">MARILUNA</p>
+              <p className="alchemy-eyebrow alchemy-eyebrow--light">PERSOONLIJK</p>
               <h2 className="mt-2 font-serif text-4xl sm:text-5xl">{isNl ? 'Privé' : 'Private'}</h2>
               <p className="mt-3 max-w-xs text-sm leading-6 opacity-80">
                 {isNl ? 'Je persoonlijke ruimte voor leven, welzijn en groei.' : 'Your personal space for life, wellbeing and growth.'}

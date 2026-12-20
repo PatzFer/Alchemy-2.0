@@ -1,6 +1,7 @@
 import React from 'react';
-import { CalendarDays, CheckCircle2, Circle, Clock, ArrowRight, Sparkles } from 'lucide-react';
-import { Task, CalendarEvent, ActiveWorldFilter } from '../../types';
+import { CalendarDays, CheckCircle2, Circle, Clock, ArrowRight, Sparkles, Target } from 'lucide-react';
+import { Task, CalendarEvent, ActiveWorldFilter, Idea } from '../../types';
+import { getIsoWeekKey, getWeekFocusIdeas, getWeekNumber } from '../../lib/weekFocus';
 import { groupTasksForToday } from '../../lib/todayDashboardModel';
 import { calculateBusyMinutes } from '../../lib/scheduleCapacity';
 
@@ -12,6 +13,8 @@ interface TodayDashboardViewProps {
   onOpenTasks: () => void;
   onOpenCalendar: () => void;
   onOpenJarvis: () => void;
+  ideas?: Idea[];
+  onOpenMariluna?: () => void;
   lang?: 'nl' | 'en';
 }
 
@@ -21,8 +24,10 @@ const localDate = () => {
 };
 
 export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
-  tasks, events, activeWorld, onToggleTask, onOpenTasks, onOpenCalendar, onOpenJarvis, lang = 'nl'
+  tasks, events, activeWorld, onToggleTask, onOpenTasks, onOpenCalendar, onOpenJarvis, ideas = [], onOpenMariluna, lang = 'nl'
 }) => {
+  const weekKey = getIsoWeekKey();
+  const weekFocus = activeWorld === 'personal' ? [] : getWeekFocusIdeas(ideas, weekKey);
   const nl = lang === 'nl';
   const today = localDate();
   const visible = (realm?: string) => activeWorld === 'all' || realm === activeWorld;
@@ -55,6 +60,16 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
         <Sparkles size={16}/>{nl ? 'Sparren met Jarvis' : 'Talk with Jarvis'}
       </button>
     </header>
+
+    {activeWorld !== 'personal' && onOpenMariluna && <section id="today-week-focus" className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-5">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2 text-sm font-semibold text-[var(--accent-secondary)]"><Target size={17}/>Weekkeuze Mariluna · week {getWeekNumber(weekKey)}</div>
+        <button onClick={onOpenMariluna} className="inline-flex items-center gap-1 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]">{weekFocus.length ? 'Aanpassen' : 'Kiezen'} <ArrowRight size={13}/></button>
+      </div>
+      {weekFocus.length
+        ? <ul className="mt-3 flex flex-wrap gap-2">{weekFocus.map(i => <li key={i.id} className="rounded-full bg-[var(--surface-2)] px-3 py-1 text-sm">{i.title}</li>)}</ul>
+        : <p className="mt-2 text-sm text-[var(--text-muted)]">Nog niets gekozen. Kies 1 tot 3 ideeën voor deze week.</p>}
+    </section>}
 
     <div className="grid gap-4 sm:grid-cols-2">
       <section className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-5">

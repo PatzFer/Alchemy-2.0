@@ -45,6 +45,7 @@ import {
 } from '../../types';
 import { MarilunaContentSection } from '../mariluna/MarilunaContentSection';
 import { MarilunaIdeaSanctuary } from '../mariluna/MarilunaIdeaSanctuary';
+import { MarilunaWeekFocusCard } from '../mariluna/MarilunaWeekFocusCard';
 import { MarilunaIdeaSparringModal } from '../mariluna/MarilunaIdeaSparringModal';
 import { MarilunaProjectsSection } from '../mariluna/MarilunaProjectsSection';
 import { MarilunaStrategySection } from '../mariluna/MarilunaStrategySection';
@@ -662,6 +663,8 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
               </p>
             </button>
           </div>
+
+          <MarilunaWeekFocusCard ideas={ideas} onSaveIdea={onSaveIdea} onAskJarvis={onOpenAssistantWithPrompt} />
 
           {/* Business Attention Horizon (Only showing items that actually exist) */}
           {hasAnyStrategicAttention && (
