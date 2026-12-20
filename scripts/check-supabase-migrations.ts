@@ -48,6 +48,15 @@ if (!/grant\s+select\s+on\s+public\.app_state_snapshots\s+to\s+service_role/i.te
   throw new Error('Snapshot table must grant server-role read access.');
 }
 
+// New Supabase projects grant nothing by default: the server role needs explicit access
+// to the tables the server code reads and writes directly.
+if (!/grant\s+select\s*,\s*insert\s*,\s*update\s+on\s+public\.security_sessions\s+to\s+service_role/i.test(sql)) {
+  throw new Error('Durable sessions must grant select, insert and update to service_role.');
+}
+if (!/grant\s+select\s+on\s+public\.owner_profiles\s+to\s+service_role/i.test(sql)) {
+  throw new Error('Security preferences must grant select on owner_profiles to service_role.');
+}
+
 const serverOnlyTables = [
   'security_passkeys',
   'security_totp',
