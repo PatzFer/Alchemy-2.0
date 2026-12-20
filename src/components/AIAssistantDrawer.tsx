@@ -80,23 +80,23 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
 
   const quickPrompts = [
     {
-      label: 'Evaluate realistic day capacity',
-      prompt: 'Evaluate realistic day capacity.',
+      label: 'Realistische dagcapaciteit',
+      prompt: 'Bekijk mijn realistische capaciteit voor vandaag.',
       icon: Calendar,
     },
     {
-      label: 'Brainstorm next theme angles',
-      prompt: 'Brainstorm 3 fresh strategic content angles for Mariluna around our Q4 Sovereignty theme.',
+      label: 'Brainstorm invalshoeken',
+      prompt: 'Brainstorm 3 frisse strategische invalshoeken voor Mariluna-content rond ons huidige kwartaalthema.',
       icon: Compass,
     },
     {
-      label: 'Constructively challenge priorities',
-      prompt: 'Look at my current tasks. Challenge me honestly: are any of these low-leverage distractions disguised as productivity?',
+      label: 'Daag mijn prioriteiten uit',
+      prompt: 'Daag me uit: bekijk mijn huidige taken en zeg eerlijk of er afleidingen tussen zitten die zich voordoen als productiviteit.',
       icon: ShieldCheck,
     },
     {
-      label: 'Help me break down a goal',
-      prompt: 'Help me break down my primary goal into three calm, non-punitive execution micro-tasks.',
+      label: 'Splits een doel op',
+      prompt: 'Help me mijn belangrijkste doel op te splitsen in drie rustige, haalbare kleine stappen.',
       icon: Layers,
     },
   ];
@@ -283,14 +283,14 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="font-serif text-base font-semibold text-[#2C2825] tracking-wide">
-                  Strategic Partner
+                  Strategische partner
                 </h2>
                 <span className="text-[10px] tracking-wider uppercase px-2 py-0.5 rounded-full bg-[#E5DCCF] text-[#60564C] font-medium font-sans">
                   JARVIS
                 </span>
               </div>
               <p className="text-xs text-[#7A7167]">
-                Intelligent, grounded thinking partner for Life & Mariluna
+                Jouw rustige denkpartner voor Privé en Mariluna
               </p>
             </div>
           </div>
@@ -313,7 +313,7 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
           </div>
         )}
         {assistantWorld !== 'all' && <div className="px-4 py-2.5 bg-[#F6F2EB] border-b border-[#EDE7DB] overflow-x-auto scrollbar-none flex gap-2">
-          {quickPrompts.filter((item) => assistantWorld !== 'personal' || item.label !== 'Brainstorm next theme angles').map((item, idx) => (
+          {quickPrompts.filter((item) => assistantWorld !== 'personal' || item.label !== 'Brainstorm invalshoeken').map((item, idx) => (
             <button
               key={idx}
               onClick={() => handleSend(item.prompt)}
@@ -356,7 +356,7 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
                   {msg.suggestedAction && (
                     <div className="mt-3 pt-3 border-t border-[#EAE3D5]">
                       <div className="text-[11px] font-medium text-[#8C7654] uppercase tracking-wider mb-1">
-                        Suggested Direction
+                        Voorstel
                       </div>
                       <button
                         onClick={() => onExecuteAction({ ...msg.suggestedAction, workspace: assistantWorld })}
@@ -402,7 +402,7 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
               type="text"
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
-              placeholder="Ask for strategic advice, plan adjustments, ideas..."
+              placeholder="Vraag om advies, planning of ideeën…"
               className="flex-1 bg-[#FFFFFF] border border-[#D8D0C2] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-[#2C2825] placeholder-[#9E958B] focus:outline-hidden focus:border-[#8C7654] focus:ring-1 focus:ring-[#8C7654]/40 transition"
             />
             <button
@@ -415,7 +415,7 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
             </button>
           </form>
           <div className="flex items-center justify-between mt-2 text-[10px] text-[#9A9084] px-1">
-            <span>Jarvis • Privacy-first context • Server-side AI when permitted</span>
+            <span>Jarvis • Privacy eerst • Externe AI alleen met toestemming</span>
             <span>Focus: {assistantWorld === 'all' ? 'kies een domein' : assistantWorld === 'mariluna' ? 'Mariluna' : 'Privé'}</span>
           </div>
         </div> : <div className="p-4 border-t border-[#E8E2D6] bg-[#FAF8F4] text-center text-xs text-[#7A7167]">Kies Privé of Mariluna om een gesprek te starten.</div>}
