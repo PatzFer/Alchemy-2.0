@@ -230,8 +230,15 @@ export const IdeasView: React.FC<IdeasViewProps> = ({
                         Archiveren
                       </button>
                       <button
-                        onClick={() => onDeleteIdea(idea.id)}
+                        type="button"
+                        onClick={() => {
+                          const confirmed = typeof window !== 'undefined' &&
+                            window.confirm(`Wil je het idee "${idea.title}" definitief verwijderen? Dit kan niet ongedaan worden gemaakt.`);
+                          if (confirmed) onDeleteIdea(idea.id);
+                        }}
+                        aria-label={`Idee verwijderen: ${idea.title}`}
                         className="p-1.5 text-[var(--text-muted)] hover:text-[#733] transition cursor-pointer"
+                        title="Idee verwijderen"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
