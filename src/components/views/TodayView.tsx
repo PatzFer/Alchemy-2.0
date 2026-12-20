@@ -405,8 +405,8 @@ export const TodayView: React.FC<TodayViewProps> = ({
   const todayTasks = useMemo(() => {
     const raw = tasks.filter(
       (t) =>
-        t.dueDate === todayStr ||
-        (t.status !== 'completed' && t.dueDate && t.dueDate < todayStr)
+        t.status !== 'completed' &&
+        (t.dueDate === todayStr || (t.dueDate && t.dueDate < todayStr))
     );
     const filtered =
       activeWorld === 'all' ? raw : raw.filter((t) => t.realm === activeWorld);
