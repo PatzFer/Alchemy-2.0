@@ -62,6 +62,8 @@ import { purgeExpiredDailyCheckIns } from './lib/healthUtils';
 import { createAlchemyBackup, downloadAlchemyBackupFile, verifyAlchemyBackup, isBackupFileSizeAllowed } from './lib/backup';
 import { isValidCalendarDate, getLocalCalendarDateString } from './lib/calendarDate';
 import { getMarilunaCycleHint } from './lib/cycleUtils';
+import { useCloudSync } from './lib/useCloudSync';
+import { CloudConflictDialog } from './components/CloudConflictDialog';
 
 const getLocalDateString = (date = new Date()): string => {
   const year = date.getFullYear();
@@ -117,6 +119,13 @@ export default function App() {
   useEffect(() => {
     void checkAuthStatus();
   }, []);
+
+  // Encrypted cloud copy: keeps phone, tablet and computer in step once signed in.
+  const cloudSync = useCloudSync(isAppAuthenticated && !isPreviewMode, state, setState);
+  // A device that just received its data from the cloud must not reopen the first-run wizard.
+  useEffect(() => {
+    if (state.setupStatus === 'completed' || state.setupStatus === 'skipped') setIsSetupWizardOpen(false);
+  }, [state.setupStatus]);
 
   // Keep the server-side inactivity clock accurate while the authenticated app is active.
   // The server persists this heartbeat for Supabase-backed sessions so a Render restart
@@ -1080,6 +1089,9 @@ export default function App() {
   if (isSetupWizardOpen) {
     return (
       <div className="relative min-h-screen bg-[var(--app-bg)]">
+        {cloudSync.conflict && (
+          <CloudConflictDialog conflict={cloudSync.conflict} onChoose={(choice) => { void cloudSync.resolveConflict(choice); }} />
+        )}
         <div className="fixed top-4 right-4 z-50">
           <button
             type="button"
@@ -1174,6 +1186,9 @@ export default function App() {
       )}
 
       {/* Main Content Area */}
+      {cloudSync.conflict && (
+        <CloudConflictDialog conflict={cloudSync.conflict} onChoose={(choice) => { void cloudSync.resolveConflict(choice); }} />
+      )}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-36 lg:pb-16">
         {currentTab === 'home' && (
           <HomeLauncher
@@ -1424,6 +1439,7 @@ export default function App() {
             memories={state.memories}
             lastSavedAt={lastSavedAt}
             lastBackupAt={lastBackupAt}
+            cloudSync={{ status: cloudSync.status, lastSyncedAt: cloudSync.lastSyncedAt, onSyncNow: () => { void cloudSync.syncNow(); } }}
             onAddMemory={handleAddMemory}
             onDeleteMemory={handleDeleteMemory}
             onUpdateMemories={handleUpdateMemories}

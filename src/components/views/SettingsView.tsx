@@ -39,6 +39,7 @@ interface SettingsViewProps {
   onExportData: () => void;
   lastSavedAt?: string | null;
   lastBackupAt?: string | null;
+  cloudSync?: { status: string; lastSyncedAt: string | null; onSyncNow: () => void };
   onImportData: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onResetData: () => void;
   notificationSettings?: NotificationSettings;
@@ -54,6 +55,17 @@ interface SettingsViewProps {
   onOpenSetupWizard?: () => void;
 }
 
+const CLOUD_STATUS_LABEL: Record<string, string> = {
+  off: 'Niet ingelogd',
+  checking: 'Bezig met controleren…',
+  synced: 'Bijgewerkt op al je toestellen',
+  saving: 'Bezig met opslaan…',
+  offline: 'Geen verbinding – wordt later bijgewerkt',
+  unavailable: 'Nog niet actief op de server',
+  conflict: 'Wacht op jouw keuze',
+  error: 'Tijdelijk niet gelukt – probeert opnieuw',
+};
+
 export const SettingsView: React.FC<SettingsViewProps> = ({
   memories,
   onAddMemory,
@@ -64,6 +76,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onExportData,
   lastSavedAt = null,
   lastBackupAt = null,
+  cloudSync,
   onImportData,
   onResetData,
   notificationSettings,
@@ -658,7 +671,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 {isNl ? 'Controleer wanneer Alchemy je gegevens lokaal heeft bewaard en wanneer je laatste reservekopie werd gemaakt.' : 'Check when Alchemy last saved your data locally and when your latest backup was created.'}
               </p>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div id="cloud-sync-status" className="rounded-xl bg-[var(--surface-1)] border border-[var(--border-subtle)] p-4">
+                <div className="flex items-center gap-2 text-xs font-medium text-[var(--text-secondary)]"><Upload className="w-4 h-4 text-[#8C7654]" />Versleutelde cloudkopie</div>
+                <p className="mt-2 text-sm font-semibold text-[var(--text-primary)]">{CLOUD_STATUS_LABEL[cloudSync?.status || 'off'] || 'Onbekend'}</p>
+                {cloudSync?.lastSyncedAt && <p className="text-[11px] text-[var(--text-secondary)]">Laatst gelijk: {new Date(cloudSync.lastSyncedAt).toLocaleString('nl-BE')}</p>}
+                {cloudSync && ['synced', 'offline', 'error'].includes(cloudSync.status) && (
+                  <button type="button" onClick={cloudSync.onSyncNow} className="mt-2 text-[11px] text-[var(--accent-secondary)] hover:underline">Nu gelijkzetten</button>
+                )}
+              </div>
               <div className="rounded-xl bg-[var(--surface-1)] border border-[var(--border-subtle)] p-4">
                 <div className="flex items-center gap-2 text-xs font-medium text-[var(--text-secondary)]"><Database className="w-4 h-4 text-[#8C7654]" />{isNl ? 'Laatst lokaal opgeslagen' : 'Last saved locally'}</div>
                 <p className="mt-2 text-sm font-semibold text-[var(--text-primary)]">{lastSavedAt ? new Date(lastSavedAt).toLocaleString(isNl ? 'nl-BE' : 'en-GB') : (isNl ? 'Nog geen wijziging sinds openen' : 'No changes since opening')}</p>
@@ -670,7 +691,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </div>
             <div className="flex items-start gap-2 text-[11px] text-[var(--text-secondary)]">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#A17B43]" />
-              <p>{isNl ? 'Alchemy bewaart je huidige appgegevens lokaal in deze browser. De Supabase-koppeling voor automatische synchronisatie is nog niet geactiveerd. Bewaar daarom ook een reservekopie buiten dit toestel.' : 'Alchemy currently stores app data locally in this browser. The Supabase adapter for automatic synchronization is not yet active. Keep a backup outside this device.'}</p>
+              <p>{cloudSync?.status === 'synced' || cloudSync?.status === 'saving' ? 'Je gegevens staan op dit toestel én versleuteld in de cloud. Andere toestellen waarop je inlogt, krijgen dezelfde gegevens. Een extra reservekopie blijft verstandig.' : 'Zolang de cloudkopie niet actief is, staan je gegevens alleen in deze browser. Bewaar daarom ook een reservekopie buiten dit toestel.'}</p>
             </div>
           </div>
           <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-2)] p-6 shadow-xs space-y-6">
@@ -679,7 +700,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 Gegevensopslag & Reservekopieën
               </h3>
               <p className="text-xs text-[var(--text-secondary)] mt-1 font-light">
-                Je appgegevens worden momenteel lokaal in deze browser bewaard. Automatische cloud-synchronisatie is nog niet geactiveerd. Exporteer regelmatig een reservekopie en bewaar die op een veilige plek.
+                Je gegevens worden op dit toestel bewaard en, als de cloudkopie actief is, versleuteld gelijkgezet met je andere toestellen. Een reservekopie exporteren kan altijd.
               </p>
             </div>
 
