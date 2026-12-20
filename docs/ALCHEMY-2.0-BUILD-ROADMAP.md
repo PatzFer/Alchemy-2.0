@@ -1237,3 +1237,6 @@ A user can reliably open Alchemy without a startup security interstitial; captur
 - Localized the task editor's remaining English labels to Dutch.
 - Added an explicit confirmation before the full local environment reset, including a reminder to export a backup first; localized the reset controls to Dutch.
 - Quality gates passed for commit `1c4b314edfc294f0e1bbe3d9740d01355fab4c35`: TypeScript, Supabase migration safety checks, privacy regression tests and production build. Later UI commits are awaiting their own workflow verification.
+
+- Added confirmation and an accessible label before deleting an individual AI memory in Security & Privacy. Bulk memory purge continues to require the existing step-up security flow.
+- Added a confirmation before the full app reset while preserving the existing automatic rollback-backup flow; avoided duplicate confirmation dialogs by keeping the confirmation in the reset handler only.
