@@ -453,7 +453,7 @@ export interface ContentPlan {
 }
 
 export interface AssistantAction {
-  type: 'SUGGEST_TASK' | 'RESCHEDULE_TASK' | 'ADD_MEMORY' | 'CREATE_PROJECT' | 'CREATE_CONTENT' | 'MOVE_IDEA_TO_PRIVE';
+  type: 'SUGGEST_TASK' | 'RESCHEDULE_TASK' | 'ADD_MEMORY' | 'CREATE_PROJECT' | 'CREATE_CONTENT' | 'MOVE_IDEA_TO_PRIVE' | 'ADD_CALENDAR_EVENT';
   label: string;
   payload: any;
 }

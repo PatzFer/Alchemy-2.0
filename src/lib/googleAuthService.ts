@@ -72,6 +72,9 @@ export const getGoogleClientId = (): Promise<string | null> => {
   return clientIdPromise;
 };
 
+/** Label in front of every event Alchemy or Jarvis puts in Google Calendar. */
+export const ALCHEMY_TITLE_MARK = '✦ ';
+
 declare global {
   interface Window {
     google?: any;
@@ -288,14 +291,18 @@ export const fetchRealCalendarEventsFromApi = async (
         ? '23:59'
         : toLocalTime(endDateTime, '10:00');
 
+      const mark = item.extendedProperties?.private;
+      const fromAlchemy = mark?.alchemy === '1';
       return {
         id: `gcal-${item.id}`,
         googleEventId: item.id,
-        title: item.summary,
+        // The ✦ label is for Google; inside Alchemy the title stays clean.
+        title: fromAlchemy && item.summary.startsWith(ALCHEMY_TITLE_MARK) ? item.summary.slice(ALCHEMY_TITLE_MARK.length) : item.summary,
         startTime: startTimeStr,
         endTime: endTimeStr,
         date: dateStr,
-        realm: 'personal',
+        // Events Jarvis/Alchemy put in Google come back in the right world.
+        realm: fromAlchemy && mark?.alchemyRealm === 'mariluna' ? 'mariluna' : 'personal',
         type: 'appointment',
         location: item.location || undefined,
         notes: item.description || undefined,
@@ -315,28 +322,35 @@ export const fetchRealCalendarEventsFromApi = async (
 /**
  * Create a new event directly in Google Calendar via API
  */
-export const createRealCalendarEventInApi = async (
-  accessToken: string,
-  event: Partial<CalendarEvent>
-): Promise<{ googleEventId: string; htmlLink?: string }> => {
-  const localTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Brussels';
+export const buildGoogleEventBody = (
+  event: Partial<CalendarEvent>,
+  addedBy: 'jarvis' | 'alchemy' = 'alchemy',
+  timeZone = 'Europe/Brussels',
+) => {
   const eventDate = event.date || new Date().toISOString().split('T')[0];
   const startTime = event.startTime || '09:00';
   const endTime = event.endTime || '10:00';
-
-  const body = {
-    summary: event.title || 'Nieuwe afspraak',
+  const realm = event.realm === 'mariluna' ? 'mariluna' : 'personal';
+  const footer = addedBy === 'jarvis' ? '✦ Gezet door Jarvis (Alchemy)' : '✦ Gezet via Alchemy';
+  return {
+    summary: `${ALCHEMY_TITLE_MARK}${(event.title || 'Nieuwe afspraak').trim()}`,
     location: event.location || undefined,
-    description: event.notes || undefined,
-    start: {
-      dateTime: `${eventDate}T${startTime}:00`,
-      timeZone: localTz,
-    },
-    end: {
-      dateTime: `${eventDate}T${endTime}:00`,
-      timeZone: localTz,
-    },
+    description: event.notes ? `${event.notes}\n\n${footer}` : footer,
+    // Google colours: 2 = Sage (green, Privé), 3 = Grape (purple, Mariluna).
+    colorId: realm === 'mariluna' ? '3' : '2',
+    start: { dateTime: `${eventDate}T${startTime}:00`, timeZone },
+    end: { dateTime: `${eventDate}T${endTime}:00`, timeZone },
+    extendedProperties: { private: { alchemy: '1', alchemyAddedBy: addedBy, alchemyRealm: realm } },
   };
+};
+
+export const createRealCalendarEventInApi = async (
+  accessToken: string,
+  event: Partial<CalendarEvent>,
+  addedBy: 'jarvis' | 'alchemy' = 'alchemy',
+): Promise<{ googleEventId: string; htmlLink?: string }> => {
+  const localTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Brussels';
+  const body = buildGoogleEventBody(event, addedBy, localTz);
 
   const res = await fetch(
     'https://www.googleapis.com/calendar/v3/calendars/primary/events',

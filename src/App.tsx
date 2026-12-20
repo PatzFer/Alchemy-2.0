@@ -29,7 +29,10 @@ import {
   SAMPLE_STATE,
   DEFAULT_INTEGRATIONS_STATE,
 } from './lib/storage';
-import { getCachedAccessToken, createRealCalendarEventInApi } from './lib/googleAuthService';
+import { getCachedAccessToken, createRealCalendarEventInApi, googleSignInForService } from './lib/googleAuthService';
+import { validateCalendarEventInput } from './lib/calendarValidation';
+
+const CALENDAR_EVENTS_SCOPE = 'https://www.googleapis.com/auth/calendar.events';
 import {
   ActiveWorldFilter,
   Task,
@@ -396,7 +399,14 @@ export default function App() {
     });
   };
 
-  const handleAddCalendarEvent = async (evt: Partial<CalendarEvent>) => {
+  /**
+   * Adds an event in Alchemy and, when Google Calendar is connected with write access,
+   * also in Google (labelled ✦, green for Privé, purple for Mariluna).
+   */
+  const handleAddCalendarEvent = async (
+    evt: Partial<CalendarEvent>,
+    addedBy: 'jarvis' | 'alchemy' = 'alchemy',
+  ): Promise<'google' | 'local' | 'google_failed'> => {
     const newEvent: CalendarEvent = {
       id: evt.id || `evt-${Date.now()}`,
       title: evt.title || 'Nieuwe Afspraak',
@@ -411,17 +421,30 @@ export default function App() {
       source: 'alchemy',
     };
 
-    const token = getCachedAccessToken('calendar');
     const isConnected = state.integrations?.calendar?.status === 'connected';
-    const isReadOnly = state.integrations?.calendar?.readOnly;
+    const canWrite = isConnected && !state.integrations?.calendar?.readOnly;
+    let result: 'google' | 'local' | 'google_failed' = 'local';
 
-    if (isConnected && !isReadOnly && token) {
-      try {
-        const { googleEventId } = await createRealCalendarEventInApi(token, newEvent);
+    if (canWrite) {
+      const push = async (token: string) => {
+        const { googleEventId } = await createRealCalendarEventInApi(token, newEvent, addedBy);
         newEvent.googleEventId = googleEventId;
         newEvent.isExternalSync = true;
+      };
+      try {
+        let token = getCachedAccessToken('calendar');
+        if (!token) token = (await googleSignInForService([CALENDAR_EVENTS_SCOPE], 'calendar')).accessToken;
+        try {
+          await push(token);
+        } catch (err: any) {
+          if (err?.message !== 'AUTHENTICATION_EXPIRED') throw err;
+          // Google tokens last about an hour: ask once more, then retry.
+          await push((await googleSignInForService([CALENDAR_EVENTS_SCOPE], 'calendar')).accessToken);
+        }
+        result = 'google';
       } catch (err: any) {
-        console.warn('Could not push event to Google Calendar API:', err);
+        console.warn('Could not push event to Google Calendar API:', err?.message);
+        result = 'google_failed';
       }
     }
 
@@ -429,6 +452,7 @@ export default function App() {
       ...prev,
       calendarEvents: [...prev.calendarEvents, newEvent],
     }));
+    return result;
   };
 
   // Goals handlers
@@ -817,6 +841,7 @@ export default function App() {
     }));
   };
 
+  const addedCalendarKeys = useRef(new Set<string>());
   const handleExecuteAssistantAction = (action: any) => {
     if (!action) return;
     const payload = action.payload || {};
@@ -863,6 +888,39 @@ export default function App() {
       const taskExistsInWorkspace = state.tasks.some((task) => task.id === taskId && task.realm === workspace);
       if (taskExistsInWorkspace && isValidCalendarDate(newDate)) {
         handleRescheduleTask(taskId, newDate);
+      }
+    } else if (action.type === 'ADD_CALENDAR_EVENT') {
+      // Only after she pressed the confirm button; validated like a hand-made event.
+      const candidate = {
+        title: typeof payload.title === 'string' ? payload.title.trim() : '',
+        date: typeof payload.date === 'string' ? payload.date : '',
+        startTime: typeof payload.startTime === 'string' ? payload.startTime : '',
+        endTime: typeof payload.endTime === 'string' ? payload.endTime : '',
+      };
+      const problem = validateCalendarEventInput(candidate);
+      const reply = (content: string) => handleAddAssistantMessage({
+        id: `msg-${Date.now()}-cal`, role: 'assistant', content, timestamp: new Date().toISOString(), world: workspace,
+      });
+      const onceKey = `${workspace}|${candidate.title}|${candidate.date}|${candidate.startTime}`;
+      if (!problem && addedCalendarKeys.current.has(onceKey)) return; // double tap
+      if (!problem) addedCalendarKeys.current.add(onceKey);
+      if (problem) {
+        reply(`Hm, dat kon ik niet in je agenda zetten: ${problem.toLowerCase()} Zeg het nog eens met datum en uur?`);
+      } else {
+        void handleAddCalendarEvent({
+          ...candidate,
+          realm: workspace,
+          type: 'appointment',
+          location: typeof payload.location === 'string' ? payload.location : undefined,
+          notes: typeof payload.notes === 'string' ? payload.notes : undefined,
+        }, 'jarvis').then((where) => {
+          const when = `${candidate.date} om ${candidate.startTime}`;
+          reply(where === 'google'
+            ? `Staat erin: "${candidate.title}", ${when}. In je Google Agenda herken je hem aan het ✦.`
+            : where === 'google_failed'
+              ? `"${candidate.title}" staat in Alchemy, maar Google wou niet mee. Verbind je agenda even opnieuw bij Instellingen → Koppelingen.`
+              : `"${candidate.title}" staat in je Alchemy-agenda. Wil je hem ook in Google? Verbind dan je Google Agenda met schrijfrechten.`);
+        });
       }
     } else if (action.type === 'ADD_MEMORY') {
       handleAddMemory({

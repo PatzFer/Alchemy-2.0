@@ -32,6 +32,8 @@ interface IntegrationsViewProps {
   onNavigateToNotifications?: () => void;
 }
 
+const CALENDAR_EVENTS_SCOPE = 'https://www.googleapis.com/auth/calendar.events';
+
 export const IntegrationsView: React.FC<IntegrationsViewProps> = ({
   integrations,
   onUpdateIntegrations,
@@ -111,9 +113,7 @@ export const IntegrationsView: React.FC<IntegrationsViewProps> = ({
         calendar: { ...prev.calendar, status: 'connecting' },
       }));
 
-      const authRes = await googleSignInForService([
-        'https://www.googleapis.com/auth/calendar.readonly',
-      ], 'calendar');
+      const authRes = await googleSignInForService([CALENDAR_EVENTS_SCOPE], 'calendar');
 
       if (!authRes || !authRes.accessToken) {
         throw new Error('OAuth authenticatie is niet voltooid.');
@@ -134,7 +134,8 @@ export const IntegrationsView: React.FC<IntegrationsViewProps> = ({
           status: 'connected',
           accountEmail: accountEmail || authRes.email,
           lastSync: now,
-          readOnly: true,
+          // Writing needs the events scope; without it Alchemy only reads.
+          readOnly: !authRes.grantedScopes.includes(CALENDAR_EVENTS_SCOPE),
           syncedEventsCount: totalEventsCount,
           isPatriciaOnlySchedule: true,
           error: undefined,
@@ -191,11 +192,11 @@ export const IntegrationsView: React.FC<IntegrationsViewProps> = ({
     setSyncingService('calendar');
     try {
       let token = getCachedAccessToken('calendar');
+      let grantedWrite: boolean | undefined;
       if (!token) {
-        const authRes = await googleSignInForService([
-          'https://www.googleapis.com/auth/calendar.readonly',
-        ], 'calendar');
+        const authRes = await googleSignInForService([CALENDAR_EVENTS_SCOPE], 'calendar');
         token = authRes.accessToken;
+        grantedWrite = authRes.grantedScopes.includes(CALENDAR_EVENTS_SCOPE);
       }
 
       const { accountEmail, totalEventsCount, events } =
@@ -213,7 +214,7 @@ export const IntegrationsView: React.FC<IntegrationsViewProps> = ({
           status: 'connected',
           accountEmail: accountEmail || prev.calendar.accountEmail,
           lastSync: now,
-          readOnly: true,
+          readOnly: grantedWrite === undefined ? prev.calendar.readOnly : !grantedWrite,
           syncedEventsCount: totalEventsCount,
           error: undefined,
         },
@@ -372,9 +373,16 @@ export const IntegrationsView: React.FC<IntegrationsViewProps> = ({
                 </div>
                 <p className="text-xs text-[var(--text-secondary)] mt-0.5">
                   {isNl
-                    ? "Inzage in Patricia's persoonlijke afspraken om overboeking te voorkomen."
-                    : "Read access to Patricia's personal events to prevent schedule congestion."}
+                    ? 'Je afspraken in Alchemy, en wat jij of Jarvis toevoegt komt ook in je Google Agenda (met ✦ ervoor).'
+                    : 'Your events in Alchemy; what you or Jarvis add also goes to Google Calendar (marked ✦).'}
                 </p>
+                {integrations.calendar.status === 'connected' && integrations.calendar.readOnly && (
+                  <p className="mt-1 text-xs text-[var(--accent-secondary)]">
+                    {isNl
+                      ? 'Alchemy mag nu alleen kijken. Wil je dat Jarvis ook afspraken toevoegt? Tik op Verbreken en daarna opnieuw op Verbinden, en sta toe dat Alchemy afspraken mag bewerken.'
+                      : 'Read-only for now. To let Jarvis add events, disconnect and connect again, and allow editing events.'}
+                  </p>
+                )}
               </div>
             </div>
 

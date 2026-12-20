@@ -7,6 +7,7 @@ const ALLOWED_ACTION_TYPES = new Set<AssistantAction['type']>([
   'CREATE_PROJECT',
   'CREATE_CONTENT',
   'MOVE_IDEA_TO_PRIVE',
+  'ADD_CALENDAR_EVENT',
 ]);
 
 function assistantWorld(world: string): AssistantMessage['world'] {
