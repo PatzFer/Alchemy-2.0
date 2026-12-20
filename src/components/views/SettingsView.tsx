@@ -653,7 +653,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 </span>
               </div>
               <button
-                onClick={onResetData}
+                type="button"
+                onClick={() => {
+                  const confirmed = typeof window !== 'undefined' &&
+                    window.confirm('Dit wist alle lokaal opgeslagen Alchemy-gegevens en herstelt de standaardinstellingen. Exporteer eerst een back-up als je je gegevens wilt bewaren. Weet je zeker dat je wilt doorgaan?');
+                  if (confirmed) onResetData();
+                }}
                 className="px-4 py-1.5 rounded-lg border border-[#6B3B37] bg-[#332321] text-xs font-medium text-[var(--status-danger)] hover:bg-[var(--surface-raised)] transition cursor-pointer"
               >
                 Reset to Default
