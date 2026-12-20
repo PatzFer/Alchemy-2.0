@@ -1,6 +1,11 @@
 # Alchemy 1.0 — Supabase and Render setup checklist
 
-Status: preparation only. No Supabase project is provisioned or connected.
+Status (20 December 2026): Supabase project **Mariluna Alchemy** (`eu-west-1`) is provisioned and connected to the Render service.
+- All six migrations in `supabase/migrations` are applied and recorded in `supabase_migrations.schema_migrations`.
+- RLS is enabled on every public table; browser roles have no access to session, credential, token or audit tables; public sign-up is disabled; the single owner account exists.
+- Render has `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_OWNER_EMAIL` and `SUPABASE_AUTH_REQUIRED=true`.
+- Verified against the live project with a temporary test owner (since deleted): wrong password rejected, login creates a hashed durable session, AI preferences are saved durably and survive a server restart, sensitive consent without step-up is refused, logout revokes the session.
+- Still open: passkeys/TOTP/recovery codes are disabled in Supabase mode until their storage is durable; cloud snapshots stay locked until application-level encryption is complete; `APP_ENCRYPTION_KEY` is not yet used by any live code path.
 Development branch: `main`. Do not apply migrations to production until the staging checks below pass.
 
 ## 1. Create the Supabase project
