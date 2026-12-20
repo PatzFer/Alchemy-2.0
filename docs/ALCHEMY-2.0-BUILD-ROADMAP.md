@@ -1240,3 +1240,5 @@ A user can reliably open Alchemy without a startup security interstitial; captur
 
 - Added confirmation and an accessible label before deleting an individual AI memory in Security & Privacy. Bulk memory purge continues to require the existing step-up security flow.
 - Added a confirmation before the full app reset while preserving the existing automatic rollback-backup flow; avoided duplicate confirmation dialogs by keeping the confirmation in the reset handler only.
+
+- Added a confirmation and accessible label before permanently deleting ideas; project and goal deletion already had confirmation safeguards.
