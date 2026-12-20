@@ -85,10 +85,11 @@ export interface GeminiVisionOptions {
 }
 
 export const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
-export const DEFAULT_AI_TIMEOUT_MS = 45_000;
+// Gemini sometimes hangs when overloaded: rather a quick honest fallback than a long wait.
+export const DEFAULT_AI_TIMEOUT_MS = 20_000;
 // Upper bound for one Jarvis request including all retries and backoff, so the
 // browser never waits minutes for an answer. Each attempt gets the remaining budget.
-export const MAX_TOTAL_AI_DURATION_MS = 50_000;
+export const MAX_TOTAL_AI_DURATION_MS = 28_000;
 export const MAX_AI_RETRIES = 2;
 // Gemini 503s indicate temporary service capacity pressure. Start with a meaningful
 // pause and use bounded exponential backoff rather than immediately repeating requests.
@@ -156,7 +157,8 @@ function validMessages(messages: AiTextMessage[]): boolean {
       ['system', 'user', 'assistant'].includes(message.role) &&
       typeof message.content === 'string' &&
       message.content.trim().length > 0 &&
-      message.content.length <= 20000
+      // The system prompt carries her (already trimmed) context and may be larger.
+      message.content.length <= (message.role === 'system' ? 60000 : 20000)
     );
 }
 

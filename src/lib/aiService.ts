@@ -37,12 +37,12 @@ export async function sendChatMessage(
   const lastMsg = messages.length > 0 ? messages[messages.length - 1].content : '';
 
   try {
-    // The server bounds Jarvis at ~50s including retries; never let the browser hang longer.
+    // The server bounds Jarvis at ~30s including retries; never let the browser hang longer.
     const res = await fetch('/api/ai/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ messages, context, world }),
-      signal: AbortSignal.timeout(60_000),
+      signal: AbortSignal.timeout(35_000),
     });
 
     if (!res.ok) {

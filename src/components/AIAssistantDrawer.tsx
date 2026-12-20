@@ -109,6 +109,24 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
     },
   ];
 
+  // A conversation starts fresh every day (or when she taps "Nieuw gesprek").
+  // Older messages stay saved, they just don't clutter the screen or the prompt.
+  const sessionKey = `alchemy_jarvis_session_${assistantWorld}`;
+  const [sessionStart, setSessionStart] = useState<string>(() => {
+    try { return localStorage.getItem(sessionKey) || ''; } catch { return ''; }
+  });
+  useEffect(() => {
+    try { setSessionStart(localStorage.getItem(sessionKey) || ''); } catch { setSessionStart(''); }
+  }, [sessionKey]);
+  const startOfToday = (() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.toISOString(); })();
+  const sessionFrom = sessionStart > startOfToday ? sessionStart : startOfToday;
+  const sessionMessages = messages.filter((m) => m.world === assistantWorld && (m.timestamp || '') >= sessionFrom);
+  const startNewConversation = () => {
+    const now = new Date().toISOString();
+    try { localStorage.setItem(sessionKey, now); } catch { /* fine */ }
+    setSessionStart(now);
+  };
+
   const buildContextPayload = (customContextItem?: any) => {
     // Jarvis receives only the active workspace. The neutral Home context is
     // deliberately not a data scope and must never become a mixed-data prompt.
@@ -129,6 +147,8 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
       : month >= 6 && month <= 8 ? 'Zomer'
       : month >= 9 && month <= 11 ? 'Herfst' : 'Winter';
     const currentWeek = getIsoWeekKey(now);
+    const horizon = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 21);
+    const horizonStr = `${horizon.getFullYear()}-${String(horizon.getMonth() + 1).padStart(2, '0')}-${String(horizon.getDate()).padStart(2, '0')}`;
     const rawContextItem = customContextItem || activeContextItem;
     const contextRealm = rawContextItem?.realm || rawContextItem?.world || rawContextItem?.details?.realm;
     const safeContextItem = rawContextItem && contextRealm === scope ? rawContextItem : undefined;
@@ -145,11 +165,17 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
       season: northernSeason,
       activeWorld: scope,
       activeContextItem: safeContextItem,
-      calendarEvents: (calendarEvents || []).filter(inScope).map((e) => ({
+      // Only what matters now: the next three weeks, at most 40 events (a full Google
+      // agenda is far too big for one question and made Jarvis refuse in Privé).
+      calendarEvents: (calendarEvents || []).filter(inScope)
+        .filter((e) => e.date >= todayStr && e.date <= horizonStr)
+        .sort((a, b) => (a.date + a.startTime).localeCompare(b.date + b.startTime))
+        .slice(0, 40)
+        .map((e) => ({
         id: e.id, title: e.title, date: e.date, startTime: e.startTime,
         endTime: e.endTime, category: e.category, realm: e.realm,
       })),
-      tasks: (tasks || []).filter(inScope).map((t) => ({
+      tasks: (tasks || []).filter(inScope).filter((t) => t.status !== 'completed').slice(0, 60).map((t) => ({
         id: t.id, title: t.title, dueDate: t.dueDate, status: t.status,
         priority: t.priority, realm: t.realm, goalId: t.goalId,
         projectId: t.projectId, estimatedDuration: t.estimatedDuration,
@@ -229,7 +255,7 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
       setIsThinking(true);
 
       const context = buildContextPayload();
-      const historyPayload = messages.filter((m) => m.world === assistantWorld).map((m) => ({
+      const historyPayload = sessionMessages.slice(-12).map((m) => ({
         role: m.role,
         content: m.content,
       }));
@@ -264,7 +290,7 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
     lastProcessedMsgIdRef.current = userMessage.id;
 
     const context = buildContextPayload(customContextItem);
-    const historyPayload = [...messages.filter((m) => m.world === assistantWorld), userMessage].map((m) => ({
+    const historyPayload = [...sessionMessages.slice(-11), userMessage].map((m) => ({
       role: m.role,
       content: m.content,
     }));
@@ -293,17 +319,25 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="font-serif text-base font-semibold text-[#2C2825] tracking-wide">
-                  Strategische partner
+                  Jarvis
                 </h2>
-                <span className="text-[10px] tracking-wider uppercase px-2 py-0.5 rounded-full bg-[#E5DCCF] text-[#60564C] font-medium font-sans">
-                  JARVIS
-                </span>
               </div>
               <p className="text-xs text-[#7A7167]">
-                Jouw rustige denkpartner voor Privé en Mariluna
+                Denk maar hardop, ik denk mee.
               </p>
             </div>
           </div>
+          <div className="flex items-center gap-1">
+          {sessionMessages.length > 0 && (
+            <button
+              type="button"
+              id="jarvis-new-conversation"
+              onClick={startNewConversation}
+              className="whitespace-nowrap px-3 py-1.5 rounded-full text-xs text-[#7A7167] hover:text-[#2C2825] hover:bg-[#EAE4D7] transition cursor-pointer"
+            >
+              Nieuw gesprek
+            </button>
+          )}
           <button
             onClick={onClose}
             id="close-assistant-btn"
@@ -311,11 +345,12 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
           >
             <X className="w-5 h-5" />
           </button>
+          </div>
         </div>
 
         {activeWorld === 'all' && (
           <div className="px-4 py-4 bg-[#F6F2EB] border-b border-[#EDE7DB] space-y-3">
-            <div><p className="text-sm font-medium text-[#2C2825]">Waar wil je met Jarvis werken?</p><p className="text-xs text-[#7A7167] mt-1">Kies eerst de context. Privé en Mariluna worden niet ongemerkt gecombineerd.</p></div>
+            <div><p className="text-sm font-medium text-[#2C2825]">Waar wil je met Jarvis werken?</p><p className="text-xs text-[#7A7167] mt-1">Privé en Mariluna blijven gescheiden, dus kies even waar het over gaat.</p></div>
             <div className="grid grid-cols-2 gap-2">
               <button type="button" onClick={() => setChosenWorld('personal')} className={`rounded-xl border px-3 py-3 text-sm font-medium transition ${chosenWorld === 'personal' ? 'bg-[#24483F] text-white border-[#24483F]' : 'bg-white text-[#2C2825] border-[#DDD5C7]'}`}>Privé<span className="block text-[10px] font-normal opacity-75 mt-0.5">Jouw leven & welzijn</span></button>
               <button type="button" onClick={() => setChosenWorld('mariluna')} className={`rounded-xl border px-3 py-3 text-sm font-medium transition ${chosenWorld === 'mariluna' ? 'bg-[#5A3548] text-white border-[#5A3548]' : 'bg-white text-[#2C2825] border-[#DDD5C7]'}`}>Mariluna<span className="block text-[10px] font-normal opacity-75 mt-0.5">Ideeën & onderneming</span></button>
@@ -337,7 +372,7 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
 
         {/* Message Thread */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
-          {messages.filter((msg) => msg.world === assistantWorld).map((msg) => {
+          {sessionMessages.map((msg) => {
             const isUser = msg.role === 'user';
             return (
               <div

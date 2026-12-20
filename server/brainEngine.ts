@@ -1,4 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
+import { parseAgendaRequest } from "./localCalendarIntent";
 
 export interface BrainContext {
   currentDate?: string;
@@ -262,6 +263,14 @@ export function buildIntentAwareResponse(
 ): string {
   const isDutch = isDutchMessage(userMsg);
   const msgLower = (userMsg || '').toLowerCase();
+
+  // Adding to the agenda works without AI too (only after her confirmation in the app).
+  const agenda = isDutch && ctx.currentDate ? parseAgendaRequest(userMsg, ctx.currentDate) : null;
+  if (agenda) {
+    const day = new Date(agenda.date + 'T12:00:00Z').toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+    const action = { type: 'ADD_CALENDAR_EVENT', label: 'Zet in agenda', data: agenda };
+    return `Zal ik dit in je agenda zetten? "${agenda.title}", ${day}, ${agenda.startTime}–${agenda.endTime}. Tik op de knop en het staat erin.\n\n\`\`\`action\n${JSON.stringify(action)}\n\`\`\``;
+  }
 
   const asksAboutMemories = /\b(wat weet je nog|wat herinner je je|wat heb ik je (laten|gevraagd te) onthouden|what do you remember|what have i asked you to remember)\b/i.test(userMsg || '');
   if (asksAboutMemories) {

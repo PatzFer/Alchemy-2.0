@@ -96,6 +96,46 @@ export default function App() {
     }
   }, [launchTarget]);
   const [isAssistantOpen, setIsAssistantOpen] = useState(false);
+
+  // Back gesture / back button: go to the previous screen inside Alchemy instead of
+  // jumping out to Home. Every screen change becomes a browser history entry.
+  const restoringFromHistory = useRef(false);
+  const shownScreen = useRef<{ tab: NavTab; world: ActiveWorldFilter; jarvis: boolean } | null>(null);
+  useEffect(() => {
+    const onPop = (event: PopStateEvent) => {
+      const snap = event.state?.alchemy;
+      if (!snap) return;
+      const shown = shownScreen.current;
+      // Already showing this screen (e.g. after closing Jarvis): nothing to restore.
+      if (shown && shown.tab === snap.tab && shown.world === snap.world && shown.jarvis === Boolean(snap.jarvis)) return;
+      restoringFromHistory.current = true;
+      setCurrentTab(snap.tab);
+      setActiveWorld(snap.world);
+      setIsAssistantOpen(Boolean(snap.jarvis));
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+  useEffect(() => {
+    const snap = { tab: currentTab, world: activeWorld, jarvis: isAssistantOpen };
+    shownScreen.current = snap;
+    const current = window.history.state?.alchemy;
+    if (restoringFromHistory.current) {
+      restoringFromHistory.current = false;
+      return;
+    }
+    if (!current) {
+      window.history.replaceState({ ...(window.history.state || {}), alchemy: snap }, '');
+      return;
+    }
+    if (current.tab === snap.tab && current.world === snap.world && Boolean(current.jarvis) === snap.jarvis) return;
+    // Closing Jarvis with the X: step back instead of stacking another entry.
+    if (current.jarvis && !snap.jarvis && current.tab === snap.tab && current.world === snap.world) {
+      window.history.back();
+      return;
+    }
+    window.history.pushState({ alchemy: snap }, '');
+  }, [currentTab, activeWorld, isAssistantOpen]);
   const [isNotificationCenterOpen, setIsNotificationCenterOpen] = useState(false);
 
   // FINAL SECURITY ARCHITECTURE: Perimeter Lock & Session Management

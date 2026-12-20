@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useHistoryState } from '../../lib/useHistoryState';
 import {
   Heart,
   Activity,
@@ -129,7 +130,7 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
   integrations,
 }) => {
   const isNl = lang === 'nl';
-  const [activeSubTab, setActiveSubTab] = useState<PriveSubTab>(initialSubTab);
+  const [activeSubTab, setActiveSubTab] = useHistoryState<string>('prive', initialSubTab);
 
   React.useEffect(() => {
     if (initialSubTab) {

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useHistoryState } from '../../lib/useHistoryState';
 import {
   TrendingUp,
   Clock,
@@ -71,7 +72,7 @@ export const WellbeingView: React.FC<WellbeingViewProps> = ({
   calendarEvents = [],
   integrations,
 }) => {
-  const [activeSubTab, setActiveSubTab] = useState<WellbeingSubTab>('progress');
+  const [activeSubTab, setActiveSubTab] = useHistoryState<WellbeingSubTab>('wellbeing', 'progress');
 
   const todayStr = new Date().toISOString().split('T')[0];
   const todayCheckIn = dailyCheckIns?.find((c) => c.date === todayStr);

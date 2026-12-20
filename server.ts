@@ -19,6 +19,7 @@ import pushRouter from "./server/pushRoutes";
 import { securityVault, requireAppAuth, requireAiRateLimit } from "./server/security";
 import { classifyIntent, buildIntentAwareResponse, isDutchMessage } from "./server/brainEngine";
 import { validateGoalBreakdown } from "./src/lib/goalBreakdownValidation";
+import { compactJarvisContext } from "./server/jarvisContext";
 
 dotenv.config();
 
@@ -129,7 +130,7 @@ app.post("/api/ai/chat", requireAppAuth, requireAiRateLimit, async (req: Request
     const world = resolveAiWorkspace(req.body.world);
     const permissions = securityVault.getPermissions();
 
-    const sanitizedContext = securityVault.sanitizeContextForAi(context, world);
+    const sanitizedContext = compactJarvisContext(securityVault.sanitizeContextForAi(context, world));
     const lastUserMsg = [...messages].reverse().find((message) => message.role === 'user')?.content || '';
     const isDutch = isDutchMessage(lastUserMsg);
     const intentObj = classifyIntent(lastUserMsg, messages, sanitizedContext);

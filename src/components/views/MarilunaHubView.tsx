@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useHistoryState } from '../../lib/useHistoryState';
 import {
   Briefcase,
   FileText,
@@ -119,7 +120,7 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
   lang = 'nl',
 }) => {
   const isNl = lang === 'nl';
-  const [activeSubTab, setActiveSubTab] = useState<MarilunaSubTab>(initialSubTab ?? 'overview');
+  const [activeSubTab, setActiveSubTab] = useHistoryState<MarilunaSubTab>('mariluna', initialSubTab ?? 'overview');
 
   // Use the browser's local calendar date; ISO/UTC can roll over a day
   // early or late for users outside UTC.
