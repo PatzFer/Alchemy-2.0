@@ -4,6 +4,7 @@ import {
   DEFAULT_GEMINI_MODEL,
   MAX_AI_RETRIES,
   formatAiFailureResponse,
+  isTransientAiFailure,
   parseAiJsonResponse,
   requestConfiguredAiResponse,
   requestGeminiVisionResponse,
@@ -720,5 +721,14 @@ test('Gemini provider never exposes API keys in return payloads, formatted error
     console.log = origLog;
     console.warn = origWarn;
     console.error = origError;
+  }
+});
+
+test('only temporary provider failures fall back to a labelled local answer', () => {
+  for (const reason of ['provider_unavailable', 'rate_limited', 'timeout'] as const) {
+    assert.equal(isTransientAiFailure(reason), true, reason);
+  }
+  for (const reason of ['invalid_api_key', 'permission_denied', 'quota_exceeded', 'missing_configuration', 'invalid_response', 'provider_error', 'local_mode', undefined] as const) {
+    assert.equal(isTransientAiFailure(reason), false, String(reason));
   }
 });

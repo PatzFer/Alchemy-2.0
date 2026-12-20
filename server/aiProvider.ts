@@ -37,6 +37,11 @@ export type AiFailureReason =
   | 'provider_error'
   | 'invalid_response';
 
+/** Temporary provider pressure: a labelled local answer is more useful than an error. */
+export function isTransientAiFailure(reason: AiFailureReason | undefined): boolean {
+  return reason === 'provider_unavailable' || reason === 'rate_limited' || reason === 'timeout';
+}
+
 export interface ConfiguredAiResult {
   available: boolean;
   text: string | null;

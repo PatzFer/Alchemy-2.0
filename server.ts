@@ -5,6 +5,7 @@ import cookieParser from "cookie-parser";
 import {
   DEFAULT_GEMINI_MODEL,
   formatAiFailureResponse,
+  isTransientAiFailure,
   parseAiJsonResponse,
   requestConfiguredAiResponse,
   type AiTextMessage,
@@ -454,6 +455,21 @@ REAL SYSTEM CONTEXT PROVIDED:
         content: aiResult.text,
         provider: aiResult.provider === "gemini-server" ? "gemini" : "openai",
         model: aiResult.model,
+      });
+    }
+
+    if (isTransientAiFailure(aiResult.reason)) {
+      // Busy or slow provider: answer from the same privacy-filtered context with the
+      // deterministic local rules, clearly labelled so it is never mistaken for live AI.
+      const providerLabel = provider === "openai-server" ? "OpenAI" : "Gemini";
+      const localResp = buildIntentAwareResponse(intentObj, lastUserMsg, sanitizedContext, world);
+      return res.json({
+        role: "assistant",
+        content: isDutch
+          ? `[${providerLabel} is tijdelijk druk – antwoord van de lokale regels] ${localResp}`
+          : `[${providerLabel} is temporarily busy – answer from local rules] ${localResp}`,
+        provider: "local",
+        providerStatus: "provider_busy_local_fallback",
       });
     }
 
