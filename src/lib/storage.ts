@@ -911,11 +911,10 @@ export function loadState(): AppState {
         healthConnect: {
           ...DEFAULT_INTEGRATIONS_STATE.healthConnect,
           ...(parsed.integrations?.healthConnect || {}),
-          // Historical Google Fit OAuth status is not proof of a native Health Connect link.
-          status: 'unavailable',
-          error: parsed.integrations?.healthConnect?.status === 'connected'
-            ? 'Historische Google Fit-koppeling; native Health Connect is nog niet geïmplementeerd.'
-            : parsed.integrations?.healthConnect?.error,
+          // Alleen de echte koppeling via het Alchemy Gezondheid-appje telt als verbonden;
+          // een oude Google Fit-status niet.
+          status: parsed.integrations?.healthConnect?.nativeSync ? parsed.integrations.healthConnect.status : 'unavailable',
+          error: parsed.integrations?.healthConnect?.nativeSync ? undefined : parsed.integrations?.healthConnect?.error,
         },
         instagram: {
           ...DEFAULT_INTEGRATIONS_STATE.instagram,

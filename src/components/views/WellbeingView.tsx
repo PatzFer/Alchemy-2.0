@@ -171,6 +171,7 @@ export const WellbeingView: React.FC<WellbeingViewProps> = ({
             onOpenAssistantWithPrompt={onOpenAssistantWithPrompt}
             personalStyle={personalStyle}
             onUpdateStyle={onUpdateStyle}
+            healthConnect={integrations?.healthConnect}
           />
         )}
 

@@ -64,6 +64,7 @@ import { purgeExpiredDailyCheckIns } from './lib/healthUtils';
 import { createAlchemyBackup, downloadAlchemyBackupFile, verifyAlchemyBackup, isBackupFileSizeAllowed } from './lib/backup';
 import { isValidCalendarDate, getLocalCalendarDateString } from './lib/calendarDate';
 import { getMarilunaCycleHint } from './lib/cycleUtils';
+import { useHealthConnectInbox } from './lib/useHealthConnectInbox';
 import { useCloudSync } from './lib/useCloudSync';
 import { CloudConflictDialog } from './components/CloudConflictDialog';
 
@@ -182,6 +183,12 @@ export default function App() {
 
   // Encrypted cloud copy: keeps phone, tablet and computer in step once signed in.
   const cloudSync = useCloudSync(isAppAuthenticated && !isPreviewMode, state, setState);
+  // Weegschaal, stappen en trainingen van het Alchemy Gezondheid-appje: pas ophalen
+  // als de cloudkopie binnen is, anders zou die het nieuwe overschrijven.
+  useHealthConnectInbox(
+    setState,
+    isAppAuthenticated && !isPreviewMode && ['synced', 'saving', 'unavailable', 'error', 'offline'].includes(cloudSync.status),
+  );
   // A device that just received its data from the cloud must not reopen the first-run wizard.
   useEffect(() => {
     if (state.setupStatus === 'completed' || state.setupStatus === 'skipped') setIsSetupWizardOpen(false);

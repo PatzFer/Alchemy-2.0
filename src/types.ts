@@ -1495,6 +1495,8 @@ export interface HealthConnectIntegration {
   stepsToday?: number;
   todaySteps?: number;
   activeMinutes?: number;
+  stepsDate?: string; // dag waarop todaySteps geteld is
+  nativeSync?: boolean; // true = echte koppeling via het Alchemy Gezondheid-appje
   isStepsOnly: boolean; // Always true: strictly steps/activity; never heart rate, glucose, sleep, cycle, meds
   isPrivateOnly: boolean; // Always true: never exposed to Mariluna or external marketing
   error?: string;

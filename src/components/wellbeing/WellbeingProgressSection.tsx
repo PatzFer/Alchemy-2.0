@@ -33,6 +33,7 @@ import {
   WellbeingMilestone,
   BodyMeasurementEntry,
   PersonalStyleState,
+  HealthConnectIntegration,
 } from '../../types';
 import { interpretProgressTrends } from '../../lib/wellbeingData';
 import {
@@ -43,6 +44,8 @@ import { BodyMeasurementsModal } from '../health/BodyMeasurementsModal';
 import { WeeklyReminderBanner } from '../health/WeeklyReminderBanner';
 import { BodyShapeCard } from '../health/BodyShapeCard';
 import { ScalePanel } from './ScalePanel';
+import { HealthConnectCard } from './HealthConnectCard';
+import { runSyncNow } from '../../lib/healthConnectClient';
 
 type TimeRange = '4w' | '3m' | '6m' | '1y' | 'all';
 
@@ -52,6 +55,7 @@ interface WellbeingProgressSectionProps {
   onOpenAssistantWithPrompt: (prompt: string) => void;
   personalStyle?: PersonalStyleState;
   onUpdateStyle?: (updater: (prev: PersonalStyleState) => PersonalStyleState) => void;
+  healthConnect?: HealthConnectIntegration;
 }
 
 export const WellbeingProgressSection: React.FC<WellbeingProgressSectionProps> = ({
@@ -60,6 +64,7 @@ export const WellbeingProgressSection: React.FC<WellbeingProgressSectionProps> =
   onOpenAssistantWithPrompt,
   personalStyle,
   onUpdateStyle,
+  healthConnect,
 }) => {
   const [selectedMetric, setSelectedMetric] = useState<'weight' | 'waist' | 'composition'>('weight');
   const [timeRange, setTimeRange] = useState<TimeRange>('3m');
@@ -269,6 +274,8 @@ export const WellbeingProgressSection: React.FC<WellbeingProgressSectionProps> =
         progressLogs={wellbeing.progressLogs}
         onUpdateLogs={(updater) => onUpdateWellbeing((prev) => ({ ...prev, progressLogs: updater(prev.progressLogs) }))}
       />
+
+      <HealthConnectCard healthConnect={healthConnect} onSyncNow={runSyncNow} />
 
       {/* Weekly Body Check Sunday Reminder */}
       <WeeklyReminderBanner

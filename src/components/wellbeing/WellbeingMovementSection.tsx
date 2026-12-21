@@ -223,7 +223,7 @@ export const WellbeingMovementSection: React.FC<WellbeingMovementSectionProps> =
           </div>
           <div>
             <span className="text-[10px] uppercase tracking-wider text-[#8C8377] font-medium block">
-              Google Health Connect • Dagelijkse Stappen
+              Health Connect • Stappen vandaag
             </span>
             <div className="font-serif text-base text-[#2C2825] mt-0.5">
               {integrations?.healthConnect?.status === 'connected' ? (
@@ -242,13 +242,11 @@ export const WellbeingMovementSection: React.FC<WellbeingMovementSectionProps> =
           {integrations?.healthConnect?.status === 'connected' ? (
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#E8EFE9] text-[#2D5A3C] border border-[#D0E2D4] font-medium">
               <span className="w-1.5 h-1.5 rounded-full bg-[#2D5A3C] animate-pulse" />
-              Verbonden & gesynchroniseerd
+              Gekoppeld
             </span>
           ) : (
             <span className="text-[#8C8377]">
-              {integrations?.healthConnect?.status === 'unavailable'
-                ? 'Koppeling vereist Android met Health Connect'
-                : 'Niet verbonden via Integraties'}
+              Koppel je telefoon bij Gezondheid → Voortgang
             </span>
           )}
         </div>

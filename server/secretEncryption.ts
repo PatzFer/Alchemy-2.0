@@ -8,7 +8,8 @@ const OWNER_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-
 export type SecretPurpose =
   | 'totp_secret'
   | 'integration_access_token'
-  | 'integration_refresh_token';
+  | 'integration_refresh_token'
+  | 'health_inbox_record';
 
 export interface EncryptedSecret {
   version: 1;
@@ -43,7 +44,7 @@ function readKey(env: EncryptionEnvironment): { key: Buffer; version: string } {
 
 function buildAad(ownerId: string, purpose: SecretPurpose): Buffer {
   if (!OWNER_ID_PATTERN.test(ownerId)) throw new Error('A valid owner UUID is required.');
-  if (!['totp_secret', 'integration_access_token', 'integration_refresh_token'].includes(purpose)) {
+  if (!['totp_secret', 'integration_access_token', 'integration_refresh_token', 'health_inbox_record'].includes(purpose)) {
     throw new Error('Unsupported secret purpose.');
   }
   return Buffer.from(`alchemy-secret:v1:${ownerId.toLowerCase()}:${purpose}`, 'utf8');
