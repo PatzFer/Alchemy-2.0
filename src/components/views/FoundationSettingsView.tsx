@@ -1452,7 +1452,7 @@ export const FoundationSettingsView: React.FC<FoundationSettingsViewProps> = ({
                 </h2>
                 <p className="text-xs text-[var(--text-secondary)] font-light mt-0.5">
                   {isNl
-                    ? 'Wandelen, pilates, cyclusbewust bewegen en strikte privégegevensbescherming.'
+                    ? 'Wandelen, pilates, kracht, stretchen. Alles blijft privé.'
                     : 'Movement routines and private wellbeing boundaries.'}
                 </p>
               </div>
@@ -1462,7 +1462,7 @@ export const FoundationSettingsView: React.FC<FoundationSettingsViewProps> = ({
                   {isNl ? 'Voorkeursvormen van Beweging' : 'Movement Preferences'}
                 </label>
                 <div className="flex flex-wrap gap-2">
-                  {['Wandelen', 'Pilates', 'Krachttraining', 'Cyclusbewust bewegen', 'Stretchen'].map((m) => {
+                  {['Wandelen', 'Pilates', 'Krachttraining', 'Stretchen'].map((m) => {
                     const active = data.wellbeing.movementPreferences.includes(m);
                     return (
                       <button

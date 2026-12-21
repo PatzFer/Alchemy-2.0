@@ -6,7 +6,6 @@ import {
   Navigation,
   NavTab,
 } from './components/Navigation';
-import { HomeLauncher } from './components/HomeLauncher';
 import { TodayDashboardView } from './components/views/TodayDashboardView';
 import { watNuPromptWithEnergy } from './lib/jarvisPrompts';
 import { energyLabel, nextLocalDate } from './lib/energyCheckIn';
@@ -17,7 +16,6 @@ import { TasksView } from './components/views/TasksView';
 import { CalendarView } from './components/views/CalendarView';
 import { MarilunaHubView } from './components/views/MarilunaHubView';
 import { PriveDomainView } from './components/views/PriveDomainView';
-import { CycleView } from './components/views/CycleView';
 import { WellbeingView } from './components/views/WellbeingView';
 import { SettingsView } from './components/views/SettingsView';
 import { PasswordLogin } from './components/PasswordLogin';
@@ -59,7 +57,7 @@ import {
 import { evaluateSmartNotifications } from './lib/notificationEngine';
 import { applyFoundationToAppState } from './lib/foundationDefaults';
 import { Sparkles } from 'lucide-react';
-import { MorningCheckInModal } from './components/MorningCheckInModal';
+import { CheckInModal } from './components/CheckInModal';
 import { purgeExpiredDailyCheckIns } from './lib/healthUtils';
 import { createAlchemyBackup, downloadAlchemyBackupFile, verifyAlchemyBackup, isBackupFileSizeAllowed } from './lib/backup';
 import { isValidCalendarDate, getLocalCalendarDateString } from './lib/calendarDate';
@@ -97,7 +95,7 @@ export default function App() {
       : launchTarget === 'vandaag' ? 'today'
       : launchTarget === 'braindump' ? 'mariluna'
       : launchTarget === 'weegschaal' ? 'prive'
-      : 'home');
+      : 'today');
   const [activeWorld, setActiveWorld] = useState<ActiveWorldFilter>(() => launchTarget === 'braindump' ? 'mariluna' : 'all');
   useEffect(() => {
     if (launchTarget) {
@@ -1323,8 +1321,8 @@ export default function App() {
         </div>
       )}
 
-      {/* Global navigation remains available inside each domain. Home is the neutral launcher. */}
-      {currentTab !== 'home' && (
+      {/* Global navigation, available everywhere. The app opens on Vandaag. */}
+      {(
         <Navigation
           currentTab={currentTab}
           onSelectTab={(tab) => {
@@ -1351,19 +1349,6 @@ export default function App() {
         <CloudConflictDialog conflict={cloudSync.conflict} onChoose={(choice) => { void cloudSync.resolveConflict(choice); }} />
       )}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-36 lg:pb-16">
-        {currentTab === 'home' && (
-          <HomeLauncher
-            onEnterMariluna={() => { setActiveWorld('mariluna'); setCurrentTab('mariluna'); }}
-            onEnterPrivate={() => { setActiveWorld('personal'); setCurrentTab('prive'); }}
-            onQuickCapture={() => { setQuickRealm(activeWorld === 'mariluna' ? 'mariluna' : 'personal'); setIsQuickTaskModalOpen(true); }}
-            onOpenJarvis={() => setIsAssistantOpen(true)}
-            onOpenNotifications={() => setIsNotificationCenterOpen(true)}
-            onOpenSettings={() => setCurrentTab('settings')}
-            unreadNotificationCount={unreadNotificationCount}
-            lang={userLang}
-          />
-        )}
-
         {currentTab === 'today' && (
           <TodayDashboardView
             tasks={state.tasks}
@@ -1375,18 +1360,10 @@ export default function App() {
             onOpenJarvis={() => setIsAssistantOpen(true)}
             ideas={state.ideas}
             onOpenMariluna={() => { setActiveWorld('mariluna'); setCurrentTab('mariluna'); }}
-            cycleProfile={state.cycleProfile}
-            onOpenCycle={() => { setActiveWorld('personal'); setCurrentTab('cycle'); }}
             onAskWatNu={(world) => openAssistantWithPrompt(watNuPromptWithEnergy(world === 'personal' ? energyLabel(todayCheckInForView?.energy) : undefined), undefined, world)}
-            todayEnergy={todayCheckInForView?.energy}
-            onSetEnergy={(energy) => setState((prev) => {
-              const today = getLocalDateString();
-              const existing = prev.dailyCheckIns.find((c) => c.date === today);
-              const updated = existing
-                ? prev.dailyCheckIns.map((c) => c.date === today ? { ...c, energy } : c)
-                : [{ id: `checkin-${today}`, date: today, energy, timestamp: new Date().toISOString() }, ...prev.dailyCheckIns];
-              return { ...prev, dailyCheckIns: updated };
-            })}
+            todayCheckIn={todayCheckInForView}
+            onOpenCheckIn={() => setIsMorningModalOpen(true)}
+            onOpenRhythm={() => { setActiveWorld('personal'); setCurrentTab('cycle'); }}
             onPostponeTasks={(ids) => {
               const tomorrow = nextLocalDate(getLocalDateString());
               setState((prev) => ({ ...prev, tasks: prev.tasks.map((t) => ids.includes(t.id) ? { ...t, dueDate: tomorrow } : t) }));
@@ -1449,6 +1426,7 @@ export default function App() {
 
         {(currentTab === 'prive' || currentTab === 'mylife' || currentTab === 'meals' || currentTab === 'nutrition') && (
           <PriveDomainView
+            onOpenCheckIn={() => setIsMorningModalOpen(true)}
             initialSubTab={currentTab === 'meals' || currentTab === 'nutrition' ? 'nutrition' : launchTarget === 'weegschaal' ? 'wellbeing' : 'overview'}
             lifeProfile={state.lifeProfile}
             onUpdateProfile={handleUpdateProfile}
@@ -1504,7 +1482,8 @@ export default function App() {
 
         {currentTab === 'cycle' && (
           <PriveDomainView
-            initialSubTab="cycle"
+            onOpenCheckIn={() => setIsMorningModalOpen(true)}
+            initialSubTab="rhythm"
             lifeProfile={state.lifeProfile}
             onUpdateProfile={handleUpdateProfile}
             personalStyle={state.personalStyle}
@@ -1559,6 +1538,7 @@ export default function App() {
 
         {currentTab === 'wellbeing' && (
           <PriveDomainView
+            onOpenCheckIn={() => setIsMorningModalOpen(true)}
             initialSubTab="wellbeing"
             lifeProfile={state.lifeProfile}
             onUpdateProfile={handleUpdateProfile}
@@ -1673,7 +1653,7 @@ export default function App() {
       />
 
       {/* Global Quick Capture: available from every working area */}
-      {currentTab !== 'home' && (
+      {(
         <button
           type="button"
           onClick={() => {
@@ -1849,13 +1829,11 @@ foodProfile={state.foundation?.foodProfile}
 
       {/* Morning Check-In Modal on first daily app launch */}
       {isMorningModalOpen && (
-        <MorningCheckInModal
-          isOpen={isMorningModalOpen}
+        <CheckInModal
           onClose={handleDismissMorningModal}
-          onSaveCheckIn={handleSaveDailyCheckIn}
-          existingCheckIn={state.dailyCheckIns?.find((c) => c.date === getLocalDateString())}
+          onSave={handleSaveDailyCheckIn}
+          existing={state.dailyCheckIns?.find((c) => c.date === getLocalDateString())}
           todayIntention={(state.intentions || []).find((i) => i.date === getLocalDateString())}
-          lang="nl"
         />
       )}
     </div>

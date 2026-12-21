@@ -25,7 +25,6 @@ import {
   IntegrationsState,
 } from '../../types';
 import { WellbeingProgressSection } from '../wellbeing/WellbeingProgressSection';
-import { WellbeingCheckInsSection } from '../wellbeing/WellbeingCheckInsSection';
 import { WellbeingMovementSection } from '../wellbeing/WellbeingMovementSection';
 import type { MealsPersonalContext } from '../meals/FoodDayPanel';
 import { WaterTrackerSection } from '../health/WaterTrackerSection';
@@ -75,8 +74,8 @@ export const WellbeingView: React.FC<WellbeingViewProps> = ({
   integrations,
 }) => {
   const [storedSubTab, setActiveSubTab] = useHistoryState<WellbeingSubTab>('wellbeing', 'progress');
-  // Voeding en boodschappen staan nu op één plek: Privé → Voeding.
-  const activeSubTab: WellbeingSubTab = ['progress', 'movement', 'water', 'checkins'].includes(storedSubTab) ? storedSubTab : 'progress';
+  // Voeding staat in Privé → Voeding; de check-in is er één keer per dag, met het verloop in Privé → Ritme.
+  const activeSubTab: WellbeingSubTab = ['progress', 'movement', 'water'].includes(storedSubTab) ? storedSubTab : 'progress';
 
   const todayStr = new Date().toISOString().split('T')[0];
   const todayCheckIn = dailyCheckIns?.find((c) => c.date === todayStr);
@@ -85,7 +84,6 @@ export const WellbeingView: React.FC<WellbeingViewProps> = ({
     { id: 'progress', label: 'Voortgang', icon: TrendingUp },
     { id: 'movement', label: 'Beweging', icon: Activity },
     { id: 'water', label: 'Water', icon: Droplet },
-    { id: 'checkins', label: 'Check-ins', icon: Clock },
   ];
 
   return (
@@ -199,15 +197,6 @@ export const WellbeingView: React.FC<WellbeingViewProps> = ({
           />
         )}
 
-        {activeSubTab === 'checkins' && (
-          <WellbeingCheckInsSection
-            wellbeing={wellbeing}
-            onUpdateWellbeing={onUpdateWellbeing}
-            dailyCheckIns={dailyCheckIns}
-            onSaveDailyCheckIn={onSaveDailyCheckIn}
-            onNavigateToProgress={() => setActiveSubTab('progress')}
-          />
-        )}
 
       </div>
     </div>

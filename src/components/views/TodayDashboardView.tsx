@@ -1,10 +1,8 @@
 import React from 'react';
 import { CalendarDays, CheckCircle2, Circle, Clock, ArrowRight, Sparkles, Target } from 'lucide-react';
-import { Task, CalendarEvent, ActiveWorldFilter, Idea, CycleProfile, EnergyLevel } from '../../types';
-import { ENERGY_OPTIONS, isLowEnergy } from '../../lib/energyCheckIn';
+import { Task, CalendarEvent, ActiveWorldFilter, Idea, DailyCheckIn } from '../../types';
+import { CheckInCard } from '../CheckInModal';
 import { getMoonPhase } from '../../lib/moonPhase';
-import { calculateCycleStatus, hasValidCycleAnchor, PHASE_DETAILS, getMarilunaCycleHint } from '../../lib/cycleUtils';
-import { usesCyclePhases, daysSinceLastBleeding } from '../../lib/cycleInsights';
 import { getIsoWeekKey, getWeekFocusIdeas, getWeekNumber } from '../../lib/weekFocus';
 import { groupTasksForToday } from '../../lib/todayDashboardModel';
 import { calculateBusyMinutes } from '../../lib/scheduleCapacity';
@@ -19,13 +17,13 @@ interface TodayDashboardViewProps {
   onOpenJarvis: () => void;
   ideas?: Idea[];
   onOpenMariluna?: () => void;
-  cycleProfile?: CycleProfile;
-  onOpenCycle?: () => void;
+  /** Ritme in Privé (maan + hoe je je voelde). */
+  onOpenRhythm?: () => void;
   /** "Wat nu?": Jarvis names one next step within one world. */
   onAskWatNu?: (world: 'personal' | 'mariluna') => void;
-  /** One-tap energy check-in (Privé data). */
-  todayEnergy?: EnergyLevel;
-  onSetEnergy?: (energy: EnergyLevel) => void;
+  /** De ene check-in van vandaag (Privé). */
+  todayCheckIn?: DailyCheckIn;
+  onOpenCheckIn?: () => void;
   /** Move a task to tomorrow: nothing is ever "late", it simply moves. */
   onPostponeTasks?: (ids: string[]) => void;
   lang?: 'nl' | 'en';
@@ -37,26 +35,10 @@ const localDate = () => {
 };
 
 export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
-  tasks, events, activeWorld, onToggleTask, onOpenTasks, onOpenCalendar, onOpenJarvis, ideas = [], onOpenMariluna, cycleProfile, onOpenCycle, onAskWatNu, todayEnergy, onSetEnergy, onPostponeTasks, lang = 'nl'
+  tasks, events, activeWorld, onToggleTask, onOpenTasks, onOpenCalendar, onOpenJarvis, ideas = [], onOpenMariluna, onOpenRhythm, onAskWatNu, todayCheckIn, onOpenCheckIn, onPostponeTasks, lang = 'nl'
 }) => {
   const moon = getMoonPhase();
   const todayStr = localDate();
-  // Cycle stays private: in the Mariluna world only the opt-in phase hint is shown.
-  const cycleLine = (() => {
-    if (!cycleProfile) return null;
-    if (activeWorld === 'mariluna') {
-      const hint = getMarilunaCycleHint(cycleProfile, todayStr);
-      return hint ? `${hint.title} · ${hint.focus}` : null;
-    }
-    if (!cycleProfile.trackingEnabled || !hasValidCycleAnchor(cycleProfile, todayStr)) return null;
-    const st = calculateCycleStatus(cycleProfile, todayStr);
-    if (!usesCyclePhases(cycleProfile)) {
-      const since = daysSinceLastBleeding(cycleProfile, todayStr);
-      return since ? `dag ${since} sinds je laatste bloeding · je lijf heeft de regie` : null;
-    }
-    const d = PHASE_DETAILS[st.activePhase];
-    return `${d.title} · dag ${st.cycleDay} · ${d.suggestedFocus}`;
-  })();
   const weekKey = getIsoWeekKey();
   const weekFocus = activeWorld === 'personal' ? [] : getWeekFocusIdeas(ideas, weekKey);
   const nl = lang === 'nl';
@@ -103,23 +85,10 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
     <section id="today-rhythm" className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-5 space-y-2">
       <div className="flex items-center gap-2 text-sm font-semibold text-[var(--accent-secondary)]"><span aria-hidden="true">{moon.emoji}</span>Ritme vandaag</div>
       <p className="text-sm"><strong className="font-medium">{moon.name}</strong> <span className="text-[var(--text-secondary)]">· {moon.theme}</span></p>
-      {cycleLine
-        ? <p className="text-sm text-[var(--text-secondary)]"><strong className="font-medium text-[var(--text-primary)]">Cyclus:</strong> {cycleLine}</p>
-        : activeWorld !== 'mariluna' && onOpenCycle && <button onClick={onOpenCycle} className="text-xs text-[var(--text-secondary)] underline-offset-2 hover:underline">Cyclus instellen in Privé</button>}
+      {activeWorld !== 'mariluna' && onOpenRhythm && <button onClick={onOpenRhythm} className="inline-flex items-center gap-1 text-xs text-[var(--text-secondary)] underline-offset-2 hover:underline">Jouw ritme van de laatste weken <ArrowRight size={12}/></button>}
     </section>
 
-    {activeWorld !== 'mariluna' && onSetEnergy && <section id="today-energy" className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-5">
-      <div className="text-sm font-semibold text-[var(--accent-secondary)]">Hoe zit je erbij?</div>
-      <div className="mt-3 grid grid-cols-5 gap-1.5">
-        {ENERGY_OPTIONS.map(o => <button key={o.id} type="button" aria-pressed={todayEnergy === o.id} onClick={() => onSetEnergy(o.id)}
-          className={`rounded-xl border px-1 py-2 text-center text-[11px] transition ${todayEnergy === o.id ? 'border-[var(--accent-primary)] bg-[var(--surface-2)] font-semibold' : 'border-[var(--border-subtle)] hover:bg-[var(--surface-2)]'}`}>
-          <span className="block text-base" aria-hidden="true">{o.emoji}</span>{o.label}
-        </button>)}
-      </div>
-      {todayEnergy && <p className="mt-3 text-sm text-[var(--text-secondary)]">{isLowEnergy(todayEnergy)
-        ? 'Dan doen we het rustig aan. Alleen wat echt moet, de rest kan morgen ook nog.'
-        : 'Top. Kies één ding dat ertoe doet en begin gewoon.'}</p>}
-    </section>}
+    {activeWorld !== 'mariluna' && onOpenCheckIn && <CheckInCard id="today-energy" checkIn={todayCheckIn} onOpen={onOpenCheckIn} />}
 
     {activeWorld !== 'personal' && onOpenMariluna && <section id="today-week-focus" className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-5">
       <div className="flex items-center justify-between gap-3">

@@ -22,6 +22,7 @@ import {
   Lightbulb,
   Archive,
   Briefcase,
+  Moon,
 } from 'lucide-react';
 import {
   LifeProfile,
@@ -41,7 +42,9 @@ import {
   IntegrationsState,
   Idea,
 } from '../../types';
-import { CycleView } from './CycleView';
+import { RhythmView } from './RhythmView';
+import { checkInSummary, rhythmOverview } from '../../lib/checkIn';
+import { formatSleepDuration } from '../../lib/healthUtils';
 import { getLocalCalendarDateString } from '../../lib/calendarDate';
 import { WellbeingView } from './WellbeingView';
 import { MealsAndMenuPlanningView } from '../meals/MealsAndMenuPlanningView';
@@ -49,14 +52,12 @@ import { localDateKey, type MealsPersonalContext } from '../meals/FoodDayPanel';
 import { totalsForDay, latestWeightKg } from '../../lib/nutritionTargets';
 import { latestMeasurementOf, shapeNotice } from '../../lib/styleGuide';
 import { StylingView } from '../styling/StylingView';
-import { calculateCycleStatus, PHASE_DETAILS } from '../../lib/cycleUtils';
-import { usesCyclePhases } from '../../lib/cycleInsights';
 import { getMoonPhase } from '../../lib/moonPhase';
 import { calculateWaterStats } from '../../lib/healthUtils';
 
 export type PriveSubTab =
   | 'overview'
-  | 'cycle'
+  | 'rhythm'
   | 'wellbeing'
   | 'nutrition'
   | 'style'
@@ -99,6 +100,8 @@ interface PriveDomainViewProps {
   onUpdateFoodProfile?: (profile: FoundationFoodProfile) => void;
   personalBasics?: { age?: number; heightMeters?: number; weightKg?: number };
   integrations?: IntegrationsState;
+  /** Opent de ene dagelijkse check-in. */
+  onOpenCheckIn?: () => void;
 }
 
 export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
@@ -136,9 +139,12 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
   onUpdateFoodProfile,
   personalBasics,
   integrations,
+  onOpenCheckIn,
 }) => {
   const isNl = lang === 'nl';
-  const [activeSubTab, setActiveSubTab] = useHistoryState<string>('prive', initialSubTab);
+  const [storedSubTab, setActiveSubTab] = useHistoryState<string>('prive', initialSubTab);
+  // Het oude tabblad Cyclus heet nu Ritme.
+  const activeSubTab = storedSubTab === 'cycle' ? 'rhythm' : storedSubTab;
 
   React.useEffect(() => {
     if (initialSubTab) {
@@ -155,8 +161,7 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
     .sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime));
   const personalGoals = goals.filter((g) => g.realm === 'personal');
 
-  // Cycle status for overview
-  const cycleStatus = calculateCycleStatus(cycleProfile, todayStr);
+  const rhythm = rhythmOverview(dailyCheckIns, todayStr, 7);
   const mealsPersonal: MealsPersonalContext = {
     age: personalBasics?.age,
     heightMeters: personalBasics?.heightMeters,
@@ -181,7 +186,7 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
 
   const subTabs: { id: PriveSubTab; label: string; icon: React.FC<{ className?: string }> }[] = [
     { id: 'overview', label: isNl ? 'Overzicht' : 'Overview', icon: User },
-    { id: 'cycle', label: isNl ? 'Cyclus' : 'Cycle', icon: Activity },
+    { id: 'rhythm', label: 'Ritme', icon: Moon },
     { id: 'wellbeing', label: isNl ? 'Gezondheid' : 'Health & Body', icon: Heart },
     { id: 'nutrition', label: isNl ? 'Voeding' : 'Nutrition', icon: Utensils },
     { id: 'style', label: 'Styling', icon: Shirt },
@@ -247,7 +252,7 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
             </h1>
             <p className="text-xs sm:text-sm text-[#D7DED1] mt-2 max-w-xl font-light leading-relaxed">
               {isNl
-                ? 'Je persoonlijke plek voor cyclus, gezondheid, voeding en doelen. Volledig gescheiden van Mariluna.'
+                ? 'Je eigen plek voor je ritme, gezondheid, voeding, styling en doelen. Mariluna kijkt hier niet mee.'
                 : 'Your personal space for cycle, health, meals and goals. Kept separate from Mariluna.'}
             </p>
           </div>
@@ -304,49 +309,42 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
         <div className="space-y-6">
           {/* Quick Stats / Highlights */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            {/* Cycle Snapshot */}
-            <div
-              onClick={() => setActiveSubTab('cycle')}
-              className="p-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-1)] hover:border-[var(--accent-secondary)] transition cursor-pointer space-y-1 shadow-xs"
+            {/* Check-in van vandaag */}
+            <button
+              type="button"
+              id="prive-checkin-card"
+              onClick={() => onOpenCheckIn?.()}
+              className="p-4 text-left rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-1)] hover:border-[var(--accent-secondary)] transition cursor-pointer space-y-1 shadow-xs"
             >
               <div className="flex items-center justify-between text-[11px] text-[var(--accent-secondary)] font-medium uppercase tracking-wider">
-                <span>{isNl ? 'Cyclusstatus' : 'Cycle Status'}</span>
-                <Activity className="w-3.5 h-3.5" />
-              </div>
-              <div className="font-serif text-lg text-[var(--text-primary)]">
-                {cycleProfile.trackingEnabled ? (!usesCyclePhases(cycleProfile) ? 'Geen vaste fases' : PHASE_DETAILS[cycleStatus.activePhase].title) : 'Niet geactiveerd'}
-              </div>
-              <p className="text-[11px] text-[var(--text-secondary)]">
-                {cycleProfile.trackingEnabled
-                  ? `${isNl ? 'Dag' : 'Day'} ${cycleStatus.cycleDay} • ${cycleStatus.daysUntilNextPeriod} ${isNl ? 'dagen tot menstruatie' : 'days to period'}`
-                  : isNl ? 'Tik om cyclus in te stellen' : 'Tap to set up cycle'}
-              </p>
-              <p className="text-[11px] text-[var(--text-secondary)]">
-                <span aria-hidden="true">{getMoonPhase().emoji}</span> {getMoonPhase().name}
-              </p>
-            </div>
-
-            {/* Daily Energy & Check-in */}
-            <div className="p-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-1)] space-y-1 shadow-xs">
-              <div className="flex items-center justify-between text-[11px] text-[var(--accent-secondary)] font-medium uppercase tracking-wider">
-                <span>{isNl ? 'Dagelijkse Energie' : 'Daily Energy'}</span>
+                <span>Check-in</span>
                 <Smile className="w-3.5 h-3.5" />
               </div>
               <div className="font-serif text-lg text-[var(--text-primary)]">
-                {todayCheckIn?.feeling
-                  ? todayCheckIn.feeling === 'good'
-                    ? isNl ? 'Goed & energiek' : 'Good & Energetic'
-                    : todayCheckIn.feeling === 'lower'
-                    ? isNl ? 'Lager dan normaal' : 'Lower energy'
-                    : todayCheckIn.feeling === 'sick'
-                    ? isNl ? 'Rust & herstel' : 'Sick / Rest'
-                    : isNl ? 'Mentaal zwaar' : 'Mentally heavy'
-                  : isNl ? 'Nog niet ingevuld' : 'Not recorded yet'}
+                {todayCheckIn ? 'Gedaan' : 'Nog even doen'}
               </div>
               <p className="text-[11px] text-[var(--text-secondary)]">
-                {todayCheckIn?.notes || (isNl ? 'Ingevuld via de Vandaag-pagina' : 'Recorded via Today screen')}
+                {checkInSummary(todayCheckIn) ?? 'Slaap, energie, stemming · 20 sec'}
               </p>
-            </div>
+            </button>
+
+            {/* Ritme */}
+            <button
+              type="button"
+              onClick={() => setActiveSubTab('rhythm')}
+              className="p-4 text-left rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-1)] hover:border-[var(--accent-secondary)] transition cursor-pointer space-y-1 shadow-xs"
+            >
+              <div className="flex items-center justify-between text-[11px] text-[var(--accent-secondary)] font-medium uppercase tracking-wider">
+                <span>Ritme</span>
+                <Moon className="w-3.5 h-3.5" />
+              </div>
+              <div className="font-serif text-lg text-[var(--text-primary)]">
+                <span aria-hidden="true">{getMoonPhase().emoji}</span> {getMoonPhase().name}
+              </div>
+              <p className="text-[11px] text-[var(--text-secondary)]">
+                {rhythm.avgSleepMins ? `Deze week gemiddeld ${formatSleepDuration(rhythm.avgSleepMins)} slaap` : 'Je patroon van slaap en energie'}
+              </p>
+            </button>
 
             {/* Water Tracker Snapshot */}
             <div
@@ -586,16 +584,12 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
       )}
 
       {/* ============================================================ */}
-      {/* 2. CYCLUS (Embeds full CycleView seamlessly)                  */}
+      {/* 2. RITME (maan + check-ins, geen cyclusfases)                  */}
       {/* ============================================================ */}
-      {activeSubTab === 'cycle' && (
-        <CycleView
-          cycleProfile={cycleProfile}
-          onUpdateCycleProfile={onUpdateCycleProfile}
+      {activeSubTab === 'rhythm' && (
+        <RhythmView
           dailyCheckIns={dailyCheckIns}
-          onSaveDailyCheckIn={onSaveDailyCheckIn}
-          tasks={tasks}
-          calendarEvents={calendarEvents}
+          onOpenCheckIn={onOpenCheckIn}
           onOpenAssistantWithPrompt={onOpenAssistantWithPrompt}
         />
       )}

@@ -374,7 +374,7 @@ export const WellbeingProgressSection: React.FC<WellbeingProgressSectionProps> =
             <div>
               <h3 className="text-sm font-medium text-[#2C2825]">Verloop in de tijd</h3>
               <p className="text-[11px] text-[#7A7167] font-light">
-                Rustige meerweeks-curve binnen natuurlijke cyclusfasen
+                Je verloop over de weken heen. Schommelingen van dag tot dag zijn normaal.
               </p>
             </div>
           </div>

@@ -1,0 +1,113 @@
+import React from 'react';
+import { Sparkles } from 'lucide-react';
+import type { DailyCheckIn } from '../../types';
+import { MoonRhythmStrip } from '../MoonRhythmStrip';
+import { CheckInCard } from '../CheckInModal';
+import { checkInSummary, localDateKey, moodLabel, rhythmOverview } from '../../lib/checkIn';
+import { formatSleepDuration } from '../../lib/healthUtils';
+import { formatDateNl } from '../../lib/styleGuide';
+
+interface Props {
+  dailyCheckIns: DailyCheckIn[];
+  onOpenCheckIn?: () => void;
+  onOpenAssistantWithPrompt?: (prompt: string) => void;
+}
+
+const ENERGY_COLOUR = ['', '#7C5A6B', '#9A6B6F', '#A3979F', '#BDA078', '#D9B86A'];
+const weekday = (date: string) => {
+  const [y, m, d] = date.split('-').map(Number);
+  return new Intl.DateTimeFormat('nl-BE', { weekday: 'narrow' }).format(new Date(y, m - 1, d, 12));
+};
+
+/** Ritme: de maan, en hoe je je de laatste weken voelde. Geen cyclusfases. */
+export const RhythmView: React.FC<Props> = ({ dailyCheckIns, onOpenCheckIn, onOpenAssistantWithPrompt }) => {
+  const today = localDateKey();
+  const r = rhythmOverview(dailyCheckIns, today, 14);
+  const todayCheckIn = dailyCheckIns.find((c) => c.date === today);
+  const recent = [...dailyCheckIns].filter((c) => c.date <= today).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 7);
+
+  return (
+    <div className="space-y-5">
+      {onOpenCheckIn && <CheckInCard id="rhythm-checkin" checkIn={todayCheckIn} onOpen={onOpenCheckIn} />}
+
+      <section id="rhythm-pattern" className="space-y-4 rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-5">
+        <div>
+          <h3 className="font-serif text-lg text-[var(--text-primary)]">Je laatste twee weken</h3>
+          <p className="text-xs text-[var(--text-secondary)]">
+            {r.checkedIn === 0
+              ? 'Nog geen check-ins. Na een paar dagen zie je hier je patroon.'
+              : `${r.checkedIn} van de 14 dagen ingecheckt.`}
+          </p>
+        </div>
+
+        <div className="flex h-28 items-end gap-1" role="img" aria-label="Slaap per nacht, de kleur toont je energie">
+          {r.days.map((d) => {
+            const hours = d.sleepMins ? d.sleepMins / 60 : 0;
+            const height = d.sleepMins ? Math.max(8, Math.min(100, (hours / 10) * 100)) : d.energy ? 8 : 4;
+            return (
+              <div key={d.date} className="flex flex-1 flex-col items-center gap-1" title={`${formatDateNl(d.date)}${d.sleepMins ? ` · ${formatSleepDuration(d.sleepMins)} slaap` : ''}${d.energy ? ` · energie ${d.energy}/5` : ''}`}>
+                <div className="flex h-24 w-full items-end">
+                  <div className="w-full rounded-t-md" style={{ height: `${height}%`, background: d.energy ? ENERGY_COLOUR[d.energy] : 'var(--surface-2)' }} />
+                </div>
+                <span className={`text-[9px] ${d.date === today ? 'font-semibold text-[var(--text-primary)]' : 'text-[var(--text-muted)]'}`}>{weekday(d.date)}</span>
+              </div>
+            );
+          })}
+        </div>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-[var(--text-muted)]">
+          <span>Hoogte = slaap</span>
+          <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full" style={{ background: ENERGY_COLOUR[1] }} /> weinig energie</span>
+          <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full" style={{ background: ENERGY_COLOUR[5] }} /> veel energie</span>
+        </div>
+
+        {r.checkedIn > 0 && (
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <div className="rounded-2xl bg-[var(--surface-2)] p-3">
+              <p className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">Slaap</p>
+              <p className="font-serif text-lg text-[var(--text-primary)]">{r.avgSleepMins ? formatSleepDuration(r.avgSleepMins) : '–'}</p>
+            </div>
+            <div className="rounded-2xl bg-[var(--surface-2)] p-3">
+              <p className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">Energie</p>
+              <p className="font-serif text-lg text-[var(--text-primary)]">{r.avgEnergy ? `${r.avgEnergy.toFixed(1).replace('.', ',')}/5` : '–'}</p>
+            </div>
+            <div className="rounded-2xl bg-[var(--surface-2)] p-3">
+              <p className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">Vaakst</p>
+              <p className="font-serif text-lg text-[var(--text-primary)]">{moodLabel(r.topMood) ?? '–'}</p>
+            </div>
+          </div>
+        )}
+
+        {r.insights.length > 0 && (
+          <ul className="space-y-1.5">
+            {r.insights.map((i) => <li key={i} className="text-sm text-[var(--text-secondary)]">• {i}</li>)}
+          </ul>
+        )}
+
+        {onOpenAssistantWithPrompt && r.checkedIn >= 3 && (
+          <button type="button"
+            onClick={() => onOpenAssistantWithPrompt('Kijk eens naar mijn check-ins van de laatste twee weken (slaap, energie, stemming). Wat valt je op, en wat is één ding dat ik deze week kan doen?')}
+            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-strong)] px-4 py-2 text-xs text-[var(--text-primary)] hover:bg-[var(--surface-2)]">
+            <Sparkles className="h-3.5 w-3.5" /> Bespreek met Jarvis
+          </button>
+        )}
+      </section>
+
+      <MoonRhythmStrip title="De maan" />
+
+      {recent.length > 0 && (
+        <section className="space-y-2 rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-5">
+          <h3 className="text-sm font-semibold text-[var(--accent-secondary)]">Laatste check-ins</h3>
+          <ul className="divide-y divide-[var(--border-subtle)]">
+            {recent.map((c) => (
+              <li key={c.id} className="py-2">
+                <p className="text-xs text-[var(--text-muted)]">{formatDateNl(c.date)}</p>
+                <p className="text-sm text-[var(--text-primary)]">{checkInSummary(c) ?? 'Ingecheckt'}</p>
+                {c.notes && <p className="text-xs italic text-[var(--text-secondary)]">"{c.notes}"</p>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+};
