@@ -24,6 +24,14 @@ interface Props {
 export const StylingView: React.FC<Props> = ({ personalStyle, onUpdateStyle, foundationStyling, wellbeing, heightMeters, fallbackWeightKg }) => {
   const [stored, setTab] = useHistoryState<StylingTab>('styling', 'cheatsheet');
   const tab: StylingTab = stored === 'check' || stored === 'colours' ? stored : 'cheatsheet';
+  React.useEffect(() => {
+    const onGoto = (e: Event) => {
+      const sub = (e as CustomEvent<{ styling?: StylingTab }>).detail?.styling;
+      if (sub) setTab(sub);
+    };
+    window.addEventListener('alchemy-goto', onGoto);
+    return () => window.removeEventListener('alchemy-goto', onGoto);
+  }, []);
   const styling = foundationStyling ?? DEFAULT_PERSONAL_STYLING;
   const today = localDateKey();
   const heightCm = Math.round(((heightMeters && heightMeters > 1 ? heightMeters : styling.heightMeters) || 1.57) * 100);

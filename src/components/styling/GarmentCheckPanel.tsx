@@ -1,8 +1,9 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Camera, Loader2, Trash2, Sparkles, Heart, ShoppingBag, X } from 'lucide-react';
 import type { FoundationPersonalStyling, GarmentEvaluation, PersonalStyleState } from '../../types';
 import { requestStylingEvaluationPhoto } from '../../lib/aiService';
 import { resizeImageFile } from '../../lib/imageResize';
+import { garmentJob, useGarmentJob } from '../../lib/garmentCheckJob';
 import { SHAPE_GUIDES, SILHOUETTES, formatDateNl, paletteForCheatSheet, type ResolvedShape } from '../../lib/styleGuide';
 
 interface Props {
@@ -14,7 +15,6 @@ interface Props {
   today: string;
 }
 
-const MAX_SAVED = 40;
 
 const VERDICT_STYLE: Record<string, { label: string; cls: string }> = {
   JA: { label: 'Ja', cls: 'bg-emerald-900/50 text-emerald-200 border-emerald-700' },
@@ -30,10 +30,22 @@ export const GarmentCheckPanel: React.FC<Props> = ({ personalStyle, onUpdateStyl
   const [photo, setPhoto] = useState<string | null>(null);
   const [thumb, setThumb] = useState<string | null>(null);
   const [note, setNote] = useState('');
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<GarmentEvaluation | null>(null);
   const saved = personalStyle.evaluations ?? [];
+  // De check loopt buiten dit scherm door: weggaan en terugkomen mag.
+  const job = useGarmentJob();
+  const running = job && (job.status === 'busy' || job.status === 'waiting') ? job : null;
+  const failed = job?.status === 'failed' ? job : null;
+  useEffect(() => {
+    if (job?.status === 'done' && job.result) {
+      setResult(saved.find((e) => e.id === job.result!.id) ?? job.result);
+      setPhoto(null);
+      setThumb(null);
+      setNote('');
+    }
+    if (job && (job.status === 'done' || job.status === 'failed')) garmentJob.markSeen();
+  }, [job?.id, job?.status]);
 
   const onFile = async (file?: File) => {
     if (!file) return;
@@ -47,10 +59,10 @@ export const GarmentCheckPanel: React.FC<Props> = ({ personalStyle, onUpdateStyl
     }
   };
 
-  const check = async () => {
-    if (!photo) return;
-    setBusy(true);
+  const check = async (input = photo ? { photo, thumb: thumb ?? undefined, note: note.trim() || undefined } : null) => {
+    if (!input) return;
     setError(null);
+    setResult(null);
     const guide = SHAPE_GUIDES[shape.code];
     const palette = paletteForCheatSheet(personalStyle, foundationStyling.colourDNA?.primaryColors ?? [], foundationStyling.colourDNA?.colorsToAvoid ?? []);
     const profile = {
@@ -75,14 +87,14 @@ export const GarmentCheckPanel: React.FC<Props> = ({ personalStyle, onUpdateStyl
         notForHer: foundationStyling.styleDNA?.unfavorableElements,
       },
     };
-    try {
-      const r = await requestStylingEvaluationPhoto(photo, profile, note.trim() || undefined);
+    void garmentJob.start(input, async () => {
+      const r = await requestStylingEvaluationPhoto(input.photo, profile, input.note);
       const evaluation: GarmentEvaluation = {
         id: `eval-${Date.now()}`,
         date: today,
         itemTitle: str(r.descriptiveTitle) || 'Kledingstuk',
         category: str(r.garmentType) || 'Kleding',
-        imageUrl: thumb ?? undefined,
+        imageUrl: input.thumb,
         verdict: r.verdict,
         verdictLabel: str(r.verdictLabel),
         shapeNote: str(r.shapeNote),
@@ -93,7 +105,7 @@ export const GarmentCheckPanel: React.FC<Props> = ({ personalStyle, onUpdateStyl
         considerations: strings(r.considerations),
         combos: strings(r.combos),
         fitAdvice: str(r.fitAdvice),
-        notes: note.trim() || undefined,
+        notes: input.note,
         styleMatchPercent: 0,
         silhouetteMatchPercent: 0,
         colourMatchPercent: 0,
@@ -103,13 +115,8 @@ export const GarmentCheckPanel: React.FC<Props> = ({ personalStyle, onUpdateStyl
         keyObservations: [],
         wardrobeStatus: 'none',
       };
-      setResult(evaluation);
-      onUpdateStyle({ ...personalStyle, evaluations: [evaluation, ...saved].slice(0, MAX_SAVED) });
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Jarvis kon de foto niet bekijken. Probeer het opnieuw.');
-    } finally {
-      setBusy(false);
-    }
+      return evaluation;
+    });
   };
 
   const setStatus = (id: string, wardrobeStatus: GarmentEvaluation['wardrobeStatus']) => {
@@ -121,6 +128,7 @@ export const GarmentCheckPanel: React.FC<Props> = ({ personalStyle, onUpdateStyl
     if (result?.id === id) setResult(null);
   };
   const reset = () => {
+    garmentJob.clear();
     setPhoto(null);
     setThumb(null);
     setNote('');
@@ -140,14 +148,38 @@ export const GarmentCheckPanel: React.FC<Props> = ({ personalStyle, onUpdateStyl
 
         <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ''; }} />
 
-        {!photo ? (
+        {running ? (
+          <div id="garment-running" className="flex flex-col sm:flex-row gap-4 items-start">
+            <img src={running.photo} alt="Je foto" className="w-40 max-h-56 object-contain rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-2)]" />
+            <div className="flex-1 space-y-2">
+              <p className="inline-flex items-center gap-2 text-sm text-[var(--text-primary)]"><Loader2 className="w-4 h-4 animate-spin" /> {running.status === 'waiting' ? 'Even wachten…' : 'Jarvis kijkt even…'}</p>
+              {running.message && <p className="text-xs text-[var(--text-secondary)]">{running.message}</p>}
+              {running.note && <p className="text-xs italic text-[var(--text-muted)]">"{running.note}"</p>}
+              <p className="text-xs text-[var(--text-muted)]">Je mag gerust naar een ander scherm. Als het klaar is, staat het hier en krijg je een seintje.</p>
+            </div>
+          </div>
+        ) : failed && !photo ? (
+          <div id="garment-failed" className="flex flex-col sm:flex-row gap-4 items-start">
+            <img src={failed.photo} alt="Je foto" className="w-40 max-h-56 object-contain rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-2)]" />
+            <div className="flex-1 space-y-3">
+              <p className="text-sm text-rose-300">{failed.message || 'Het lukte niet.'}</p>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={() => { const { photo: p, thumb: t, note: n } = failed; garmentJob.clear(); void check({ photo: p, thumb: t, note: n }); }}
+                  className="px-4 py-2 rounded-xl bg-[var(--accent-primary)] text-white text-xs font-medium inline-flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5" /> Opnieuw proberen
+                </button>
+                <button type="button" onClick={reset} className="px-4 py-2 rounded-xl border border-[var(--border-subtle)] text-xs text-[var(--text-secondary)]">Andere foto</button>
+              </div>
+            </div>
+          </div>
+        ) : !photo ? (
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
             className="w-full rounded-2xl border-2 border-dashed border-[var(--border-subtle)] py-10 flex flex-col items-center gap-2 text-[var(--text-secondary)] hover:border-[var(--accent-secondary)] transition"
           >
             <Camera className="w-7 h-7 text-[var(--accent-secondary)]" />
-            <span className="text-sm font-medium text-[var(--text-primary)]">Kies een foto</span>
+            <span className="text-sm font-medium text-[var(--text-primary)]">{result ? 'Nog iets checken' : 'Kies een foto'}</span>
             <span className="text-[11px]">Een foto van het kledingstuk zelf werkt het best.</span>
           </button>
         ) : (
@@ -164,12 +196,10 @@ export const GarmentCheckPanel: React.FC<Props> = ({ personalStyle, onUpdateStyl
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
-                  onClick={check}
-                  disabled={busy}
-                  className="px-4 py-2 rounded-xl bg-[var(--accent-primary)] text-white text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-60"
+                  onClick={() => check()}
+                  className="px-4 py-2 rounded-xl bg-[var(--accent-primary)] text-white text-xs font-medium inline-flex items-center gap-1.5"
                 >
-                  {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-                  {busy ? 'Jarvis kijkt even…' : 'Past dit bij mij?'}
+                  <Sparkles className="w-3.5 h-3.5" /> Past dit bij mij?
                 </button>
                 <button type="button" onClick={reset} className="px-4 py-2 rounded-xl border border-[var(--border-subtle)] text-xs text-[var(--text-secondary)]">
                   Andere foto

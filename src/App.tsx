@@ -63,6 +63,8 @@ import { createAlchemyBackup, downloadAlchemyBackupFile, verifyAlchemyBackup, is
 import { isValidCalendarDate, getLocalCalendarDateString } from './lib/calendarDate';
 import { getMarilunaCycleHint } from './lib/cycleUtils';
 import { addWaterBottles, bodyToday } from './lib/todayDashboard';
+import { garmentJob, gotoPrivate } from './lib/garmentCheckJob';
+import { GarmentCheckToast } from './components/styling/GarmentCheckToast';
 import { useHealthConnectInbox } from './lib/useHealthConnectInbox';
 import { useCloudSync } from './lib/useCloudSync';
 import { CloudConflictDialog } from './components/CloudConflictDialog';
@@ -1156,6 +1158,19 @@ export default function App() {
   const [activeContextItem, setActiveContextItem] = useState<any>(null);
 
   const todayCheckInForView = (state.dailyCheckIns || []).find((c) => c.date === getLocalDateString());
+  // Kledingcheck op de achtergrond: het oordeel wordt hier bewaard, ook als Styling dicht is.
+  useEffect(() => garmentJob.setSink((evaluation) => setState((prev) => ({
+    ...prev,
+    personalStyle: {
+      ...prev.personalStyle,
+      evaluations: [evaluation, ...(prev.personalStyle?.evaluations || []).filter((e) => e.id !== evaluation.id)].slice(0, 40),
+    },
+  }))), []);
+  const openStylingCheck = () => {
+    gotoPrivate({ prive: 'style', styling: 'check' });
+    setActiveWorld('personal');
+    setCurrentTab('prive');
+  };
   const todayKey = getLocalDateString();
   const hc = state.integrations?.healthConnect;
   const bodyForToday = bodyToday({
@@ -1480,6 +1495,7 @@ export default function App() {
             }
             goals={state.goals}
             onSaveGoal={handleSaveGoal}
+            onDeleteGoal={handleDeleteGoal}
             onToggleMilestone={handleToggleMilestone}
             onOpenAssistantWithPrompt={openAssistantWithPrompt}
             onSelectTab={setCurrentTab}
@@ -1536,6 +1552,7 @@ export default function App() {
             }
             goals={state.goals}
             onSaveGoal={handleSaveGoal}
+            onDeleteGoal={handleDeleteGoal}
             onToggleMilestone={handleToggleMilestone}
             onOpenAssistantWithPrompt={openAssistantWithPrompt}
             onSelectTab={setCurrentTab}
@@ -1592,6 +1609,7 @@ export default function App() {
             }
             goals={state.goals}
             onSaveGoal={handleSaveGoal}
+            onDeleteGoal={handleDeleteGoal}
             onToggleMilestone={handleToggleMilestone}
             onOpenAssistantWithPrompt={openAssistantWithPrompt}
             onSelectTab={setCurrentTab}
@@ -1853,6 +1871,8 @@ foodProfile={state.foundation?.foodProfile}
           </div>
         </div>
       )}
+
+      <GarmentCheckToast onOpen={openStylingCheck} />
 
       {/* Morning Check-In Modal on first daily app launch */}
       {isMorningModalOpen && (

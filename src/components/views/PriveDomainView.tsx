@@ -43,6 +43,8 @@ import {
   Idea,
 } from '../../types';
 import { RhythmView } from './RhythmView';
+import { PersonalGoalsPanel } from '../goals/PersonalGoalsPanel';
+import { addWaterBottles } from '../../lib/todayDashboard';
 import { checkInSummary, rhythmOverview } from '../../lib/checkIn';
 import { formatSleepDuration } from '../../lib/healthUtils';
 import { getLocalCalendarDateString } from '../../lib/calendarDate';
@@ -90,6 +92,7 @@ interface PriveDomainViewProps {
   onUpdateWellbeing: (updater: (prev: WellbeingState) => WellbeingState) => void;
   goals: Goal[];
   onSaveGoal?: (goal: Partial<Goal>) => void;
+  onDeleteGoal?: (goalId: string) => void;
   onToggleMilestone?: (goalId: string, milestoneId: string) => void;
   onOpenAssistantWithPrompt: (prompt: string) => void;
   onSelectTab?: (tab: any) => void;
@@ -129,6 +132,7 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
   onUpdateWellbeing,
   goals,
   onSaveGoal,
+  onDeleteGoal,
   onToggleMilestone,
   onOpenAssistantWithPrompt,
   onSelectTab,
@@ -147,10 +151,20 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
   const activeSubTab = storedSubTab === 'cycle' ? 'rhythm' : storedSubTab;
 
   React.useEffect(() => {
-    if (initialSubTab) {
+    // 'overview' is de standaard: dan niet overschrijven wat de geschiedenis al zegt
+    // (bv. vanuit een seintje meteen naar Styling).
+    if (initialSubTab && initialSubTab !== 'overview') {
       setActiveSubTab(initialSubTab);
     }
   }, [initialSubTab]);
+  React.useEffect(() => {
+    const onGoto = (e: Event) => {
+      const sub = (e as CustomEvent<{ prive?: string }>).detail?.prive;
+      if (sub) setActiveSubTab(sub);
+    };
+    window.addEventListener('alchemy-goto', onGoto);
+    return () => window.removeEventListener('alchemy-goto', onGoto);
+  }, []);
 
   const localNow = new Date();
   const todayStr = `${localNow.getFullYear()}-${String(localNow.getMonth() + 1).padStart(2, '0')}-${String(localNow.getDate()).padStart(2, '0')}`;
@@ -172,17 +186,12 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
     symptomLogs: cycleProfile.symptomLogs,
   };
   const todayCheckIn = dailyCheckIns.find((c) => c.date === todayStr);
-  const waterStats = calculateWaterStats(wellbeing.waterTracker);
+  const waterStats = calculateWaterStats(wellbeing.waterTracker, todayStr);
 
   // Forms for Routines & Commitments
   const [newRoutineTitle, setNewRoutineTitle] = useState('');
   const [newRoutineTime, setNewRoutineTime] = useState<RoutineItem['timeOfDay']>('morning');
   const [newRoutineDuration, setNewRoutineDuration] = useState(30);
-
-  // Form for New Personal Goal
-  const [isGoalModalOpen, setIsGoalModalOpen] = useState(false);
-  const [newGoalTitle, setNewGoalTitle] = useState('');
-  const [newGoalTargetDate, setNewGoalTargetDate] = useState('');
 
   const subTabs: { id: PriveSubTab; label: string; icon: React.FC<{ className?: string }> }[] = [
     { id: 'overview', label: isNl ? 'Overzicht' : 'Overview', icon: User },
@@ -216,24 +225,6 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
       ...lifeProfile,
       routines: lifeProfile.routines.filter((r) => r.id !== id),
     });
-  };
-
-  const handleCreateGoal = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newGoalTitle.trim() || !onSaveGoal) return;
-    onSaveGoal({
-      id: 'g-' + Date.now(),
-      title: newGoalTitle.trim(),
-      description: '',
-      realm: 'personal',
-      targetDate: newGoalTargetDate || undefined,
-      status: 'in_progress',
-      progress: 0,
-      milestones: [],
-    });
-    setNewGoalTitle('');
-    setNewGoalTargetDate('');
-    setIsGoalModalOpen(false);
   };
 
   return (
@@ -346,21 +337,29 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
               </p>
             </button>
 
-            {/* Water Tracker Snapshot */}
-            <div
-              onClick={() => setActiveSubTab('wellbeing')}
-              className="p-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-1)] hover:border-[var(--accent-secondary)] transition cursor-pointer space-y-1 shadow-xs"
-            >
-              <div className="flex items-center justify-between text-[11px] text-[var(--accent-secondary)] font-medium uppercase tracking-wider">
-                <span>Water</span>
-                <Droplet className="w-3.5 h-3.5 text-[#3B82F6]" />
-              </div>
-              <div className="font-serif text-lg text-[var(--text-primary)]">
-                {String(Number(waterStats.todayVolumeL).toFixed(1)).replace('.', ',')} L
-              </div>
-              <p className="text-[11px] text-[var(--text-secondary)]">
-                {waterStats.todayBottles} / {waterStats.targetBottles} {isNl ? 'flessen van 750 ml' : 'bottles'} ({waterStats.percentOfTarget}%)
-              </p>
+            {/* Water: + Fles meteen hier, tik op de kaart opent Gezondheid → Water */}
+            <div className="p-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-1)] space-y-1 shadow-xs">
+              <button type="button" id="prive-water-open" onClick={() => {
+                  const st = window.history.state || {};
+                  window.history.replaceState({ ...st, sub: { ...(st.sub || {}), wellbeing: 'water' } }, '');
+                  setActiveSubTab('wellbeing');
+                }} className="w-full text-left space-y-1">
+                <span className="flex items-center justify-between text-[11px] text-[var(--accent-secondary)] font-medium uppercase tracking-wider">
+                  <span>Water</span>
+                  <Droplet className="w-3.5 h-3.5 text-[#3B82F6]" />
+                </span>
+                <span className="block font-serif text-lg text-[var(--text-primary)]">
+                  {(waterStats.todayBottles * 0.75).toLocaleString('nl-BE', { maximumFractionDigits: 2 })} L
+                </span>
+                <span className="block text-[11px] text-[var(--text-secondary)]">
+                  {waterStats.todayBottles} / {waterStats.targetBottles} flessen van 750 ml
+                </span>
+              </button>
+              <button type="button" id="prive-add-water" aria-label="Fles water erbij"
+                onClick={() => onUpdateWellbeing((prev) => ({ ...prev, waterTracker: addWaterBottles(prev.waterTracker, todayStr, 1) }))}
+                className="mt-1 inline-flex w-full items-center justify-center gap-1 rounded-xl bg-[var(--surface-2)] py-1.5 text-[11px] text-[var(--text-primary)] hover:bg-[var(--accent-primary)]">
+                <Plus className="w-3 h-3" /> Fles
+              </button>
             </div>
 
           </div>
@@ -650,128 +649,8 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
       {/* ============================================================ */}
       {/* 6. DOELEN (Personal Goals)                                    */}
       {/* ============================================================ */}
-      {activeSubTab === 'goals' && (
-        <div className="space-y-5">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="font-serif text-xl font-normal text-[var(--text-primary)]">
-                {isNl ? 'Persoonlijke doelen' : 'Personal Aspirations'}
-              </h2>
-              <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-                {isNl ? 'Rustige, betekenisvolle intenties voor je eigen leven.' : 'Calm, intentional aspirations for your private life.'}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setIsGoalModalOpen(true)}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[var(--text-primary)] text-[var(--surface-1)] text-xs font-medium hover:bg-[#433D37] transition shadow-xs cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>{isNl ? 'Nieuw doel' : 'New Goal'}</span>
-            </button>
-          </div>
-
-          {personalGoals.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-[var(--border-subtle)] p-10 text-center space-y-2">
-              <p className="text-xs text-[var(--text-secondary)] italic">
-                {isNl ? 'Nog geen persoonlijke doelen.' : 'No personal goals recorded yet.'}
-              </p>
-              <button
-                type="button"
-                onClick={() => setIsGoalModalOpen(true)}
-                className="text-xs text-[var(--accent-secondary)] font-medium hover:underline cursor-pointer"
-              >
-                {isNl ? '+ Voeg je eerste persoonlijke doel toe' : '+ Add your first personal goal'}
-              </button>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {personalGoals.map((goal) => (
-                <div
-                  key={goal.id}
-                  className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-4 space-y-3 shadow-xs"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <h4 className="font-serif text-base text-[var(--text-primary)] font-medium">{goal.title}</h4>
-                    {goal.targetDate && (
-                      <span className="text-[10px] text-[var(--accent-secondary)] bg-[var(--surface-2)] px-2 py-0.5 rounded-md shrink-0">
-                        {goal.targetDate}
-                      </span>
-                    )}
-                  </div>
-                  {goal.description && (
-                    <p className="text-xs text-[var(--text-secondary)] leading-relaxed">{goal.description}</p>
-                  )}
-                  {goal.milestones && goal.milestones.length > 0 && (
-                    <div className="space-y-1.5 pt-2 border-t border-[var(--border-subtle)]">
-                      {goal.milestones.map((m) => (
-                        <div key={m.id} className="flex items-center gap-2 text-xs text-[var(--text-primary)]">
-                          <button
-                            type="button"
-                            onClick={() => onToggleMilestone && onToggleMilestone(goal.id, m.id)}
-                            className="text-[var(--accent-secondary)] hover:text-[var(--text-primary)]"
-                          >
-                            {m.completed ? (
-                              <CheckCircle2 className="w-3.5 h-3.5 text-[var(--status-success)]" />
-                            ) : (
-                              <Circle className="w-3.5 h-3.5" />
-                            )}
-                          </button>
-                          <span className={m.completed ? 'line-through text-[#9E9588]' : ''}>
-                            {m.title}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* Goal Modal */}
-          {isGoalModalOpen && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
-              <div className="bg-[var(--surface-1)] border border-[var(--border-subtle)] rounded-3xl max-w-sm w-full p-6 space-y-4 shadow-xl text-[var(--text-primary)]">
-                <h3 className="font-serif text-lg text-[var(--text-primary)]">
-                  {isNl ? 'Nieuw Persoonlijk Doel' : 'New Personal Goal'}
-                </h3>
-                <form onSubmit={handleCreateGoal} className="space-y-3">
-                  <input
-                    type="text"
-                    placeholder={isNl ? 'Titel doel (bijv. Dagelijks ochtendritueel behouden)' : 'Goal title'}
-                    value={newGoalTitle}
-                    onChange={(e) => setNewGoalTitle(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-[var(--surface-2)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)]"
-                    autoFocus
-                  />
-                  <input
-                    type="date"
-                    value={newGoalTargetDate}
-                    onChange={(e) => setNewGoalTargetDate(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-[var(--surface-2)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)]"
-                  />
-                  <div className="flex justify-end gap-2 pt-2">
-                    <button
-                      type="button"
-                      onClick={() => setIsGoalModalOpen(false)}
-                      className="px-3 py-1.5 rounded-xl text-xs text-[var(--text-secondary)]"
-                    >
-                      {isNl ? 'Annuleren' : 'Cancel'}
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={!newGoalTitle.trim()}
-                      className="px-4 py-1.5 rounded-xl bg-[var(--text-primary)] text-[var(--surface-1)] text-xs font-medium disabled:opacity-40"
-                    >
-                      {isNl ? 'Opslaan' : 'Save'}
-                    </button>
-                  </div>
-                </form>
-              </div>
-            </div>
-          )}
-        </div>
+      {activeSubTab === 'goals' && onSaveGoal && (
+        <PersonalGoalsPanel goals={personalGoals} onSave={onSaveGoal} onDelete={onDeleteGoal} onToggleMilestone={onToggleMilestone} />
       )}
 
       {/* ============================================================ */}

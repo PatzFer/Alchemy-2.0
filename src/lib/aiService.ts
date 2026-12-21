@@ -196,24 +196,29 @@ export async function requestStylingEvaluationPhoto(
     ? 'image/webp'
     : 'image/jpeg';
 
-  const res = await fetch('/api/brain/evaluate-styling', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      imageBase64,
-      mimeType,
-      profileContext,
-      optionalNotes,
-      optionalUrl,
-    }),
-  });
+  let res: Response;
+  try {
+    res = await fetch('/api/brain/evaluate-styling', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        imageBase64,
+        mimeType,
+        profileContext,
+        optionalNotes,
+        optionalUrl,
+      }),
+    });
+  } catch {
+    throw Object.assign(new Error('Geen verbinding. Ik probeer het zo opnieuw.'), { status: 0 });
+  }
 
   const payload = await res.json().catch(() => null);
   if (!res.ok) {
     const message = payload && typeof payload.error === 'string'
       ? payload.error
       : 'Visuele kledinganalyse is momenteel niet beschikbaar. Controleer je Gemini-instelling en persoonlijke AI-toestemming.';
-    throw new Error(message);
+    throw Object.assign(new Error(message), { status: res.status });
   }
   if (!payload || !['JA', 'TWIJFEL', 'NEE'].includes(payload.verdict)) {
     throw new Error('De visuele analyse gaf geen geldig resultaat terug. Probeer het opnieuw.');
