@@ -253,6 +253,7 @@ REAL SYSTEM CONTEXT PROVIDED:
         content: aiResult.text,
         provider: aiResult.provider === "gemini-server" ? "gemini" : aiResult.provider === "anthropic-server" ? "claude" : "openai",
         model: aiResult.model,
+        ...(aiResult.fallbackFrom ? { reserve: true } : {}),
       });
     }
 
@@ -286,7 +287,7 @@ REAL SYSTEM CONTEXT PROVIDED:
     console.error("AI Chat Error:", error instanceof Error ? error.name : "UnknownError");
     const lastUserMsg = req.body.messages?.slice(-1)[0]?.content || "";
     const selectedProvider = securityVault.getPermissions().activeAiProvider;
-    const providerName = selectedProvider === 'openai-server' ? 'OpenAI' : selectedProvider === 'gemini-server' ? 'Gemini' : 'lokale AI';
+    const providerName = selectedProvider === 'openai-server' ? 'OpenAI' : selectedProvider === 'gemini-server' ? 'Gemini' : selectedProvider === 'anthropic-server' ? 'Claude' : 'lokale AI';
     return res.status(502).json({
       error: isDutchMessage(lastUserMsg)
         ? `Jarvis kon ${providerName} niet bereiken. Er is niets gewijzigd; probeer het opnieuw.`

@@ -474,7 +474,8 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
                   )}
                 </div>
                 <span className="text-[10px] text-[#9E958B] mt-1 px-1">
-                  {new Date(msg.timestamp).toLocaleTimeString([], {
+                  {!isUser && msg.spokenBy && <span className="jarvis-spoken-by font-medium text-[#7A7167]">{msg.spokenBy} · </span>}
+                  {new Date(msg.timestamp).toLocaleTimeString('nl-BE', {
                     hour: '2-digit',
                     minute: '2-digit',
                   })}

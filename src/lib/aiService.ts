@@ -1,4 +1,5 @@
 import { AssistantMessage, AssistantAction } from '../types';
+import { aiSpeakerLabel } from './aiLabel';
 
 const ALLOWED_ACTION_TYPES = new Set<AssistantAction['type']>([
   'SUGGEST_TASK',
@@ -100,7 +101,9 @@ export async function sendChatMessage(
       content = content.slice(0, actionBlockStart).trim();
     }
 
-    return createAssistantMessage(content || 'Ik heb je bericht ontvangen, maar geen tekstueel antwoord gekregen.', world, suggestedAction);
+    const message = createAssistantMessage(content || 'Ik heb je bericht ontvangen, maar geen tekstueel antwoord gekregen.', world, suggestedAction);
+    const spokenBy = aiSpeakerLabel(data.provider, data.model, data.reserve === true);
+    return spokenBy ? { ...message, spokenBy } : message;
   } catch (error) {
     console.warn('Jarvis is temporarily unavailable:', error);
     const isDutch = /\b(wat|is|er|op|mijn|planning|vrijdag|hoe|waar|moet|ik|me|richten|sparren|bespreek|idee|taken|project|welke|kun je|wil je)\b/i.test(lastMsg);

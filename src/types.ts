@@ -477,6 +477,8 @@ export interface AssistantMessage {
   timestamp: string;
   world?: 'all' | 'personal' | 'mariluna';
   suggestedAction?: AssistantAction;
+  /** Welke AI dit antwoord gaf, bv. 'Gemini' of 'Claude (reserve)'. */
+  spokenBy?: string;
 }
 
 export interface PersonalStyleState {
