@@ -491,4 +491,67 @@ STRIKT JSON:
   }
 });
 
+/**
+ * POST /api/brain/scale-reading
+ * Screenshot van de Renpho-app → leesbare cijfers. Niets wordt bewaard: de app toont eerst een voorstel.
+ */
+router.post("/scale-reading", requireAppAuth, requireAiRateLimit, async (req: Request, res: Response) => {
+  try {
+    const { imageBase64, mimeType = "image/jpeg", today = "" } = req.body;
+    const permissions = securityVault.getPermissions();
+    if (!permissions.allowPersonalDataToAI || !permissions.allowWellbeingDataToAI) {
+      return res.status(403).json({ error: 'Jarvis mag je gezondheidsgegevens nog niet lezen. Zet bij Instellingen → Privacy zowel "AI-toegang persoonlijk" als "welzijn" aan, of typ de cijfers zelf in.' });
+    }
+    if (typeof imageBase64 !== 'string' || !imageBase64.trim()) {
+      return res.status(400).json({ error: 'Voeg eerst een screenshot toe.' });
+    }
+    if (permissions.activeAiProvider !== 'gemini-server' || !process.env.GEMINI_API_KEY?.trim()) {
+      return res.status(503).json({ error: 'Screenshots lezen heeft Gemini nodig. Typ de cijfers gerust zelf in.' });
+    }
+    const safeToday = typeof today === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(today) ? today : '';
+
+    const SCALE_PROMPT = `Je leest een screenshot van een slimme weegschaal-app (meestal Renpho). Lees ALLEEN cijfers die echt op de foto staan. Verzin niets. Staat een waarde er niet, laat ze dan weg.
+
+Let op:
+- Gewicht in kg; staat er lb of lbs, geef dan het getal en zet weightUnit op "lb".
+- bodyFatPercentage = lichaamsvet / body fat (%).
+- muscleMassPercentage = skeletspier / skeletal muscle (%), NIET spiermassa in kg.
+- hydrationPercentage = lichaamsvocht / body water (%).
+- visceralFat = visceraal vet (een getal zonder eenheid).
+- bmrKcal = BMR / basaal metabolisme (kcal).
+- date: de datum van de meting als YYYY-MM-DD als die zichtbaar is${safeToday ? ` (vandaag is ${safeToday}; "vandaag" = die datum)` : ''}, anders weglaten.
+- Zijn er meerdere metingen (een lijst), neem dan de bovenste/nieuwste.
+
+STRIKT JSON:
+{ "date": "YYYY-MM-DD", "weightKg": 0, "weightUnit": "kg" | "lb", "bodyFatPercentage": 0, "muscleMassPercentage": 0, "hydrationPercentage": 0, "visceralFat": 0, "bmrKcal": 0, "notAScale": false, "unsure": "wat je niet goed kon lezen, of lege string" }
+Is het geen weegschaal-screenshot, zet dan notAScale op true.`;
+
+    const result = await requestGeminiVisionResponse({
+      geminiApiKey: process.env.GEMINI_API_KEY,
+      geminiModel: process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL,
+      imageBase64,
+      mimeType,
+      promptText: 'Lees de meting van deze weegschaal-screenshot.',
+      systemInstruction: SCALE_PROMPT,
+      responseFormat: 'json',
+      temperature: 0,
+    });
+    if (!result.available || !result.text) {
+      const failure = formatAiFailureResponse(result.reason, { providerLabel: 'Gemini', language: 'nl', target: 'vision' });
+      return res.status(failure.statusCode).json({ error: failure.message, providerStatus: result.reason });
+    }
+    const parsed = parseAiJsonResponse<Record<string, unknown>>(result.text);
+    if (!parsed) {
+      return res.status(502).json({ error: 'Ik kon de screenshot niet goed lezen. Typ de cijfers gerust zelf in.' });
+    }
+    if (parsed.notAScale === true) {
+      return res.status(422).json({ error: 'Dit lijkt geen screenshot van je weegschaal. Probeer het scherm met je meting in de Renpho-app.' });
+    }
+    return res.json({ ...parsed, provider: result.provider, model: result.model });
+  } catch (err: unknown) {
+    console.error("Scale reading error:", err instanceof Error ? err.name : "UnknownError");
+    return res.status(502).json({ error: 'Het lezen van de screenshot lukte niet. Er is niets bewaard.' });
+  }
+});
+
 export default router;

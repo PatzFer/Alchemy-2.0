@@ -34,6 +34,11 @@ app.use((_req: Request, res: Response, next) => {
   next();
 });
 // App-state snapshots can be larger than ordinary API bodies; they are size-checked again after encryption.
+// "Delen → Alchemy" zonder actieve service worker: het bestand kan hier niet bewaard worden,
+// dus terug naar de app met een vriendelijke melding.
+app.post("/share-target", (_req: Request, res: Response) => {
+  res.redirect(303, "/?open=weegschaal&share=failed");
+});
 app.use("/api/persistence/app-snapshot", express.json({ limit: "8mb" }));
 app.use(express.json({ limit: "2mb" }));
 app.use(cookieParser());

@@ -880,6 +880,10 @@ export interface BodyComposition {
   bodyFatPercentage?: number;
   muscleMassPercentage?: number;
   hydrationPercentage?: number;
+  /** Renpho-score voor buikvet (visceraal), meestal 1–30. */
+  visceralFat?: number;
+  /** Ruststofwisseling (BMR) volgens de weegschaal. */
+  bmrKcal?: number;
 }
 
 export interface ProgressPhotoEntry {

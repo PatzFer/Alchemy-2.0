@@ -235,3 +235,18 @@ export async function requestColourCheck(imageBase64: string, hairNote?: string)
   if (!payload || typeof payload !== 'object') throw new Error('De kleurencheck gaf geen bruikbaar antwoord.');
   return payload as Record<string, unknown>;
 }
+
+/** Leest een Renpho-screenshot. Geeft ruwe cijfers terug; de app maakt ze veilig en toont eerst een voorstel. */
+export async function requestScaleReading(imageBase64: string, today: string): Promise<Record<string, unknown>> {
+  const res = await fetch('/api/brain/scale-reading', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ imageBase64, mimeType: 'image/jpeg', today }),
+  });
+  const payload = await res.json().catch(() => null);
+  if (!res.ok) {
+    throw new Error(payload && typeof payload.error === 'string' ? payload.error : 'De screenshot kon nu niet gelezen worden. Typ de cijfers gerust zelf in.');
+  }
+  if (!payload || typeof payload !== 'object') throw new Error('Geen bruikbaar antwoord gekregen.');
+  return payload as Record<string, unknown>;
+}

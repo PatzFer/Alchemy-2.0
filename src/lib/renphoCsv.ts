@@ -113,6 +113,8 @@ export function parseRenphoCsv(csv: string): ProgressLog[] {
   const bodyFatColumn = findColumn(headers, ['bodyfat', 'fatpercentage']);
   const muscleColumn = findColumn(headers, ['skeletalmuscle', 'musclepercentage']);
   const waterColumn = findColumn(headers, ['bodywater', 'waterpercentage']);
+  const visceralColumn = findColumn(headers, ['visceralfat', 'visceral']);
+  const bmrColumn = findColumn(headers, ['bmr', 'basalmetabolic']);
 
   if (dateColumn < 0 || weightColumn < 0) {
     throw new Error('Dit lijkt geen herkenbare Renpho-export: datum en gewicht moeten aanwezig zijn.');
@@ -130,6 +132,10 @@ export function parseRenphoCsv(csv: string): ProgressLog[] {
     const bodyFatPercentage = parsePercentage(values[bodyFatColumn]);
     const muscleMassPercentage = parsePercentage(values[muscleColumn]);
     const hydrationPercentage = parsePercentage(values[waterColumn]);
+    const visceral = visceralColumn >= 0 ? parseNumber(values[visceralColumn]) : undefined;
+    const visceralFat = visceral !== undefined && visceral <= 60 ? visceral : undefined;
+    const bmr = bmrColumn >= 0 ? parseNumber(values[bmrColumn]) : undefined;
+    const bmrKcal = bmr !== undefined && bmr >= 500 && bmr <= 5000 ? Math.round(bmr) : undefined;
 
     if (weightKg === undefined && bodyFatPercentage === undefined && muscleMassPercentage === undefined && hydrationPercentage === undefined) continue;
 
@@ -143,8 +149,10 @@ export function parseRenphoCsv(csv: string): ProgressLog[] {
         ...(bodyFatPercentage !== undefined ? { bodyFatPercentage } : {}),
         ...(muscleMassPercentage !== undefined ? { muscleMassPercentage } : {}),
         ...(hydrationPercentage !== undefined ? { hydrationPercentage } : {}),
+        ...(visceralFat !== undefined ? { visceralFat } : {}),
+        ...(bmrKcal !== undefined ? { bmrKcal } : {}),
       },
-      recordedFact: 'Geïmporteerd uit Renpho CSV',
+      recordedFact: 'Geïmporteerd uit Renpho-bestand',
     });
   }
 

@@ -31,6 +31,17 @@ export default defineConfig(() => {
             },
           ],
           // Long-press the Alchemy icon on the home screen to jump straight in.
+          // Android: in de Renpho-app "Delen → Alchemy" voor een screenshot of export.
+          share_target: {
+            action: '/share-target',
+            method: 'POST',
+            enctype: 'multipart/form-data',
+            params: {
+              title: 'title',
+              text: 'text',
+              files: [{ name: 'files', accept: ['image/*', 'text/csv', '.csv', 'text/comma-separated-values', 'application/vnd.ms-excel', 'text/plain'] }],
+            },
+          },
           shortcuts: [
             { name: 'Braindump', short_name: 'Braindump', url: '/?open=braindump', icons: [{ src: '/icon.svg', sizes: '192x192', type: 'image/svg+xml' }] },
             { name: 'Vandaag', short_name: 'Vandaag', url: '/?open=vandaag', icons: [{ src: '/icon.svg', sizes: '192x192', type: 'image/svg+xml' }] },
@@ -40,7 +51,7 @@ export default defineConfig(() => {
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
           // Phone notifications: show pushes and open the app on tap.
-          importScripts: ['/push-handler.js'],
+          importScripts: ['/push-handler.js', '/share-handler.js'],
         },
         devOptions: {
           enabled: true,

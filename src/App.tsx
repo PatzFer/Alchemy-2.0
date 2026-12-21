@@ -85,12 +85,17 @@ export default function App() {
   const [storageSaveError, setStorageSaveError] = useState<string | null>(null);
   // Home-screen shortcuts (long-press the app icon) open the app at a specific place.
   const [launchTarget] = useState<string | null>(() => {
-    try { return new URLSearchParams(window.location.search).get('open'); } catch { return null; }
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('share') === 'failed') sessionStorage.setItem('alchemy-share-failed', '1');
+      return params.get('open');
+    } catch { return null; }
   });
   const [currentTab, setCurrentTab] = useState<NavTab>(() =>
     launchTarget === 'instellingen' ? 'settings'
       : launchTarget === 'vandaag' ? 'today'
       : launchTarget === 'braindump' ? 'mariluna'
+      : launchTarget === 'weegschaal' ? 'prive'
       : 'home');
   const [activeWorld, setActiveWorld] = useState<ActiveWorldFilter>(() => launchTarget === 'braindump' ? 'mariluna' : 'all');
   useEffect(() => {
@@ -1437,7 +1442,7 @@ export default function App() {
 
         {(currentTab === 'prive' || currentTab === 'mylife' || currentTab === 'meals' || currentTab === 'nutrition') && (
           <PriveDomainView
-            initialSubTab={currentTab === 'meals' || currentTab === 'nutrition' ? 'nutrition' : 'overview'}
+            initialSubTab={currentTab === 'meals' || currentTab === 'nutrition' ? 'nutrition' : launchTarget === 'weegschaal' ? 'wellbeing' : 'overview'}
             lifeProfile={state.lifeProfile}
             onUpdateProfile={handleUpdateProfile}
             personalStyle={state.personalStyle}
