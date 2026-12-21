@@ -45,6 +45,7 @@ import { CycleView } from './CycleView';
 import { getLocalCalendarDateString } from '../../lib/calendarDate';
 import { WellbeingView } from './WellbeingView';
 import { MealsAndMenuPlanningView } from '../meals/MealsAndMenuPlanningView';
+import type { MealsPersonalContext } from '../meals/FoodDayPanel';
 import { PersonalStylingView } from '../styling/PersonalStylingView';
 import { calculateCycleStatus, PHASE_DETAILS } from '../../lib/cycleUtils';
 import { usesCyclePhases } from '../../lib/cycleInsights';
@@ -93,6 +94,7 @@ interface PriveDomainViewProps {
   foundationStyling?: FoundationPersonalStyling;
   onUpdateFoundationStyling?: (styling: FoundationPersonalStyling) => void;
   onUpdateFoodProfile?: (profile: FoundationFoodProfile) => void;
+  personalBasics?: { age?: number; heightMeters?: number; weightKg?: number };
   integrations?: IntegrationsState;
 }
 
@@ -129,6 +131,7 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
   foundationStyling,
   onUpdateFoundationStyling,
   onUpdateFoodProfile,
+  personalBasics,
   integrations,
 }) => {
   const isNl = lang === 'nl';
@@ -151,6 +154,15 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
 
   // Cycle status for overview
   const cycleStatus = calculateCycleStatus(cycleProfile, todayStr);
+  const mealsPersonal: MealsPersonalContext = {
+    age: personalBasics?.age,
+    heightMeters: personalBasics?.heightMeters,
+    fallbackWeightKg: personalBasics?.weightKg,
+    progressLogs: wellbeing.progressLogs,
+    movement: wellbeing.movementHistory,
+    checkIns: dailyCheckIns,
+    symptomLogs: cycleProfile.symptomLogs,
+  };
   const todayCheckIn = dailyCheckIns.find((c) => c.date === todayStr);
   const waterStats = calculateWaterStats(wellbeing.waterTracker);
 
@@ -575,6 +587,7 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
           onUpdateNutrition={onUpdateNutrition}
           foodProfile={foodProfile}
           onUpdateFoodProfile={onUpdateFoodProfile}
+          mealsPersonal={mealsPersonal}
           calendarEvents={calendarEvents}
           integrations={integrations}
         />
@@ -591,6 +604,7 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
           calendarEvents={calendarEvents}
           onOpenAssistantWithPrompt={onOpenAssistantWithPrompt}
           onUpdateFoodProfile={onUpdateFoodProfile}
+          personal={mealsPersonal}
           lang={lang}
         />
       )}

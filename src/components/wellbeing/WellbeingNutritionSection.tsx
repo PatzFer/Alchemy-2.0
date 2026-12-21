@@ -25,6 +25,7 @@ import {
 } from '../../types';
 import { generateShoppingListFromMenu } from '../../lib/wellbeingData';
 import { MealsAndMenuPlanningView } from '../meals/MealsAndMenuPlanningView';
+import type { MealsPersonalContext } from '../meals/FoodDayPanel';
 
 interface WellbeingNutritionSectionProps {
   wellbeing: WellbeingState;
@@ -36,6 +37,7 @@ interface WellbeingNutritionSectionProps {
   foodProfile?: FoundationFoodProfile;
   calendarEvents?: CalendarEvent[];
   onUpdateFoodProfile?: (profile: FoundationFoodProfile) => void;
+  mealsPersonal?: MealsPersonalContext;
 }
 
 export const WellbeingNutritionSection: React.FC<WellbeingNutritionSectionProps> = ({
@@ -48,6 +50,7 @@ export const WellbeingNutritionSection: React.FC<WellbeingNutritionSectionProps>
   foodProfile,
   calendarEvents = [],
   onUpdateFoodProfile,
+  mealsPersonal,
 }) => {
   // If shared nutrition state is available, render unified MealsAndMenuPlanningView
   if (nutrition && onUpdateNutrition) {
@@ -59,6 +62,7 @@ export const WellbeingNutritionSection: React.FC<WellbeingNutritionSectionProps>
         calendarEvents={calendarEvents}
         onOpenAssistantWithPrompt={onOpenAssistantWithPrompt}
         onUpdateFoodProfile={onUpdateFoodProfile}
+        personal={mealsPersonal}
       />
     );
   }

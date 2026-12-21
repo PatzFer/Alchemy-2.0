@@ -53,6 +53,8 @@ import {
 import { RecipeDetailModal } from './RecipeDetailModal';
 import { TasteProfileEditor } from './TasteProfileEditor';
 import { WhatCanIMakePanel } from './WhatCanIMakePanel';
+import { FoodDayPanel, localDateKey, MealsPersonalContext } from './FoodDayPanel';
+import { appendFoodLog, makeLogEntry } from '../../lib/quickFoods';
 import { estimateRecipePerPortion, formatMacrosShort } from '../../lib/nutritionEstimate';
 import { checkRecipeAgainstTaste, tasteRulesFromProfile } from '../../lib/foodTaste';
 import { ThursdayPlanningModal } from './ThursdayPlanningModal';
@@ -65,10 +67,11 @@ interface MealsAndMenuPlanningViewProps {
   calendarEvents?: CalendarEvent[];
   onOpenAssistantWithPrompt?: (prompt: string) => void;
   onUpdateFoodProfile?: (profile: FoundationFoodProfile) => void;
+  personal?: MealsPersonalContext;
   lang?: Language;
 }
 
-type MealsSubTab = 'menu' | 'recipes' | 'inventory' | 'shopping' | 'learning';
+type MealsSubTab = 'today' | 'menu' | 'recipes' | 'inventory' | 'shopping' | 'learning';
 
 export const MealsAndMenuPlanningView: React.FC<MealsAndMenuPlanningViewProps> = ({
   nutrition,
@@ -77,10 +80,11 @@ export const MealsAndMenuPlanningView: React.FC<MealsAndMenuPlanningViewProps> =
   calendarEvents = [],
   onOpenAssistantWithPrompt,
   onUpdateFoodProfile,
+  personal,
   lang = 'nl',
 }) => {
   const isNl = lang === 'nl';
-  const [activeTab, setActiveTab] = useState<MealsSubTab>('recipes');
+  const [activeTab, setActiveTab] = useState<MealsSubTab>('today');
 
   // Modal States
   const [isThursdayModalOpen, setIsThursdayModalOpen] = useState(false);
@@ -361,8 +365,16 @@ export const MealsAndMenuPlanningView: React.FC<MealsAndMenuPlanningViewProps> =
   }, [nutrition.inventory, inventoryLocationFilter]);
 
   const subNavItems: { id: MealsSubTab; label: string; icon: React.FC<{ className?: string }> }[] = [
-    { id: 'recipes', label: isNl ? 'Recepten & inspiratie' : 'Recipes & inspiration', icon: BookOpen },
+    { id: 'today', label: isNl ? 'Vandaag' : 'Today', icon: Utensils },
+    { id: 'menu', label: isNl ? 'Weekmenu' : 'Weekly menu', icon: Calendar },
+    { id: 'recipes', label: isNl ? 'Wat kan ik maken?' : 'What can I make?', icon: BookOpen },
+    { id: 'shopping', label: isNl ? 'Boodschappen' : 'Shopping', icon: ShoppingCart },
+    { id: 'inventory', label: isNl ? 'Voorraad' : 'Stock', icon: Package },
   ];
+
+  const todayKey = localDateKey();
+  const tonightDay = activePlan?.days.find((day) => day.date === todayKey && day.recipeId && day.diningChoice !== 'none');
+  const tonightRecipe = tonightDay?.recipeId ? getRecipeById(tonightDay.recipeId) : undefined;
 
   return (
     <div className="space-y-6 text-[#2C2825]">
@@ -477,6 +489,18 @@ export const MealsAndMenuPlanningView: React.FC<MealsAndMenuPlanningViewProps> =
       {/* ============================================================ */}
       {/* 1. WEEKMENU TAB                                              */}
       {/* ============================================================ */}
+      {activeTab === 'today' && (
+        <FoodDayPanel
+          nutrition={nutrition}
+          onUpdateNutrition={onUpdateNutrition}
+          foodProfile={foodProfile}
+          personal={personal}
+          tonightRecipe={tonightRecipe}
+          onOpenAssistantWithPrompt={onOpenAssistantWithPrompt}
+          isNl={isNl}
+        />
+      )}
+
       {activeTab === 'menu' && (
         <div className="space-y-6">
           {!activePlan ? (
@@ -1301,6 +1325,16 @@ export const MealsAndMenuPlanningView: React.FC<MealsAndMenuPlanningViewProps> =
             : undefined
         }
         onSaveFeedback={handleSaveRecipeFeedback}
+        onLogEaten={(recipe) =>
+          onUpdateNutrition({
+            ...nutrition,
+            foodLog: appendFoodLog(
+              nutrition.foodLog,
+              makeLogEntry(todayKey, recipe.name, estimateRecipePerPortion(recipe), 'recipe', { recipeId: recipe.id, portions: 1 }),
+              todayKey
+            ),
+          })
+        }
         lang={lang}
       />
 

@@ -1441,6 +1441,11 @@ export default function App() {
             onSelectTab={setCurrentTab}
             lang={state.foundation?.aboutYou?.preferredLanguage || 'nl'}
             foodProfile={state.foundation?.foodProfile}
+            personalBasics={{
+              age: state.foundation?.patzIdentity?.age,
+              heightMeters: state.foundation?.patzIdentity?.heightMeters,
+              weightKg: state.foundation?.wellbeing?.currentWeightKg,
+            }}
             onUpdateFoodProfile={(foodProfile) =>
               setState((prev) => ({
                 ...prev,
@@ -1491,6 +1496,11 @@ export default function App() {
             onSelectTab={setCurrentTab}
             lang={state.foundation?.aboutYou?.preferredLanguage || 'nl'}
             foodProfile={state.foundation?.foodProfile}
+            personalBasics={{
+              age: state.foundation?.patzIdentity?.age,
+              heightMeters: state.foundation?.patzIdentity?.heightMeters,
+              weightKg: state.foundation?.wellbeing?.currentWeightKg,
+            }}
             onUpdateFoodProfile={(foodProfile) =>
               setState((prev) => ({
                 ...prev,
@@ -1541,6 +1551,11 @@ export default function App() {
             onSelectTab={setCurrentTab}
             lang={state.foundation?.aboutYou?.preferredLanguage || 'nl'}
             foodProfile={state.foundation?.foodProfile}
+            personalBasics={{
+              age: state.foundation?.patzIdentity?.age,
+              heightMeters: state.foundation?.patzIdentity?.heightMeters,
+              weightKg: state.foundation?.wellbeing?.currentWeightKg,
+            }}
             onUpdateFoodProfile={(foodProfile) =>
               setState((prev) => ({
                 ...prev,

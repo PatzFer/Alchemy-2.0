@@ -23,6 +23,8 @@ interface RecipeDetailModalProps {
   initialPortions?: number;
   currentFeedback?: MealFeedbackRating;
   onSaveFeedback?: (recipeId: string, recipeName: string, rating: MealFeedbackRating) => void;
+  /** "Ik heb dit gegeten": logs one portion in today's food log. */
+  onLogEaten?: (recipe: Recipe) => void;
   lang?: Language;
 }
 
@@ -32,10 +34,12 @@ export const RecipeDetailModal: React.FC<RecipeDetailModalProps> = ({
   initialPortions = 2,
   currentFeedback,
   onSaveFeedback,
+  onLogEaten,
   lang = 'nl',
 }) => {
   const isNl = lang === 'nl';
   const [portions, setPortions] = useState<number>(Math.max(1, Math.min(20, initialPortions)));
+  const [loggedRecipeId, setLoggedRecipeId] = useState<string | null>(null);
   const [activeFeedback, setActiveFeedback] = useState<MealFeedbackRating | undefined>(currentFeedback);
 
   if (!recipe) return null;
@@ -132,6 +136,19 @@ export const RecipeDetailModal: React.FC<RecipeDetailModalProps> = ({
                 <div className="text-[10px] uppercase text-[#8C7654] font-medium tracking-wider">{isNl ? 'Per portie' : 'Per portion'}</div>
                 <div className="font-semibold text-[#2C2825]">~{perPortion.kcal} kcal</div>
                 <div className="text-[11px] text-[#7A7167]">{perPortion.protein} g eiwit · {perPortion.carbs} g koolh. · {perPortion.fat} g vet</div>
+                {onLogEaten && (
+                  <button
+                    type="button"
+                    disabled={loggedRecipeId === recipe.id}
+                    onClick={() => {
+                      onLogEaten(recipe);
+                      setLoggedRecipeId(recipe.id);
+                    }}
+                    className="mt-1 px-2.5 py-1 rounded-lg bg-[#2C2825] text-white text-[11px] disabled:opacity-60"
+                  >
+                    {loggedRecipeId === recipe.id ? '✓ Genoteerd' : isNl ? 'Ik heb dit gegeten' : 'I ate this'}
+                  </button>
+                )}
               </div>
               <div className="h-7 w-px bg-[#E0D8CA]" />
               <div>

@@ -27,6 +27,7 @@ import {
 import { WellbeingProgressSection } from '../wellbeing/WellbeingProgressSection';
 import { WellbeingCheckInsSection } from '../wellbeing/WellbeingCheckInsSection';
 import { WellbeingMovementSection } from '../wellbeing/WellbeingMovementSection';
+import type { MealsPersonalContext } from '../meals/FoodDayPanel';
 import { WellbeingNutritionSection } from '../wellbeing/WellbeingNutritionSection';
 import { WellbeingShoppingSection } from '../wellbeing/WellbeingShoppingSection';
 import { WellbeingAiPromptsSection } from '../wellbeing/WellbeingAiPromptsSection';
@@ -54,6 +55,7 @@ interface WellbeingViewProps {
   onUpdateNutrition?: (nutrition: NutritionState) => void;
   foodProfile?: FoundationFoodProfile;
   onUpdateFoodProfile?: (profile: FoundationFoodProfile) => void;
+  mealsPersonal?: MealsPersonalContext;
   calendarEvents?: CalendarEvent[];
   integrations?: IntegrationsState;
 }
@@ -71,6 +73,7 @@ export const WellbeingView: React.FC<WellbeingViewProps> = ({
   onUpdateNutrition,
   foodProfile,
   onUpdateFoodProfile,
+  mealsPersonal,
   calendarEvents = [],
   integrations,
 }) => {
@@ -84,8 +87,7 @@ export const WellbeingView: React.FC<WellbeingViewProps> = ({
     { id: 'movement', label: 'Beweging', icon: Activity },
     { id: 'water', label: 'Water (750ml)', icon: Droplet },
     { id: 'checkins', label: 'Check-Ins', icon: Clock },
-    { id: 'nutrition', label: 'Nutrition & Menu', icon: Utensils },
-    { id: 'shopping', label: 'Shopping List', icon: ShoppingBag },
+    { id: 'nutrition', label: 'Voeding', icon: Utensils },
     { id: 'ai', label: 'Wellbeing AI', icon: Sparkles },
   ];
 
@@ -219,6 +221,7 @@ export const WellbeingView: React.FC<WellbeingViewProps> = ({
             onUpdateNutrition={onUpdateNutrition}
             foodProfile={foodProfile}
             onUpdateFoodProfile={onUpdateFoodProfile}
+            mealsPersonal={mealsPersonal}
             calendarEvents={calendarEvents}
           />
         )}

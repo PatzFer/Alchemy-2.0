@@ -595,6 +595,25 @@ export interface NutritionState {
   mealHistory?: MealHistoryEntry[];
   customRecipes?: Recipe[];
   lastThursdayPromptCheck?: string;
+  /** What she ate (estimates). Kept for 90 days. */
+  foodLog?: FoodLogEntry[];
+  nutritionGoal?: NutritionGoal;
+}
+
+export type NutritionGoal = 'lose_gently' | 'maintain' | 'energy';
+
+export interface FoodLogEntry {
+  id: string;
+  date: string; // YYYY-MM-DD
+  label: string;
+  kcal: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  source: 'recipe' | 'quick' | 'manual';
+  recipeId?: string;
+  portions?: number;
+  timestamp: string;
 }
 
 // -------------------------------------------------------------
