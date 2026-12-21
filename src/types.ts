@@ -34,6 +34,8 @@ export interface Milestone {
   completed: boolean;
   suggestedDay?: string;
   durationMins?: number;
+  /** YYYY-MM: in welke maand je deze stap wilt zetten. Leeg = nu. */
+  month?: string;
 }
 
 export type GoalTimeframe =
@@ -75,6 +77,15 @@ export interface GoalMeasurableTarget {
   customLabel?: string;
 }
 
+/** Doelen die Alchemy zelf kan volgen: gewicht (weegschaal), beweging (sessies), stappen (Health Connect). */
+export interface GoalAutoTrack {
+  kind: 'weight' | 'movement' | 'steps';
+  /** kg, keer per week of stappen per dag. */
+  target: number;
+  /** Alleen bij gewicht: waar je begon. */
+  start?: number;
+}
+
 export interface Goal {
   id: string;
   title: string;
@@ -93,6 +104,7 @@ export interface Goal {
   connectedContentIds?: string[];
   milestones: Milestone[];
   measurableTarget?: GoalMeasurableTarget;
+  autoTrack?: GoalAutoTrack;
   createdAt?: string;
 }
 

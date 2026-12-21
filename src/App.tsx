@@ -543,6 +543,7 @@ export default function App() {
         connectedContentIds: goalPayload.connectedContentIds || [],
         milestones: goalPayload.milestones || [],
         measurableTarget: goalPayload.measurableTarget,
+        autoTrack: goalPayload.autoTrack,
         createdAt: new Date().toISOString(),
       };
       return {

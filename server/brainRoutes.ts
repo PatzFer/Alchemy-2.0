@@ -518,7 +518,7 @@ export function sanitizeWeekFacts(raw: any) {
     wegingen: num(f.weighIns, 0, 14),
     gewichtVerschilKg: num(f.weightChangeKg, -10, 10),
     persoonlijkeTakenAf: num(f.tasksDone, 0, 200),
-    doelen: Array.isArray(f.goals) ? f.goals.slice(0, 5).map((g: any) => ({ titel: shortText(g?.title), stappenGedaan: num(g?.stepsDone, 0, 100), stappen: num(g?.steps, 0, 100) })).filter((g: any) => g.titel) : [],
+    doelen: Array.isArray(f.goals) ? f.goals.slice(0, 5).map((g: any) => ({ titel: shortText(g?.title), stappenGedaan: num(g?.stepsDone, 0, 100), stappen: num(g?.steps, 0, 100), volgendeStap: shortText(g?.nextStep) })).filter((g: any) => g.titel) : [],
     keuzesVorigeWeek: Array.isArray(f.lastWeekChosen) ? f.lastWeekChosen.slice(0, 3).map((c: any) => ({ wat: shortText(c?.text), gedaan: c?.done === true })).filter((c: any) => c.wat) : [],
   };
 }
@@ -549,7 +549,7 @@ OPDRACHT
 - story: 2 tot 3 zinnen over hoe haar week was, met 1 verband als dat in de cijfers zit (bv. slaap en energie).
 - wentWell: 2 tot 4 dingen die goed gingen (concreet, met cijfers).
 - couldBetter: 1 tot 3 dingen die beter kunnen, vriendelijk en eerlijk.
-- suggestions: precies 5 kleine, haalbare dingen voor volgende week, elk max 8 woorden, beginnend met een werkwoord of een tijdstip (bv. "Twee keer 20 minuten wandelen"). Ze kiest er zelf 3.
+- suggestions: precies 5 kleine, haalbare dingen voor volgende week. Heeft een doel een volgendeStap, maak daar dan 1 suggestie van. elk max 8 woorden, beginnend met een werkwoord of een tijdstip (bv. "Twee keer 20 minuten wandelen"). Ze kiest er zelf 3.
 
 STRIKT JSON: {"story":"...","wentWell":["..."],"couldBetter":["..."],"suggestions":["...","...","...","...","..."]}`;
 

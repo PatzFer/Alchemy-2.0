@@ -657,7 +657,19 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
       {/* 6. DOELEN (Personal Goals)                                    */}
       {/* ============================================================ */}
       {activeSubTab === 'goals' && onSaveGoal && (
-        <PersonalGoalsPanel goals={personalGoals} onSave={onSaveGoal} onDelete={onDeleteGoal} onToggleMilestone={onToggleMilestone} />
+        <PersonalGoalsPanel
+          goals={personalGoals}
+          onSave={onSaveGoal}
+          onDelete={onDeleteGoal}
+          onToggleMilestone={onToggleMilestone}
+          track={{
+            today: getLocalCalendarDateString(),
+            progressLogs: wellbeing.progressLogs,
+            movement: wellbeing.movementHistory,
+            stepsToday: integrations?.healthConnect?.stepsToday ?? integrations?.healthConnect?.todaySteps,
+            stepsDate: integrations?.healthConnect?.stepsDate,
+          }}
+        />
       )}
 
       {/* ============================================================ */}

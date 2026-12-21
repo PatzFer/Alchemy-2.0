@@ -1,3 +1,4 @@
+import { wellbeingGoalsToGoals } from './goalTracking';
 import type { WeekReview } from './weekReview';
 import { upgradeFoodProfileTaste } from './foodTaste';
 import { withMindfulDefaults } from './pushPlanner';
@@ -858,11 +859,14 @@ export function loadState(): AppState {
       ...INITIAL_STATE,
       ...parsed,
       ideas: deduplicatedIdeas,
+      // Doelen op één plek: oude gezondheidsdoelen worden gewone Privé-doelen.
+      goals: [...(Array.isArray(parsed.goals) ? parsed.goals : []), ...wellbeingGoalsToGoals(parsed.wellbeing?.goals, parsed.goals)],
       foundation,
       setupStatus,
       wellbeing: {
         ...EMPTY_WELLBEING_STATE,
         ...(parsed.wellbeing || {}),
+        goals: [],
         preferences: {
           ...EMPTY_WELLBEING_STATE.preferences,
           ...(parsed.wellbeing?.preferences || {}),

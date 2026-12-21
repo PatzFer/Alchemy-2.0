@@ -1,3 +1,4 @@
+import { gotoPrivate } from '../../lib/garmentCheckJob';
 import React, { useState, useMemo } from 'react';
 import {
   LineChart,
@@ -749,42 +750,20 @@ export const WellbeingProgressSection: React.FC<WellbeingProgressSectionProps> =
 
       {/* Goals & Milestones Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Personal Goals */}
-        <div className="bg-[#FFFFFF] border border-[#E8E2D6] rounded-2xl p-6 shadow-xs space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="text-sm font-medium text-[#2C2825]">Persoonlijke intenties</h3>
-              <p className="text-[11px] text-[#7A7167] font-light">Gegrond in vitaliteit en duurzaamheid</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setIsAddingGoal(true)}
-              className="text-xs text-[#7E694E] hover:text-[#2C2825] font-medium flex items-center gap-1 cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" /> Intentie toevoegen
-            </button>
-          </div>
-
-          <div className="space-y-3">
-            {wellbeing.goals.map((g) => (
-              <div
-                key={g.id}
-                className="p-3.5 rounded-xl border border-[#F0EBE1] bg-[#FAF8F4] flex items-center justify-between"
-              >
-                <div>
-                  <h4 className="text-xs font-medium text-[#2C2825]">{g.title}</h4>
-                  <div className="flex items-center gap-3 mt-1 text-[11px] text-[#7A7167]">
-                    <span>Doel: {g.targetValue}</span>
-                    <span>•</span>
-                    <span className="text-[#8C8377]">{g.currentValue || 'Actief'}</span>
-                  </div>
-                </div>
-                <span className="text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded-full bg-[#EDE6D8] text-[#5C5245]">
-                  {g.status}
-                </span>
-              </div>
-            ))}
-          </div>
+        {/* Doelen staan nu op één plek: Privé → Doelen */}
+        <div className="bg-[#FFFFFF] border border-[#E8E2D6] rounded-2xl p-6 shadow-xs space-y-3">
+          <h3 className="text-sm font-medium text-[#2C2825]">Je doelen</h3>
+          <p className="text-xs text-[#5C5346] leading-relaxed">
+            Al je doelen staan nu op één plek, ook die voor gewicht, bewegen en stappen. Alchemy volgt ze daar vanzelf.
+          </p>
+          <button
+            type="button"
+            id="wellbeing-goals-link"
+            onClick={() => gotoPrivate({ prive: 'goals' })}
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#D8CDBA] px-3.5 py-1.5 text-xs font-medium text-[#2C2825] hover:bg-[#FAF8F4] cursor-pointer"
+          >
+            Naar je doelen →
+          </button>
         </div>
 
         {/* Quiet Milestones */}

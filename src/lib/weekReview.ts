@@ -6,6 +6,7 @@
 import type { DailyCheckIn, FoodLogEntry, Goal, Idea, MovementSession, ProgressLog, Task, WaterTrackerState } from '../types';
 import { ENERGY_VALUE, MOOD_OPTIONS, sleepMinutesOf } from './checkIn';
 import { formatSleepDuration } from './healthUtils';
+import { nextStepOf } from './goalTracking';
 
 export interface WeekRange {
   weekKey: string; // maandag, YYYY-MM-DD
@@ -33,7 +34,7 @@ export interface PersonalWeekFacts {
   weighIns: number;
   weightChangeKg?: number;
   tasksDone: number;
-  goals: { title: string; stepsDone: number; steps: number }[];
+  goals: { title: string; stepsDone: number; steps: number; nextStep?: string }[];
   lastWeekChosen?: { text: string; done: boolean }[];
 }
 
@@ -129,7 +130,7 @@ export function collectPersonalFacts(input: {
   const tasksDone = (input.tasks || []).filter((t) => t.realm === 'personal' && t.status === 'completed' && inRange(t.completedAt?.slice(0, 10), r)).length;
   const goals = (input.goals || [])
     .filter((g) => g.realm === 'personal' && g.status !== 'achieved' && g.status !== 'completed' && g.status !== 'archived')
-    .map((g) => ({ title: g.title, stepsDone: (g.milestones || []).filter((m) => m.completed).length, steps: (g.milestones || []).length }));
+    .map((g) => ({ title: g.title, stepsDone: (g.milestones || []).filter((m) => m.completed).length, steps: (g.milestones || []).length, nextStep: nextStepOf(g, input.today) }));
 
   const round1 = (n?: number) => (n === undefined ? undefined : Math.round(n * 10) / 10);
   return {
@@ -193,8 +194,9 @@ export function localReview(f: PersonalWeekFacts): Pick<WeekReview, 'story' | 'w
   if (f.avgProtein !== undefined && f.avgProtein < 80) ideas.push('Bij elke maaltijd iets met eiwit');
 
   if (f.tasksDone > 0) well.push(`${f.tasksDone} persoonlijke ${f.tasksDone === 1 ? 'taak' : 'taken'} afgevinkt.`);
-  const goal = f.goals.find((g) => g.steps > g.stepsDone);
-  if (goal) ideas.push(`Eén stap zetten voor "${goal.title}"`);
+  const goal = f.goals.find((g) => g.nextStep) || f.goals.find((g) => g.steps > g.stepsDone);
+  if (goal?.nextStep) ideas.unshift(goal.nextStep.slice(0, 60));
+  else if (goal) ideas.push(`Eén stap zetten voor "${goal.title}"`);
   else if (f.goals.length === 0) ideas.push('Eén klein persoonlijk doel kiezen');
 
   if (f.lastWeekChosen?.length) {
