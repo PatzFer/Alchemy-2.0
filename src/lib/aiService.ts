@@ -38,12 +38,12 @@ export async function sendChatMessage(
   const lastMsg = messages.length > 0 ? messages[messages.length - 1].content : '';
 
   try {
-    // The server bounds Jarvis at ~30s including retries; never let the browser hang longer.
+    // De server geeft Gemini max ~30 s en de reserve (Claude Haiku) max 15 s; de browser wacht net iets langer.
     const res = await fetch('/api/ai/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ messages, context, world }),
-      signal: AbortSignal.timeout(35_000),
+      signal: AbortSignal.timeout(50_000),
     });
 
     if (!res.ok) {

@@ -122,9 +122,9 @@ export function providerSupportsVision(provider: AiProviderSelection | string | 
 
 export const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
 export const DEFAULT_RESERVE_MODEL = 'claude-haiku-5-5';
-// Met reserve krijgt Gemini minder tijd, zodat Claude Haiku nog op tijd kan invallen.
-export const RESERVE_GEMINI_BUDGET_MS = 14_000;
-export const RESERVE_GEMINI_TIMEOUT_MS = 10_000;
+// Met reserve: Gemini krijgt 2 pogingen en samen maximaal 30 s, daarna valt Claude Haiku in.
+export const RESERVE_GEMINI_BUDGET_MS = 30_000;
+export const RESERVE_GEMINI_TIMEOUT_MS = 15_000;
 export const RESERVE_TIMEOUT_MS = 15_000;
 
 interface ReserveConfig { apiKey: string; model: string }
@@ -140,7 +140,7 @@ export function resolveReserve(
   return { apiKey, model: env.ANTHROPIC_RESERVE_MODEL?.trim() || DEFAULT_RESERVE_MODEL };
 }
 
-/** Met reserve: Gemini krijgt één herkansing en een korter tijdsbudget. */
+/** Met reserve: Gemini krijgt 2 pogingen (één herkansing) binnen 30 s. */
 function withReserveBudget<T extends { timeoutMs?: number; maxTotalMs?: number; maxRetries?: number }>(options: T, reserve: ReserveConfig | null): T {
   if (!reserve) return options;
   return {
