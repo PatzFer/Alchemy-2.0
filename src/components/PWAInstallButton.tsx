@@ -18,10 +18,10 @@ export const PWAInstallButton: React.FC = () => {
         onClick={install}
         id="pwa-install-button"
         className="flex items-center gap-2 rounded-full border border-[#D5CCBF] bg-[#F4EFE6] px-3.5 py-1.5 text-xs font-medium text-[#4A433B] shadow-xs hover:bg-[#EAE4D8] hover:border-[#C4B9A7] transition-all cursor-pointer"
-        title="Install Mariluna OS as web application"
+        title="Alchemy als app installeren"
       >
         <Download className="w-3.5 h-3.5 text-[#8C7654]" />
-        <span>Install App</span>
+        <span>App installeren</span>
       </button>
     );
   }
@@ -36,7 +36,7 @@ export const PWAInstallButton: React.FC = () => {
           className="flex items-center gap-1.5 rounded-full border border-[#D5CCBF] bg-[#F4EFE6] px-3 py-1.5 text-xs font-medium text-[#4A433B] hover:bg-[#EAE4D8] transition-all cursor-pointer"
         >
           <Share2 className="w-3.5 h-3.5 text-[#8C7654]" />
-          <span>Install PWA</span>
+          <span>App installeren</span>
         </button>
 
         {showIOSGuide && (
@@ -52,23 +52,23 @@ export const PWAInstallButton: React.FC = () => {
                 </button>
               </div>
               <p className="mt-4 text-xs text-[#5A524A] leading-relaxed">
-                Enjoy Mariluna OS as a full-screen, responsive personal operating system:
+                Zo zet je Alchemy als app op je beginscherm:
               </p>
               <ol className="mt-3 space-y-2 text-xs text-[#3E3832]">
                 <li className="flex items-start gap-2">
                   <span className="font-semibold text-[#8C7654]">1.</span>
-                  <span>Tap the <strong>Share</strong> button at the bottom of Safari.</span>
+                  <span>Tik onderaan in Safari op <strong>Deel</strong>.</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="font-semibold text-[#8C7654]">2.</span>
-                  <span>Scroll down and select <strong>Add to Home Screen</strong>.</span>
+                  <span>Scrol naar beneden en kies <strong>Zet op beginscherm</strong>.</span>
                 </li>
               </ol>
               <button
                 onClick={() => setShowIOSGuide(false)}
                 className="mt-5 w-full rounded-xl bg-[#2C2825] py-2 text-xs font-medium text-[#F9F7F2] hover:bg-[#433D37] transition"
               >
-                Understood
+                Begrepen
               </button>
             </div>
           </div>

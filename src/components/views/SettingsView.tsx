@@ -20,7 +20,6 @@ import {
   CalendarEvent,
 } from '../../types';
 import { PhoneNotificationsSettings } from './PhoneNotificationsSettings';
-import { SecurityPrivacyCenter } from './SecurityPrivacyCenter';
 import { PasskeySetupCard } from '../PasskeySetupCard';
 import { FoundationSettingsView } from './FoundationSettingsView';
 import { IntegrationsView } from './IntegrationsView';
@@ -41,7 +40,7 @@ interface SettingsViewProps {
   notificationSettings?: NotificationSettings;
   onUpdateNotificationSettings?: (settings: NotificationSettings) => void;
   cycleProfile?: CycleProfile;
-  initialTab?: 'foundation' | 'memory' | 'notifications' | 'integrations' | 'security' | 'data';
+  initialTab?: 'foundation' | 'memory' | 'notifications' | 'integrations' | 'data';
   foundation?: FoundationData;
   onUpdateFoundation?: (data: FoundationData) => void;
   wellbeingState?: WellbeingState;
@@ -85,7 +84,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onSyncCalendarEvents,
   onOpenSetupWizard,
 }) => {
-  const [activeTab, setActiveTab] = useState<'foundation' | 'memory' | 'notifications' | 'integrations' | 'security' | 'data'>(initialTab);
+  const [activeTab, setActiveTab] = useState<'foundation' | 'memory' | 'notifications' | 'integrations' | 'data'>(initialTab);
 
   useEffect(() => {
     setActiveTab(initialTab);
@@ -340,19 +339,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           onSyncCalendarEvents={onSyncCalendarEvents}
           lang={isNl ? 'nl' : 'en'}
           onNavigateToNotifications={() => setActiveTab('notifications')}
-        />
-      )}
-
-      {/* Tab 3: Security & Privacy Center */}
-      {activeTab === 'security' && (
-        <SecurityPrivacyCenter
-          memories={memories}
-          onDeleteMemory={onDeleteMemory}
-          onClearAllMemories={() => {
-            memories.forEach((m) => onDeleteMemory(m.id));
-          }}
-          onExportCompleteData={onExportData}
-          onResetCompleteData={onResetData}
         />
       )}
 

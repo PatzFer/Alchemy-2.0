@@ -38,18 +38,13 @@ test('without fixed phases, recurring symptoms and days since bleeding still wor
   assert.equal(daysSinceLastBleeding(p, '2026-12-20'), 11);
 });
 
-test('irregular cycles are honest about uncertainty', () => {
-  const p = base({ history: h('2026-09-01', '2026-09-24', '2026-10-30') }); // 23, 36, 32
+test('even an old "natural" setting never brings back phases or an ovulation day', () => {
+  const p = base({ history: h('2026-09-01', '2026-09-24', '2026-10-30') });
   assert.deepEqual(getCycleLengths(p), [23, 36, 32]);
+  assert.equal(usesCyclePhases(p), false);
   const c = getCycleCertainty(p);
-  assert.equal(c.level, 'uncertain');
+  assert.equal(c.level, 'no_phases');
   assert.equal(c.showOvulation, false);
-  assert.match(c.message, /23–36/);
-});
-
-test('few cycles is a rough estimate, regular is reasonable', () => {
-  assert.equal(getCycleCertainty(base()).level, 'rough');
-  assert.equal(getCycleCertainty(base({ history: h('2026-10-06', '2026-11-03') })).level, 'reasonable');
 });
 
 test('a pattern needs the same symptom in at least two cycles', () => {
@@ -78,11 +73,11 @@ test('upsert replaces per date and an empty entry removes it', () => {
   assert.equal(logs.length, 0);
 });
 
-test('no ovulation phase is shown for irregular or withdrawal bleeding', async () => {
+test('no ovulation phase is shown, whatever the bleeding type', async () => {
   const { calculateCycleStatus, getMarilunaCycleHint } = await import('./cycleUtils');
   const day14 = '2026-12-14';
-  assert.equal(calculateCycleStatus(base(), day14).estimatedPhase, 'ovulatory');
-  assert.notEqual(calculateCycleStatus(base({ bleedingType: 'irregular' }), day14).estimatedPhase, 'ovulatory');
-  assert.notEqual(calculateCycleStatus(base({ bleedingType: 'withdrawal' }), day14).estimatedPhase, 'ovulatory');
-  assert.equal(getMarilunaCycleHint(base({ bleedingType: 'withdrawal', shareWithMariluna: true }), day14), undefined);
+  for (const bleedingType of ['natural', 'irregular', 'withdrawal'] as const) {
+    assert.notEqual(calculateCycleStatus(base({ bleedingType }), day14).estimatedPhase, 'ovulatory');
+    assert.equal(getMarilunaCycleHint(base({ bleedingType, shareWithMariluna: true }), day14), undefined);
+  }
 });

@@ -45,7 +45,7 @@ function requireLegacySecurityFactors(req: Request, res: Response, next: NextFun
     }
     return next();
   } catch {
-    return res.status(503).json({ error: 'Security credential storage is not available.' });
+    return res.status(503).json({ error: 'Inloggegevens bewaren lukt nu niet. Probeer het later opnieuw.' });
   }
 }
 
@@ -191,7 +191,7 @@ router.post('/unlock-app', async (req: Request, res: Response) => {
   const rateLimit = securityVault.checkRateLimit(session.ip);
   if (!rateLimit.allowed) {
     return res.status(429).json({
-      error: `Too many failed attempts. Protected for ${rateLimit.remainingLockoutSeconds} seconds.`,
+      error: `Te veel foute pogingen. Probeer het over ${rateLimit.remainingLockoutSeconds} seconden opnieuw.`,
       locked: true,
     });
   }
@@ -260,7 +260,7 @@ router.post('/unlock-app', async (req: Request, res: Response) => {
 
   if (!verified) {
     securityVault.recordFailedAttempt(session.ip);
-    return res.status(401).json({ error: 'Invalid authentication credential.' });
+    return res.status(401).json({ error: 'Dat wachtwoord klopt niet.' });
   }
 
   const outcome = await completeOwnerLogin(req, res, session.id, supabaseConfig ? ownerId : null, authMethod);
@@ -274,7 +274,7 @@ router.post('/unlock-app', async (req: Request, res: Response) => {
     success: true,
     isAppAuthenticated: true,
     authenticatedWith: authMethod,
-    message: 'P & M Alchemy unlocked. Welcome back.',
+    message: 'Welkom terug.',
   });
 });
 
@@ -308,7 +308,7 @@ router.post('/lock-app', async (req: Request, res: Response) => {
       await new SupabaseDurableSessionStore(config).revoke(req.cookies.pm_alchemy_session);
     }
   } catch {
-    return res.status(503).json({ error: 'The session could not be safely revoked. Please retry.' });
+    return res.status(503).json({ error: 'Afmelden lukte niet. Probeer het nog eens.' });
   }
   securityVault.lockApp(session.id);
   res.clearCookie('pm_alchemy_session', {
@@ -319,7 +319,7 @@ router.post('/lock-app', async (req: Request, res: Response) => {
   return res.json({
     success: true,
     isAppAuthenticated: false,
-    message: 'Alchemy locked at application perimeter.',
+    message: 'Alchemy is vergrendeld.',
   });
 });
 
@@ -337,7 +337,7 @@ router.post('/activity', async (req: Request, res: Response) => {
         }
       }
     } catch {
-      return res.status(503).json({ error: 'Authentication storage is temporarily unavailable.' });
+      return res.status(503).json({ error: 'Aanmelden lukt even niet. Probeer het zo opnieuw.' });
     }
     securityVault.touchActivity(session.id);
     const now = Date.now();
@@ -365,13 +365,13 @@ router.post('/session-timeout', requireAppAuth, (req: Request, res: Response) =>
 router.post('/lock-sensitive', (req: Request, res: Response) => {
   const session = getOrCreateSession(req, res);
   securityVault.lockSensitive(session.id);
-  res.json({ success: true, message: 'Sensitive personal sanctuary locked.' });
+  res.json({ success: true, message: 'Gevoelige gegevens zijn weer afgeschermd.' });
 });
 
 router.post('/unlock-sensitive', async (req: Request, res: Response) => {
   const session = getOrCreateSession(req, res);
   if (!session.isAppAuthenticated) {
-    return res.status(403).json({ error: 'Unlock the application before accessing sensitive personal data.' });
+    return res.status(403).json({ error: 'Meld je eerst aan.' });
   }
   const { method, credential } = req.body;
 
@@ -379,7 +379,7 @@ router.post('/unlock-sensitive', async (req: Request, res: Response) => {
   const rateLimit = securityVault.checkRateLimit(session.ip);
   if (!rateLimit.allowed) {
     return res.status(429).json({
-      error: `Too many failed attempts. Protected for ${rateLimit.remainingLockoutSeconds} seconds.`,
+      error: `Te veel foute pogingen. Probeer het over ${rateLimit.remainingLockoutSeconds} seconden opnieuw.`,
       locked: true,
     });
   }
@@ -435,12 +435,12 @@ router.post('/unlock-sensitive', async (req: Request, res: Response) => {
     return res.json({
       success: true,
       sensitiveUnlockedUntil: session.sensitiveUnlockedUntil,
-      message: 'Sensitive personal sanctuary unlocked for 15 minutes.',
+      message: 'Gevoelige gegevens staan 15 minuten open.',
     });
   } else {
     securityVault.recordFailedAttempt(session.ip);
     return res.status(401).json({
-      error: 'Invalid authentication credential.',
+      error: 'Dat wachtwoord klopt niet.',
     });
   }
 });
@@ -497,7 +497,7 @@ router.post('/step-up', requireAppAuth, requireLegacySecurityFactors, async (req
   const rateLimit = securityVault.checkRateLimit(session.ip);
   if (!rateLimit.allowed) {
     return res.status(429).json({
-      error: `Too many failed authentication attempts. Protected for ${rateLimit.remainingLockoutSeconds}s.`,
+      error: `Te veel foute pogingen. Probeer het over ${rateLimit.remainingLockoutSeconds} seconden opnieuw.`,
       locked: true,
     });
   }
@@ -521,7 +521,7 @@ router.post('/step-up', requireAppAuth, requireLegacySecurityFactors, async (req
   } else {
     securityVault.recordFailedAttempt(session.ip);
     return res.status(401).json({
-      error: 'Invalid step-up credential.',
+      error: 'Dat klopt niet. Probeer het nog eens.',
     });
   }
 });
@@ -566,7 +566,7 @@ router.post('/webauthn/register-options', requireAppAuth, requireStepUpAuth, asy
     const session = getOrCreateSession(req, res);
     const rateLimit = securityVault.checkRateLimit(session.ip);
     if (!rateLimit.allowed) {
-      return res.status(429).json({ error: 'Too many failed authentication attempts.', locked: true });
+      return res.status(429).json({ error: 'Te veel foute pogingen. Wacht even en probeer opnieuw.', locked: true });
     }
     const { rpID } = getRPInfo(req);
     const store = passkeyStore();
@@ -613,7 +613,7 @@ router.post('/webauthn/register-verify', requireAppAuth, requireStepUpAuth, asyn
     failureKey = session.ip;
     const rateLimit = securityVault.checkRateLimit(session.ip);
     if (!rateLimit.allowed) {
-      return res.status(429).json({ error: 'Too many failed authentication attempts.', locked: true });
+      return res.status(429).json({ error: 'Te veel foute pogingen. Wacht even en probeer opnieuw.', locked: true });
     }
     const { response, nickname } = req.body;
     const { rpID, origin } = getRPInfo(req);
@@ -683,7 +683,7 @@ router.post('/webauthn/auth-options', async (req: Request, res: Response) => {
     const rateLimit = securityVault.checkRateLimit(session.ip);
     if (!rateLimit.allowed) {
       return res.status(429).json({
-        error: 'Too many failed authentication attempts.',
+        error: 'Te veel foute pogingen. Wacht even en probeer opnieuw.',
         locked: true,
         remainingLockoutSeconds: rateLimit.remainingLockoutSeconds,
       });
@@ -716,7 +716,7 @@ router.post('/webauthn/auth-verify', async (req: Request, res: Response) => {
     const rateLimit = securityVault.checkRateLimit(session.ip);
     if (!rateLimit.allowed) {
       return res.status(429).json({
-        error: 'Too many failed authentication attempts.',
+        error: 'Te veel foute pogingen. Wacht even en probeer opnieuw.',
         locked: true,
         remainingLockoutSeconds: rateLimit.remainingLockoutSeconds,
       });
@@ -732,7 +732,7 @@ router.post('/webauthn/auth-verify', async (req: Request, res: Response) => {
 
     if (!response || typeof response.id !== 'string' || response.id.length > 2048) {
       securityVault.recordFailedAttempt(session.ip);
-      return res.status(400).json({ error: 'Invalid passkey credential response.' });
+      return res.status(400).json({ error: 'Aanmelden met vingerafdruk is niet gelukt. Gebruik even je wachtwoord.' });
     }
 
     const store = passkeyStore();
@@ -827,7 +827,7 @@ router.post('/totp/verify-setup', requireAppAuth, requireStepUpAuth, (req: Reque
   const session = getOrCreateSession(req, res);
   const rateLimit = securityVault.checkRateLimit(session.ip);
   if (!rateLimit.allowed) {
-    return res.status(429).json({ error: 'Too many failed authentication attempts.', locked: true });
+    return res.status(429).json({ error: 'Te veel foute pogingen. Wacht even en probeer opnieuw.', locked: true });
   }
   const { code } = req.body;
   if (!code) return res.status(400).json({ error: '6-digit code required' });

@@ -15,6 +15,7 @@ import {
   WorkoutDuration,
 } from '../../lib/healthUtils';
 import { calculateCycleStatus } from '../../lib/cycleUtils';
+import { usesCyclePhases } from '../../lib/cycleInsights';
 
 interface HomeWorkoutGeneratorProps {
   todayCheckIn?: DailyCheckIn;
@@ -32,7 +33,7 @@ export const HomeWorkoutGenerator: React.FC<HomeWorkoutGeneratorProps> = ({
   const isNl = lang === 'nl';
   const todayStr = new Date().toISOString().split('T')[0];
 
-  const cycleStatus = cycleProfile && cycleProfile.bleedingType === 'natural'
+  const cycleStatus = cycleProfile && usesCyclePhases(cycleProfile)
     ? calculateCycleStatus(cycleProfile, todayStr)
     : undefined;
 

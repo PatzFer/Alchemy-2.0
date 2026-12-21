@@ -50,12 +50,12 @@ export type CycleCertainty = {
 };
 
 /**
- * Only an explicit natural cycle gets phases. Everything else (light, irregular or no
- * bleeding, e.g. with a hormonal IUD) is the default: no ovulation day, no fixed phases.
- * Old 'withdrawal' data is treated the same way.
+ * Patz has a hormonal IUD: Alchemy never shows cycle phases, whatever the stored
+ * bleedingType says (old data may still say 'natural'). Every phase feature goes
+ * through this one switch.
  */
-export function usesCyclePhases(profile: CycleProfile): boolean {
-  return profile.bleedingType === 'natural';
+export function usesCyclePhases(_profile: CycleProfile): boolean {
+  return false;
 }
 
 /** Real days since the last logged bleeding start (no wrapping into a fake cycle). */

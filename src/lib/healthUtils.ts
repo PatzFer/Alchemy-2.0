@@ -19,6 +19,7 @@ import {
   CycleProfile,
 } from '../types';
 import { calculateCycleStatus } from './cycleUtils';
+import { usesCyclePhases } from './cycleInsights';
 
 export type ProgressTimeRange = '4_weeks' | '3_months' | '6_months' | '1_year' | 'all';
 
@@ -752,7 +753,7 @@ export function generateHomeWorkoutSuggestion(options: {
 
   // Cycle context observation
   let cycleObservation = 'Afgestemd op een natuurlijk evenwicht van kracht en mobiliteit.';
-  if (cycleProfile?.trackingEnabled && cycleProfile.bleedingType === 'natural') {
+  if (cycleProfile?.trackingEnabled && usesCyclePhases(cycleProfile)) {
     const status = calculateCycleStatus(cycleProfile);
     if (status.activePhase === 'menstrual') {
       cycleObservation = 'Menstruele fase: focus op ontspannen bekkenbodem en zachte spiertonus.';
