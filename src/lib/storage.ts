@@ -1,3 +1,4 @@
+import type { DailyRitual } from './dailyRitual';
 import { wellbeingGoalsToGoals } from './goalTracking';
 import type { WeekReview } from './weekReview';
 import { upgradeFoodProfileTaste } from './foodTaste';
@@ -91,6 +92,7 @@ export interface AppState {
   intentions?: DailyIntention[];
   /** Zondagse terugblikken (Privé), nieuwste eerst. */
   weekReviews?: WeekReview[];
+  dailyRituals?: DailyRitual[];
   wellbeing: WellbeingState;
   notificationSettings: NotificationSettings;
   notifications: SmartNotification[];
@@ -949,6 +951,7 @@ export function loadState(): AppState {
       marilunaOfferings: deduplicatedOfferings,
       brain: parsed.brain ? { ...DEFAULT_BRAIN_STATE, ...parsed.brain } : DEFAULT_BRAIN_STATE,
       weekReviews: Array.isArray(parsed.weekReviews) ? parsed.weekReviews : [],
+      dailyRituals: Array.isArray(parsed.dailyRituals) ? parsed.dailyRituals : [],
     };
   } catch (err) {
     // Preserve the original payload before the app's autosave can replace it with defaults.

@@ -116,3 +116,13 @@ test('sunday review nudge: late afternoon, only once, not when done', () => {
   assert.equal(planPushMessage({ clock: sun, deliveries: [{ kind: 'week_review', dedupe_key: 'week_review:2026-12-14', local_date: '2026-12-20', sent_at: '' }] }), null);
   assert.equal(planPushMessage({ clock: sun, settings: { pushKinds: { week_review: false } } as any }), null);
 });
+
+test('evening ritual nudge only after starting the ritual', () => {
+  const eve = clock('2026-12-16', '19:45');
+  assert.equal(planPushMessage({ clock: eve }), null);
+  const m = planPushMessage({ clock: eve, dailyRituals: [{ date: '2026-12-16', card: 3 }] });
+  assert.equal(m?.kind, 'ritual_evening');
+  assert.equal(planPushMessage({ clock: eve, dailyRituals: [{ date: '2026-12-16', card: 3, eveningAt: 'x' }] }), null);
+  assert.match(planPushMessage({ clock: eve, intentions: [{ date: '2026-12-16', realm: 'personal', title: 'Mails', completed: false } as any] })!.body, /intentie/);
+  assert.equal(planPushMessage({ clock: clock('2026-12-16', '18:00'), dailyRituals: [{ date: '2026-12-16', card: 3 }] })?.kind, undefined);
+});

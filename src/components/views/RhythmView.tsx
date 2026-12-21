@@ -1,12 +1,13 @@
 import React from 'react';
 import { Sparkles } from 'lucide-react';
-import type { DailyCheckIn } from '../../types';
+import type { DailyCheckIn, DailyIntention } from '../../types';
 import { MoonRhythmStrip } from '../MoonRhythmStrip';
 import { CheckInCard } from '../CheckInModal';
 import { checkInSummary, localDateKey, moodLabel, rhythmOverview } from '../../lib/checkIn';
 import { formatSleepDuration } from '../../lib/healthUtils';
 import { formatDateNl } from '../../lib/styleGuide';
 import type { WeekRange, WeekReview } from '../../lib/weekReview';
+import { cardOf, ritualPatterns, type DailyRitual } from '../../lib/dailyRitual';
 
 interface Props {
   dailyCheckIns: DailyCheckIn[];
@@ -14,6 +15,8 @@ interface Props {
   onOpenAssistantWithPrompt?: (prompt: string) => void;
   weekReviews?: WeekReview[];
   onOpenWeekReview?: (range?: WeekRange, existing?: WeekReview) => void;
+  dailyRituals?: DailyRitual[];
+  intentions?: DailyIntention[];
 }
 
 const ENERGY_COLOUR = ['', '#7C5A6B', '#9A6B6F', '#A3979F', '#BDA078', '#D9B86A'];
@@ -23,7 +26,10 @@ const weekday = (date: string) => {
 };
 
 /** Ritme: de maan, en hoe je je de laatste weken voelde. Geen cyclusfases. */
-export const RhythmView: React.FC<Props> = ({ dailyCheckIns, onOpenCheckIn, onOpenAssistantWithPrompt, weekReviews = [], onOpenWeekReview }) => {
+export const RhythmView: React.FC<Props> = ({ dailyCheckIns, onOpenCheckIn, onOpenAssistantWithPrompt, weekReviews = [], onOpenWeekReview, dailyRituals = [], intentions = [] }) => {
+  const ritualDays = dailyRituals.filter((d) => d.card || d.eveningLine || d.intentionKept).slice(0, 7);
+  const patterns = ritualPatterns(dailyRituals, dailyCheckIns, localDateKey());
+  const intentionOf = (date: string) => intentions.find((i) => i.date === date && i.realm === 'personal');
   const today = localDateKey();
   const r = rhythmOverview(dailyCheckIns, today, 14);
   const todayCheckIn = dailyCheckIns.find((c) => c.date === today);
@@ -92,6 +98,35 @@ export const RhythmView: React.FC<Props> = ({ dailyCheckIns, onOpenCheckIn, onOp
             className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-strong)] px-4 py-2 text-xs text-[var(--text-primary)] hover:bg-[var(--surface-2)]">
             <Sparkles className="h-3.5 w-3.5" /> Bespreek met Jarvis
           </button>
+        )}
+      </section>
+
+      <section id="rhythm-ritual" className="space-y-3 rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-5">
+        <div>
+          <h3 className="font-serif text-lg text-[var(--text-primary)]">Je dagritueel</h3>
+          <p className="text-xs text-[var(--text-secondary)]">Kaart, intentie en je avondzin van de laatste dagen.</p>
+        </div>
+        {patterns.length > 0 ? (
+          <ul className="space-y-1.5">
+            {patterns.map((pt) => <li key={pt.text} className="flex gap-2 text-sm text-[var(--text-primary)]"><Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent-secondary)]" />{pt.text}</li>)}
+          </ul>
+        ) : (
+          <p className="text-xs text-[var(--text-secondary)]">Na een week of twee zie je hier wat opvalt. Nu nog gewoon doen.</p>
+        )}
+        {ritualDays.length > 0 && (
+          <div className="divide-y divide-[var(--border-subtle)]">
+            {ritualDays.map((d) => {
+              const c = cardOf(d.card);
+              const it = intentionOf(d.date);
+              return (
+                <div key={d.date} className="py-2 text-xs">
+                  <p className="text-[var(--text-secondary)]">{formatDateNl(d.date)}{c ? ` · ${c.name}` : ''}</p>
+                  {it && <p className="text-[var(--text-primary)]">Intentie: {it.title}{d.intentionKept ? ` · ${d.intentionKept === 'ja' ? 'gelukt' : d.intentionKept === 'half' ? 'half' : 'niet'}` : it.completed ? ' · gelukt' : ''}</p>}
+                  {d.eveningLine && <p className="italic text-[var(--text-secondary)]">"{d.eveningLine}"</p>}
+                </div>
+              );
+            })}
+          </div>
         )}
       </section>
 

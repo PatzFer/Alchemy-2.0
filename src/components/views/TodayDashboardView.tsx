@@ -40,6 +40,8 @@ interface TodayDashboardViewProps {
   onOpenWater?: () => void;
   /** Move a task to tomorrow: nothing is ever "late", it simply moves. */
   onPostponeTasks?: (ids: string[]) => void;
+  /** Dagritueel-kaart (alleen Privé). */
+  ritual?: React.ReactNode;
   lang?: 'nl' | 'en';
 }
 
@@ -49,7 +51,7 @@ const localDate = () => {
 };
 
 export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
-  tasks, events, activeWorld, onToggleTask, onOpenTasks, onOpenCalendar, onOpenJarvis, ideas = [], onOpenMariluna, onOpenRhythm, onAskWatNu, todayCheckIn, onOpenCheckIn, reviewInvite, onOpenReview, weekChoices, onToggleChoice, body, onAddWater, onOpenFood, onOpenMovement, onOpenWater, onPostponeTasks, lang = 'nl'
+  tasks, events, activeWorld, onToggleTask, onOpenTasks, onOpenCalendar, onOpenJarvis, ideas = [], onOpenMariluna, onOpenRhythm, onAskWatNu, todayCheckIn, onOpenCheckIn, reviewInvite, onOpenReview, weekChoices, onToggleChoice, body, onAddWater, onOpenFood, onOpenMovement, onOpenWater, onPostponeTasks, ritual, lang = 'nl'
 }) => {
   const moon = getMoonPhase();
   const todayStr = localDate();
@@ -136,6 +138,7 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
     </section>}
 
     {activeWorld !== 'mariluna' && onOpenCheckIn && <CheckInCard id="today-energy" checkIn={todayCheckIn} onOpen={onOpenCheckIn} showTip={false} />}
+    {privateAllowed && ritual}
 
     {privateAllowed && body && <section id="today-body" className="grid grid-cols-3 gap-2">
       <div className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-3.5 space-y-1">

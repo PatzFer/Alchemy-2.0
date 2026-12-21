@@ -9,12 +9,13 @@
  * - NEVER cycle information: this text can show up on a lock screen;
  * - only the kinds she switched on.
  */
-import type { CalendarEvent, Idea, NotificationSettings, Task } from '../types';
+import type { CalendarEvent, DailyIntention, Idea, NotificationSettings, Task } from '../types';
 import { getUpcomingMoonEvents } from './moonPhase';
 import { getIsoWeekKey, getWeekFocusIdeas } from './weekFocus';
 import { weekOf, type WeekReview } from './weekReview';
+import type { DailyRitual } from './dailyRitual';
 
-export type PushKind = 'morning' | 'calendar' | 'week_choice' | 'moon' | 'ideas' | 'from_earlier' | 'week_review';
+export type PushKind = 'morning' | 'calendar' | 'week_choice' | 'moon' | 'ideas' | 'from_earlier' | 'week_review' | 'ritual_evening';
 
 export const PUSH_KIND_OPTIONS: { id: PushKind; label: string; hint: string }[] = [
   { id: 'morning', label: 'Je dag in het kort', hint: "'s Ochtends, na je stille uren: het ene ding van vandaag." },
@@ -24,6 +25,7 @@ export const PUSH_KIND_OPTIONS: { id: PushKind; label: string; hint: string }[] 
   { id: 'ideas', label: 'Er ligt nog een idee', hint: 'Hooguit één keer per week.' },
   { id: 'from_earlier', label: 'Iets van eerder', hint: 'Hooguit om de paar dagen, zonder lijstje of oordeel.' },
   { id: 'week_review', label: 'Terugblik op zondag', hint: 'Zondag eind van de middag, als je je week nog niet terugblikte.' },
+  { id: 'ritual_evening', label: 'Avondzin', hint: "'s Avonds, als je die dag je ritueel begon maar je avondzin nog niet schreef." },
 ];
 
 export const DEFAULT_PUSH_KINDS: Record<PushKind, boolean> = {
@@ -34,6 +36,7 @@ export const DEFAULT_PUSH_KINDS: Record<PushKind, boolean> = {
   ideas: true,
   from_earlier: false,
   week_review: true,
+  ritual_evening: true,
 };
 
 export const DEFAULT_PUSH_MAX_PER_DAY = 2;
@@ -118,6 +121,8 @@ export interface PlanPushInput {
   calendarEvents?: CalendarEvent[];
   ideas?: Idea[];
   weekReviews?: WeekReview[];
+  dailyRituals?: DailyRitual[];
+  intentions?: DailyIntention[];
   /** Recent deliveries (at least the last 8 days). */
   deliveries?: PushDeliveryRecord[];
 }
@@ -237,7 +242,21 @@ export function planPushMessage(input: PlanPushInput): PushMessage | null {
         url: '/?open=vandaag',
       });
     },
-    // 7. Things from earlier: opt-in, never a count, at most every 4 days.
+    // 7. Evening: one line about your day, only if she started the ritual today.
+    () => {
+      if (!kinds.ritual_evening || clock.minutes < 19 * 60 + 30) return null;
+      const r = (input.dailyRituals || []).find((x) => x && x.date === clock.date);
+      const intention = (input.intentions || []).find((i) => i && i.date === clock.date && i.realm === 'personal');
+      if (r?.eveningAt || (!r?.card && !intention)) return null;
+      return fresh({
+        kind: 'ritual_evening',
+        dedupeKey: `ritual_evening:${clock.date}`,
+        title: 'Eén zin over je dag?',
+        body: intention && !intention.completed ? 'En was je intentie gelukt? Tien seconden, dan ben je klaar.' : 'Tien seconden, dan mag je gsm weg.',
+        url: '/?open=vandaag',
+      });
+    },
+    // 8. Things from earlier: opt-in, never a count, at most every 4 days.
     () => {
       if (!kinds.from_earlier || clock.minutes < 13 * 60) return null;
       const last = lastOf('from_earlier');

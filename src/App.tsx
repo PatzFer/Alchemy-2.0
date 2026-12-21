@@ -67,6 +67,9 @@ import { garmentJob, gotoPrivate } from './lib/garmentCheckJob';
 import { GarmentCheckToast } from './components/styling/GarmentCheckToast';
 import { currentWeekChoices, reviewInviteDue, reviewWeekFor, type WeekRange, type WeekReview } from './lib/weekReview';
 import { WeekReviewSheet } from './components/review/WeekReviewSheet';
+import { DailyRitualCard } from './components/ritual/DailyRitualCard';
+import { drawCard, ritualStreak, upsertRitual, type DailyRitual } from './lib/dailyRitual';
+import { ENERGY_VALUE } from './lib/checkIn';
 import { useHealthConnectInbox } from './lib/useHealthConnectInbox';
 import { useCloudSync } from './lib/useCloudSync';
 import { CloudConflictDialog } from './components/CloudConflictDialog';
@@ -1171,6 +1174,22 @@ export default function App() {
   }))), []);
   // Zondagse terugblik.
   const [reviewSheet, setReviewSheet] = useState<{ range: WeekRange; existing?: WeekReview } | null>(null);
+  // Dagritueel (Privé): kaart + intentie 's ochtends, één zin 's avonds.
+  const todayKey = getLocalDateString();
+  const dailyRituals = state.dailyRituals || [];
+  const todayRitual = dailyRituals.find((r) => r.date === todayKey);
+  const todayIntentionPersonal = (state.intentions || []).find((i) => i.date === todayKey && i.realm === 'personal');
+  const todayEnergy = (() => { const e = (state.dailyCheckIns || []).find((c) => c.date === todayKey)?.energy; return e ? ENERGY_VALUE[e] : undefined; })();
+  const updateRitual = (patch: Partial<DailyRitual>) => setState((prev) => ({ ...prev, dailyRituals: upsertRitual(prev.dailyRituals, getLocalDateString(), patch) }));
+  const drawRitualCard = () => {
+    const yesterday = dailyRituals.find((r) => r.date < todayKey)?.card;
+    updateRitual({ card: drawCard(Math.random, yesterday), drawnAt: new Date().toISOString() });
+  };
+  const saveRitualEvening = (line: string, kept?: DailyRitual['intentionKept']) => {
+    updateRitual({ eveningLine: line || undefined, intentionKept: kept, eveningAt: new Date().toISOString() });
+    if (kept === 'ja' && todayIntentionPersonal && !todayIntentionPersonal.completed) handleCompleteIntention(todayIntentionPersonal.id);
+  };
+
   const weekReviews = state.weekReviews || [];
   const reviewInvite = reviewInviteDue(getLocalDateString(), new Date().getHours(), weekReviews);
   const weekChoices = currentWeekChoices(getLocalDateString(), weekReviews);
@@ -1191,7 +1210,6 @@ export default function App() {
     setActiveWorld('personal');
     setCurrentTab('prive');
   };
-  const todayKey = getLocalDateString();
   const hc = state.integrations?.healthConnect;
   const bodyForToday = bodyToday({
     today: todayKey,
@@ -1408,6 +1426,20 @@ export default function App() {
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-36 lg:pb-16">
         {currentTab === 'today' && (
           <TodayDashboardView
+            ritual={
+              <DailyRitualCard
+                key={todayKey}
+                hour={new Date().getHours()}
+                ritual={todayRitual}
+                intention={todayIntentionPersonal}
+                energy={todayEnergy}
+                streak={ritualStreak(dailyRituals, state.intentions || [], todayKey)}
+                onDrawCard={drawRitualCard}
+                onSaveIntention={(text) => handleSaveIntention(text, 'personal')}
+                onCompleteIntention={() => todayIntentionPersonal && handleCompleteIntention(todayIntentionPersonal.id)}
+                onSaveEvening={saveRitualEvening}
+              />
+            }
             tasks={state.tasks}
             events={state.calendarEvents}
             activeWorld={activeWorld}
@@ -1494,6 +1526,8 @@ export default function App() {
           <PriveDomainView
             onOpenCheckIn={() => setIsMorningModalOpen(true)}
             weekReviews={weekReviews}
+            dailyRituals={dailyRituals}
+            intentions={state.intentions || []}
             onOpenWeekReview={openWeekReview}
             initialSubTab={currentTab === 'meals' || currentTab === 'nutrition' ? 'nutrition' : launchTarget === 'weegschaal' ? 'wellbeing' : 'overview'}
             lifeProfile={state.lifeProfile}
@@ -1553,6 +1587,8 @@ export default function App() {
           <PriveDomainView
             onOpenCheckIn={() => setIsMorningModalOpen(true)}
             weekReviews={weekReviews}
+            dailyRituals={dailyRituals}
+            intentions={state.intentions || []}
             onOpenWeekReview={openWeekReview}
             initialSubTab="rhythm"
             lifeProfile={state.lifeProfile}
@@ -1612,6 +1648,8 @@ export default function App() {
           <PriveDomainView
             onOpenCheckIn={() => setIsMorningModalOpen(true)}
             weekReviews={weekReviews}
+            dailyRituals={dailyRituals}
+            intentions={state.intentions || []}
             onOpenWeekReview={openWeekReview}
             initialSubTab="wellbeing"
             lifeProfile={state.lifeProfile}
