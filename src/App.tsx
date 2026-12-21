@@ -158,11 +158,12 @@ export default function App() {
   const [isAppAuthenticated, setIsAppAuthenticated] = useState<boolean>(false);
   const [authChecked, setAuthChecked] = useState(false);
   const [passwordLoginEnabled, setPasswordLoginEnabled] = useState(false);
+  const [passkeyAvailable, setPasskeyAvailable] = useState(false);
   const [isPreviewMode, setIsPreviewMode] = useState(false);
   const [inactivityLocked, setInactivityLocked] = useState<boolean>(false);
   const [securityLevel, setSecurityLevel] = useState<1 | 2 | 3>(2);
   const [isSensitiveUnlocked, setIsSensitiveUnlocked] = useState<boolean>(true);
-  const [inactivityTimeoutMins, setInactivityTimeoutMins] = useState<number>(15);
+  const [inactivityTimeoutMins, setInactivityTimeoutMins] = useState<number>(7 * 24 * 60);
   const [isSetupWizardOpen, setIsSetupWizardOpen] = useState<boolean>(() => state.setupStatus === 'not_started');
 
   const checkAuthStatus = async () => {
@@ -173,6 +174,7 @@ export default function App() {
       setIsAppAuthenticated(!!data.isAppAuthenticated);
       setIsPreviewMode(!!data.isPreviewMode);
       setPasswordLoginEnabled(!!data.passwordLoginEnabled);
+      setPasskeyAvailable(!!data.hasPasskeys);
       if (data.currentSecurityLevel) setSecurityLevel(data.currentSecurityLevel);
       if (data.isSensitiveUnlocked !== undefined) setIsSensitiveUnlocked(data.isSensitiveUnlocked);
       if (data.inactivityTimeoutMinutes) setInactivityTimeoutMins(data.inactivityTimeoutMinutes);
@@ -1317,6 +1319,7 @@ export default function App() {
     return (
       <PasswordLogin
         passwordLoginEnabled={passwordLoginEnabled}
+        passkeyAvailable={passkeyAvailable}
         onAuthenticated={() => { void checkAuthStatus(); }}
       />
     );

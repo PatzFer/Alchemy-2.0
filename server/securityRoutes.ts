@@ -13,12 +13,16 @@ import {
   requireStepUpAuth,
   requireAppAuth,
   ActiveSession,
+  PasskeyCredential,
   restoreDurableSession,
+  DEFAULT_INACTIVITY_MINUTES,
+  MAX_INACTIVITY_MINUTES,
 } from './security';
 import { readSupabaseServerConfig } from './supabasePersistence';
 import { SupabaseDurableSessionStore } from './supabaseDurableSessions';
 import { SupabaseOwnerAuth } from './supabaseOwnerAuth';
 import { SupabaseSecurityPreferencesStore } from './supabaseSecurityPreferences';
+import { SupabasePasskeyStore } from './supabasePasskeys';
 
 const router = Router();
 
@@ -46,7 +50,6 @@ function requireLegacySecurityFactors(req: Request, res: Response, next: NextFun
   }
 }
 
-router.use('/webauthn', requireLegacySecurityFactors);
 router.use('/totp', requireLegacySecurityFactors);
 router.use('/recovery', requireLegacySecurityFactors);
 
@@ -61,9 +64,9 @@ function getRPInfo(req: Request) {
 // ----------------------------------------------------
 // 1. Current Session & Security Status
 // ----------------------------------------------------
-router.get('/status', (req: Request, res: Response) => {
+router.get('/status', async (req: Request, res: Response) => {
   const session = getOrCreateSession(req, res);
-  const passkeys = securityVault.getPasskeys();
+  const passkeyCount = await durablePasskeyCount().catch(() => 0);
   const totpEnabled = securityVault.isTotpEnabled();
   const recoveryStatus = securityVault.getRecoveryCodesStatus();
   const permissions = securityVault.getPermissions();
@@ -79,7 +82,7 @@ router.get('/status', (req: Request, res: Response) => {
 
   const now = Date.now();
   const isStepUpActive = session.stepUpExpiresAt > now;
-  const timeoutMs = (session.inactivityTimeoutMinutes || 15) * 60 * 1000;
+  const timeoutMs = (session.inactivityTimeoutMinutes || DEFAULT_INACTIVITY_MINUTES) * 60 * 1000;
   const lastActiveMs = session.lastActivityMs || now;
   const remainingInactivity = Math.max(0, Math.ceil((lastActiveMs + timeoutMs - now) / 1000));
 
@@ -103,7 +106,7 @@ router.get('/status', (req: Request, res: Response) => {
     ),
     isPreviewMode: session.isPreviewMode || false,
     authenticatedWith: session.authenticatedWith || 'unauthenticated',
-    inactivityTimeoutMinutes: session.inactivityTimeoutMinutes || 15,
+    inactivityTimeoutMinutes: session.inactivityTimeoutMinutes || DEFAULT_INACTIVITY_MINUTES,
     inactivityRemainingSeconds: remainingInactivity,
     sessionId: session.publicId,
     deviceId: session.deviceId,
@@ -113,8 +116,9 @@ router.get('/status', (req: Request, res: Response) => {
     stepUpRemainingSeconds: isStepUpActive ? Math.max(0, Math.ceil((session.stepUpExpiresAt - now) / 1000)) : 0,
     isSensitiveUnlocked,
     sensitiveRemainingSeconds: isSensitiveUnlocked ? Math.max(0, Math.ceil((session.sensitiveUnlockedUntil - now) / 1000)) : 0,
-    hasPasskeys: passkeys.length > 0,
-    passkeyCount: passkeys.length,
+    hasPasskeys: passkeyCount > 0,
+    // Alleen ja/nee voor het slotscherm; het aantal pas na het inloggen.
+    passkeyCount: session.isAppAuthenticated ? passkeyCount : undefined,
     totpEnabled,
     // Do not disclose private security configuration to an unauthenticated session.
     // The lock screen only needs the available unlock methods; detailed settings and
@@ -137,6 +141,50 @@ router.get('/status', (req: Request, res: Response) => {
 // ----------------------------------------------------
 // 1b. Application-Level Authentication & Activity Heartbeat
 // ----------------------------------------------------
+/**
+ * Rondt een geslaagde login veilig af (wachtwoord of vingerafdruk): nieuwe cookie tegen sessie-fixatie,
+ * duurzame owner-gebonden sessie in Supabase, en de opgeslagen privacy-instellingen terug laden.
+ */
+async function completeOwnerLogin(
+  req: Request,
+  res: Response,
+  previousSessionId: string,
+  ownerId: string | null,
+  method: 'password' | 'totp' | 'recovery_code' | 'passkey',
+): Promise<{ ok: true; sessionId: string } | { ok: false }> {
+  securityVault.lockApp(previousSessionId);
+  const authenticatedSession = securityVault.createSession(req, 'unauthenticated', false);
+  res.cookie('pm_alchemy_session', authenticatedSession.id, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    maxAge: 30 * 24 * 60 * 60 * 1000,
+  });
+  try {
+    const supabaseConfig = readSupabaseServerConfig();
+    if (supabaseConfig && ownerId) {
+      await new SupabaseDurableSessionStore(supabaseConfig).create(
+        ownerId,
+        authenticatedSession.id,
+        method === 'passkey' ? 'passkey' : 'password',
+        new Date(authenticatedSession.expiresAt),
+      );
+      const savedPreferences = await new SupabaseSecurityPreferencesStore(supabaseConfig).load(ownerId);
+      if (savedPreferences) securityVault.updatePermissions(savedPreferences);
+    }
+  } catch {
+    securityVault.lockApp(authenticatedSession.id);
+    res.clearCookie('pm_alchemy_session', {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+    });
+    return { ok: false };
+  }
+  securityVault.authenticateApp(authenticatedSession.id, method);
+  return { ok: true, sessionId: authenticatedSession.id };
+}
+
 router.post('/unlock-app', async (req: Request, res: Response) => {
   const session = getOrCreateSession(req, res);
   const { method, credential } = req.body ?? {};
@@ -216,40 +264,13 @@ router.post('/unlock-app', async (req: Request, res: Response) => {
     return res.status(401).json({ error: 'Invalid authentication credential.' });
   }
 
-  // Rotate the pre-authentication cookie on every successful login to prevent
-  // fixation and to avoid reusing a previously revoked durable-session hash.
-  securityVault.lockApp(session.id);
-  const authenticatedSession = securityVault.createSession(req, 'unauthenticated', false);
-  res.cookie('pm_alchemy_session', authenticatedSession.id, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    maxAge: 30 * 24 * 60 * 60 * 1000,
-  });
-
-  try {
-    if (supabaseConfig && ownerId) {
-      await new SupabaseDurableSessionStore(supabaseConfig).create(
-        ownerId,
-        authenticatedSession.id,
-        'password',
-        new Date(authenticatedSession.expiresAt),
-      );
-      const savedPreferences = await new SupabaseSecurityPreferencesStore(supabaseConfig).load(ownerId);
-      if (savedPreferences) securityVault.updatePermissions(savedPreferences);
-    }
-  } catch {
-    securityVault.lockApp(authenticatedSession.id);
-    res.clearCookie('pm_alchemy_session', {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-    });
+  const outcome = await completeOwnerLogin(req, res, session.id, supabaseConfig ? ownerId : null, authMethod);
+  if (!outcome.ok) {
     return res.status(503).json({ error: 'De sessie kon niet veilig worden opgeslagen. Probeer later opnieuw.' });
   }
-
   securityVault.clearFailedAttempts(session.ip);
-  securityVault.authenticateApp(authenticatedSession.id, authMethod);
+  // Net met je wachtwoord bevestigd: meteen je vingerafdruk instellen mag zonder opnieuw te typen.
+  securityVault.grantStepUp(outcome.sessionId, 5);
   return res.json({
     success: true,
     isAppAuthenticated: true,
@@ -321,7 +342,7 @@ router.post('/activity', async (req: Request, res: Response) => {
     }
     securityVault.touchActivity(session.id);
     const now = Date.now();
-    const timeoutMs = (session.inactivityTimeoutMinutes || 15) * 60 * 1000;
+    const timeoutMs = (session.inactivityTimeoutMinutes || DEFAULT_INACTIVITY_MINUTES) * 60 * 1000;
     const remaining = Math.max(0, Math.ceil((session.lastActivityMs + timeoutMs - now) / 1000));
     return res.json({ success: true, isAppAuthenticated: true, inactivityRemainingSeconds: remaining });
   }
@@ -332,11 +353,11 @@ router.post('/session-timeout', requireAppAuth, (req: Request, res: Response) =>
   const session = getOrCreateSession(req, res);
   const { minutes } = req.body;
   const parsed = Number(minutes);
-  if (parsed && parsed >= 1 && parsed <= 240) {
+  if (parsed && parsed >= 1 && parsed <= MAX_INACTIVITY_MINUTES) {
     securityVault.setSessionTimeout(session.id, parsed);
     return res.json({ success: true, inactivityTimeoutMinutes: parsed });
   }
-  return res.status(400).json({ error: 'Timeout must be between 1 and 240 minutes.' });
+  return res.status(400).json({ error: 'Kies tussen 1 minuut en 30 dagen.' });
 });
 
 // ----------------------------------------------------
@@ -465,8 +486,40 @@ router.post('/step-up', requireAppAuth, requireLegacySecurityFactors, async (req
 });
 
 // ----------------------------------------------------
-// 4. WebAuthn / Passkey Endpoints
+// 4. WebAuthn / Passkey Endpoints (vingerafdruk / gezicht)
 // ----------------------------------------------------
+// Met Supabase worden passkeys duurzaam bewaard (security_passkeys), zodat ze een herstart
+// overleven. Inloggen met een passkey maakt een gewone, owner-gebonden duurzame sessie.
+
+function passkeyStore(): SupabasePasskeyStore | null {
+  const config = readSupabaseServerConfig();
+  return config ? new SupabasePasskeyStore(config) : null;
+}
+
+/** De eigenaar van de huidige, ingelogde sessie (uit Supabase), of null. */
+async function verifiedOwnerOf(req: Request): Promise<string | null> {
+  const config = readSupabaseServerConfig();
+  const token = req.cookies?.pm_alchemy_session;
+  if (!config || typeof token !== 'string') return null;
+  const record = await new SupabaseDurableSessionStore(config).findActive(token);
+  return record?.owner_id || null;
+}
+
+let passkeyCountCache: { at: number; count: number } | null = null;
+async function durablePasskeyCount(): Promise<number> {
+  const store = passkeyStore();
+  if (!store) return securityVault.getPasskeys().length;
+  if (passkeyCountCache && Date.now() - passkeyCountCache.at < 60_000) return passkeyCountCache.count;
+  try {
+    const count = await store.count();
+    passkeyCountCache = { at: Date.now(), count };
+    return count;
+  } catch {
+    return passkeyCountCache?.count ?? 0;
+  }
+}
+const resetPasskeyCountCache = () => { passkeyCountCache = null; };
+
 router.post('/webauthn/register-options', requireAppAuth, requireStepUpAuth, async (req: Request, res: Response) => {
   try {
     const session = getOrCreateSession(req, res);
@@ -475,30 +528,40 @@ router.post('/webauthn/register-options', requireAppAuth, requireStepUpAuth, asy
       return res.status(429).json({ error: 'Too many failed authentication attempts.', locked: true });
     }
     const { rpID } = getRPInfo(req);
-    const existingPasskeys = securityVault.getPasskeys();
+    const store = passkeyStore();
+    let ownerId: string | null = null;
+    let existingPasskeys = securityVault.getPasskeys();
+    if (store) {
+      ownerId = await verifiedOwnerOf(req);
+      if (!ownerId) return res.status(401).json({ error: 'Log opnieuw in om je vingerafdruk in te stellen.', authenticationRequired: true });
+      existingPasskeys = await store.list(ownerId);
+    }
 
     const options = await generateRegistrationOptions({
       rpName: 'P & M Alchemy',
       rpID,
-      userName: 'patricia@pm-alchemy.internal',
-      userID: new Uint8Array(Buffer.from(session.deviceId)),
+      userName: 'Patricia',
+      userDisplayName: 'Patricia (Alchemy)',
+      // Stabiel per eigenaar, zodat elk toestel dezelfde "gebruiker" ziet.
+      userID: new Uint8Array(Buffer.from(ownerId || session.deviceId)),
       attestationType: 'none',
       excludeCredentials: existingPasskeys.map((pk) => ({
         id: pk.id,
         transports: pk.transports as any,
       })),
       authenticatorSelection: {
-        authenticatorAttachment: 'platform', // Hardware device biometrics (Touch ID / Face ID / Android / Windows Hello)
+        authenticatorAttachment: 'platform', // Vingerafdruk / gezicht van dit toestel
         userVerification: 'required',
-        residentKey: 'preferred',
+        // Vindbaar: inloggen kan zonder eerst te zeggen wie je bent.
+        residentKey: 'required',
       },
     });
 
     securityVault.setChallenge(`reg_${session.id}`, options.challenge);
     res.json(options);
   } catch (error: any) {
-    console.error('WebAuthn register-options error:', error);
-    res.status(500).json({ error: 'Unable to start passkey registration.' });
+    console.error('WebAuthn register-options error:', error?.message || error);
+    res.status(500).json({ error: 'Vingerafdruk instellen lukt nu niet. Probeer het later opnieuw.' });
   }
 });
 
@@ -516,7 +579,7 @@ router.post('/webauthn/register-verify', requireAppAuth, requireStepUpAuth, asyn
     const expectedChallenge = securityVault.consumeChallenge(`reg_${session.id}`);
 
     if (!expectedChallenge) {
-      return res.status(400).json({ error: 'Registration challenge expired or missing.' });
+      return res.status(400).json({ error: 'Dat duurde te lang. Probeer het opnieuw.' });
     }
 
     const verification = await verifyRegistrationResponse({
@@ -531,19 +594,27 @@ router.post('/webauthn/register-verify', requireAppAuth, requireStepUpAuth, asyn
 
     if (verification.verified && verification.registrationInfo) {
       const { credential } = verification.registrationInfo;
-      const passkeyId = credential.id;
-      const publicKeyB64 = Buffer.from(credential.publicKey).toString('base64url');
-
-      securityVault.savePasskey({
-        id: passkeyId,
-        publicKey: publicKeyB64,
+      const safeNickname = typeof nickname === 'string' && nickname.trim() ? nickname.trim().slice(0, 120) : `${session.deviceName}`;
+      const cred: PasskeyCredential = {
+        id: credential.id,
+        publicKey: Buffer.from(credential.publicKey).toString('base64url'),
         counter: credential.counter,
         transports: credential.transports,
-        nickname: nickname || `${session.deviceName} Passkey`,
+        nickname: safeNickname,
         createdAt: new Date().toISOString(),
         lastUsedAt: new Date().toISOString(),
         aaguid: (verification.registrationInfo as any).aaguid || (credential as any).aaguid,
-      });
+        backedUp: (verification.registrationInfo as any).credentialBackedUp,
+      };
+
+      const store = passkeyStore();
+      if (store) {
+        const ownerId = await verifiedOwnerOf(req);
+        if (!ownerId) return res.status(401).json({ error: 'Log opnieuw in om je vingerafdruk in te stellen.', authenticationRequired: true });
+        await store.insert(ownerId, cred);
+        resetPasskeyCountCache();
+      }
+      securityVault.savePasskey(cred);
 
       securityVault.deleteChallenge(`reg_${session.id}`);
       securityVault.clearFailedAttempts(session.ip);
@@ -551,17 +622,17 @@ router.post('/webauthn/register-verify', requireAppAuth, requireStepUpAuth, asyn
 
       res.json({
         verified: true,
-        nickname: nickname || `${session.deviceName} Passkey`,
-        message: 'Passkey securely enrolled with hardware platform protection.',
+        nickname: safeNickname,
+        message: 'Vingerafdruk ingesteld. Volgende keer is aanmelden één tik.',
       });
     } else {
       securityVault.recordFailedAttempt(session.ip);
-      res.status(400).json({ error: 'Passkey registration verification failed.' });
+      res.status(400).json({ error: 'Je vingerafdruk kon niet worden bevestigd.' });
     }
   } catch (error: any) {
-    console.error('WebAuthn register-verify error:', error);
+    console.error('WebAuthn register-verify error:', error?.message || error);
     securityVault.recordFailedAttempt(failureKey);
-    res.status(400).json({ error: 'Passkey registration verification failed.' });
+    res.status(400).json({ error: 'Je vingerafdruk kon niet worden ingesteld.' });
   }
 });
 
@@ -577,22 +648,22 @@ router.post('/webauthn/auth-options', async (req: Request, res: Response) => {
       });
     }
     const { rpID } = getRPInfo(req);
-    const passkeys = securityVault.getPasskeys();
+    // Met Supabase: vindbare passkeys, dus geen lijst met sleutels naar een niet-ingelogde browser.
+    const allowCredentials = passkeyStore()
+      ? []
+      : securityVault.getPasskeys().map((pk) => ({ id: pk.id, transports: pk.transports as any }));
 
     const options = await generateAuthenticationOptions({
       rpID,
-      allowCredentials: passkeys.map((pk) => ({
-        id: pk.id,
-        transports: pk.transports as any,
-      })),
-      userVerification: 'preferred',
+      allowCredentials,
+      userVerification: 'required',
     });
 
     securityVault.setChallenge(`auth_${session.id}`, options.challenge);
     res.json(options);
   } catch (error: any) {
-    console.error('WebAuthn auth-options error:', error);
-    res.status(500).json({ error: 'Unable to start passkey authentication.' });
+    console.error('WebAuthn auth-options error:', error?.message || error);
+    res.status(500).json({ error: 'Aanmelden met vingerafdruk lukt nu niet. Gebruik even je wachtwoord.' });
   }
 });
 
@@ -615,7 +686,7 @@ router.post('/webauthn/auth-verify', async (req: Request, res: Response) => {
     const expectedChallenge = securityVault.consumeChallenge(`auth_${session.id}`);
 
     if (!expectedChallenge) {
-      return res.status(400).json({ error: 'Authentication challenge expired or missing.' });
+      return res.status(400).json({ error: 'Dat duurde te lang. Probeer het opnieuw.' });
     }
 
     if (!response || typeof response.id !== 'string' || response.id.length > 2048) {
@@ -623,10 +694,18 @@ router.post('/webauthn/auth-verify', async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'Invalid passkey credential response.' });
     }
 
-    const passkey = securityVault.getPasskey(response.id);
+    const store = passkeyStore();
+    let ownerId: string | null = null;
+    let passkey: PasskeyCredential | undefined;
+    if (store) {
+      const found = await store.findByCredentialId(response.id);
+      if (found) { ownerId = found.ownerId; passkey = found.credential; }
+    } else {
+      passkey = securityVault.getPasskey(response.id);
+    }
     if (!passkey) {
       securityVault.recordFailedAttempt(session.ip);
-      return res.status(400).json({ error: 'Unrecognized passkey credential.' });
+      return res.status(400).json({ error: 'Deze vingerafdruk is niet gekend. Log in met je wachtwoord en stel hem opnieuw in.' });
     }
 
     const publicKeyBytes = new Uint8Array(Buffer.from(passkey.publicKey, 'base64url'));
@@ -645,29 +724,47 @@ router.post('/webauthn/auth-verify', async (req: Request, res: Response) => {
       requireUserVerification: true,
     });
 
-    if (verification.verified) {
-      securityVault.updatePasskeyUsage(passkey.id, verification.authenticationInfo.newCounter);
-      securityVault.deleteChallenge(`auth_${session.id}`);
+    if (!verification.verified) {
+      securityVault.recordFailedAttempt(session.ip);
+      return res.status(400).json({ error: 'Je vingerafdruk kon niet worden bevestigd.' });
+    }
+
+    const newCounter = verification.authenticationInfo.newCounter;
+    // Een teller die achteruit gaat wijst op een gekopieerde sleutel (0 = toestel telt niet).
+    if (newCounter !== 0 && newCounter <= passkey.counter) {
+      securityVault.recordFailedAttempt(session.ip);
+      return res.status(400).json({ error: 'Je vingerafdruk kon niet worden bevestigd.' });
+    }
+    securityVault.deleteChallenge(`auth_${session.id}`);
+
+    if (store && ownerId) {
+      await store.updateUsage(passkey.id, newCounter);
+      // Zelfde veilige afronding als met wachtwoord: nieuwe cookie + duurzame sessie.
+      const outcome = await completeOwnerLogin(req, res, session.id, ownerId, 'passkey');
+      if (!outcome.ok) return res.status(503).json({ error: 'De sessie kon niet veilig worden opgeslagen. Probeer later opnieuw.' });
+      securityVault.clearFailedAttempts(session.ip);
+      securityVault.grantStepUp(outcome.sessionId, 10);
+      securityVault.grantSensitiveUnlock(outcome.sessionId, 15);
+    } else {
+      securityVault.updatePasskeyUsage(passkey.id, newCounter);
       securityVault.clearFailedAttempts(session.ip);
       securityVault.authenticateApp(session.id, 'passkey');
       securityVault.grantStepUp(session.id, 10);
       securityVault.grantSensitiveUnlock(session.id, 15);
-
-      res.json({
-        verified: true,
-        isAppAuthenticated: true,
-        message: 'Passkey authenticated successfully. Biometrics verified via hardware enclave.',
-        stepUpActive: true,
-        sensitiveUnlocked: true,
-      });
-    } else {
-      securityVault.recordFailedAttempt(session.ip);
-      res.status(400).json({ error: 'Passkey authentication signature failed.' });
     }
+
+    res.json({
+      verified: true,
+      success: true,
+      isAppAuthenticated: true,
+      message: 'Welkom terug!',
+      stepUpActive: true,
+      sensitiveUnlocked: true,
+    });
   } catch (error: any) {
-    console.error('WebAuthn auth-verify error:', error);
+    console.error('WebAuthn auth-verify error:', error?.message || error);
     securityVault.recordFailedAttempt(failureKey);
-    res.status(400).json({ error: 'Passkey authentication verification failed.' });
+    res.status(400).json({ error: 'Aanmelden met vingerafdruk is niet gelukt. Gebruik even je wachtwoord.' });
   }
 });
 
@@ -759,20 +856,32 @@ router.post('/sessions/revoke-all-others', requireAppAuth, requireStepUpAuth, (r
 // ----------------------------------------------------
 // 8. Passkey Management
 // ----------------------------------------------------
-router.get('/passkeys', requireAppAuth, (_req: Request, res: Response) => {
-  const passkeys = securityVault.getPasskeys().map((pk) => ({
-    id: pk.id,
-    nickname: pk.nickname,
-    createdAt: pk.createdAt,
-    lastUsedAt: pk.lastUsedAt,
-  }));
-  res.json({ passkeys });
+router.get('/passkeys', requireAppAuth, async (req: Request, res: Response) => {
+  try {
+    const store = passkeyStore();
+    const ownerId = store ? await verifiedOwnerOf(req) : null;
+    const list = store && ownerId ? await store.list(ownerId) : securityVault.getPasskeys();
+    res.json({ passkeys: list.map((pk) => ({ id: pk.id, nickname: pk.nickname, createdAt: pk.createdAt, lastUsedAt: pk.lastUsedAt })) });
+  } catch {
+    res.status(503).json({ error: 'Je vingerafdrukken konden niet worden geladen.' });
+  }
 });
 
-router.delete('/passkeys/:id', requireAppAuth, requireStepUpAuth, (req: Request, res: Response) => {
+router.delete('/passkeys/:id', requireAppAuth, requireStepUpAuth, async (req: Request, res: Response) => {
   const { id } = req.params;
-  const deleted = securityVault.deletePasskey(id);
-  res.json({ success: deleted, message: deleted ? 'Passkey deleted.' : 'Passkey not found.' });
+  try {
+    const store = passkeyStore();
+    let deleted = false;
+    if (store) {
+      const ownerId = await verifiedOwnerOf(req);
+      deleted = ownerId ? await store.delete(ownerId, id) : false;
+      resetPasskeyCountCache();
+    }
+    deleted = securityVault.deletePasskey(id) || deleted;
+    res.json({ success: deleted, message: deleted ? 'Vingerafdruk verwijderd.' : 'Niet gevonden.' });
+  } catch {
+    res.status(503).json({ error: 'Verwijderen lukte niet. Probeer het opnieuw.' });
+  }
 });
 
 // ----------------------------------------------------

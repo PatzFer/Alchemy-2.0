@@ -13,6 +13,10 @@ import { readSupabaseServerConfig } from './supabasePersistence';
 import { SupabaseDurableSessionStore } from './supabaseDurableSessions';
 import { SupabaseSecurityPreferencesStore } from './supabaseSecurityPreferences';
 
+/** Op je eigen toestel blijf je 7 dagen ingelogd zonder gebruik; gevoelige delen vragen apart om bevestiging. */
+export const DEFAULT_INACTIVITY_MINUTES = 7 * 24 * 60;
+export const MAX_INACTIVITY_MINUTES = 30 * 24 * 60;
+
 export interface PasskeyCredential {
   id: string; // Base64URL string
   publicKey: string; // Base64URL string of public key
@@ -40,7 +44,7 @@ export interface ActiveSession {
   isAppAuthenticated: boolean;
   isPreviewMode?: boolean;
   appAuthenticatedAt?: number;
-  inactivityTimeoutMinutes: number; // default 15
+  inactivityTimeoutMinutes: number; // default 7 dagen
   stepUpExpiresAt: number; // epoch ms
   sensitiveUnlockedUntil: number; // epoch ms
   isCurrent?: boolean;
@@ -222,7 +226,7 @@ class SecurityVault {
       authenticatedWith: authMethod,
       isAppAuthenticated: isAppAuthenticated,
       appAuthenticatedAt: isAppAuthenticated ? now : undefined,
-      inactivityTimeoutMinutes: 15,
+      inactivityTimeoutMinutes: DEFAULT_INACTIVITY_MINUTES,
       stepUpExpiresAt: (authMethod === 'passkey' || authMethod === 'totp' || authMethod === 'recovery_code') && isAppAuthenticated
         ? now + 10 * 60 * 1000 // 10 minutes step-up on fresh strong auth
         : 0,
@@ -282,7 +286,7 @@ class SecurityVault {
       }
       // Check inactivity timeout if app is authenticated
       if (session.isAppAuthenticated) {
-        const timeoutMs = (session.inactivityTimeoutMinutes || 15) * 60 * 1000;
+        const timeoutMs = (session.inactivityTimeoutMinutes || DEFAULT_INACTIVITY_MINUTES) * 60 * 1000;
         if (now - (session.lastActivityMs || now) > timeoutMs) {
           session.isAppAuthenticated = false;
           session.stepUpExpiresAt = 0;
@@ -337,7 +341,7 @@ class SecurityVault {
 
   public setSessionTimeout(sessionId: string, minutes: number): void {
     const session = this.sessions.get(sessionId);
-    if (session && minutes >= 1 && minutes <= 240) {
+    if (session && minutes >= 1 && minutes <= MAX_INACTIVITY_MINUTES) {
       session.inactivityTimeoutMinutes = minutes;
     }
   }
@@ -1060,7 +1064,7 @@ export async function restoreDurableSession(req: Request, res: Response, next: N
     );
     const preferences = await new SupabaseSecurityPreferencesStore(config).load(record.owner_id);
     if (preferences) securityVault.updatePermissions(preferences);
-    const timeoutMs = (session.inactivityTimeoutMinutes || 15) * 60 * 1000;
+    const timeoutMs = (session.inactivityTimeoutMinutes || DEFAULT_INACTIVITY_MINUTES) * 60 * 1000;
     if (Date.now() - session.lastActivityMs > timeoutMs) securityVault.lockApp(cookieToken);
     return next();
   } catch {
@@ -1114,7 +1118,7 @@ export async function requireAppAuth(req: Request, res: Response, next: NextFunc
     return res.status(401).json({ error: 'Application authentication required.', authenticationRequired: true });
   }
 
-  const timeoutMs = (activeSession.inactivityTimeoutMinutes || 15) * 60 * 1000;
+  const timeoutMs = (activeSession.inactivityTimeoutMinutes || DEFAULT_INACTIVITY_MINUTES) * 60 * 1000;
   const lastActivity = activeSession.lastActivityMs || 0;
   if (!lastActivity || Date.now() - lastActivity > timeoutMs) {
     securityVault.lockApp(activeSession.id);

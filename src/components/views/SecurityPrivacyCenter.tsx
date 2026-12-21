@@ -223,7 +223,7 @@ export const SecurityPrivacyCenter: React.FC<SecurityPrivacyCenterProps> = ({
       });
       if (res.ok) {
         fetchSecurityData();
-        setNotificationMsg({ type: 'success', text: `Inactivity lock timeout set to ${minutes} minutes.` });
+        setNotificationMsg({ type: 'success', text: `Automatisch vergrendelen na ${minutes >= 1440 ? `${minutes / 1440} dag(en)` : `${minutes} minuten`} zonder gebruik.` });
       }
     } catch (err: any) {
       setNotificationMsg({ type: 'error', text: err.message });
@@ -611,17 +611,17 @@ export const SecurityPrivacyCenter: React.FC<SecurityPrivacyCenterProps> = ({
             <div className="flex items-center justify-between">
               <span className="text-[10px] text-[#8C8377]">Inactivity Timeout</span>
               <div className="flex items-center gap-1">
-                {[5, 15, 30, 60].map((mins) => (
+                {[[15, '15m'], [60, '1u'], [1440, '1 dag'], [10080, '7 dagen']].map(([mins, label]) => (
                   <button
                     key={mins}
-                    onClick={() => handleUpdateTimeout(mins)}
+                    onClick={() => handleUpdateTimeout(mins as number)}
                     className={`px-1.5 py-0.5 rounded text-[10px] font-mono transition cursor-pointer ${
-                      (status?.inactivityTimeoutMinutes || 15) === mins
+                      (status?.inactivityTimeoutMinutes || 10080) === mins
                         ? 'bg-[#2C2825] text-[#FAF8F3] font-semibold'
                         : 'bg-[#F2ECE1] text-[#6D6356] hover:bg-[#E6DEC8]'
                     }`}
                   >
-                    {mins}m
+                    {label}
                   </button>
                 ))}
               </div>
@@ -636,7 +636,7 @@ export const SecurityPrivacyCenter: React.FC<SecurityPrivacyCenterProps> = ({
                 <span>Lock Alchemy Now</span>
               </button>
               <span className="text-[10px] text-[#8C8377] font-mono">
-                {status?.inactivityRemainingSeconds ? `${Math.floor(status.inactivityRemainingSeconds / 60)}m left` : 'Active'}
+                {status?.inactivityRemainingSeconds ? `${status.inactivityRemainingSeconds >= 86400 ? `${Math.floor(status.inactivityRemainingSeconds / 86400)}d` : status.inactivityRemainingSeconds >= 3600 ? `${Math.floor(status.inactivityRemainingSeconds / 3600)}u` : `${Math.floor(status.inactivityRemainingSeconds / 60)}m`} left` : 'Active'}
               </span>
             </div>
           </div>
