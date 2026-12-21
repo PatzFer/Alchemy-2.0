@@ -1059,13 +1059,19 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
                   {filteredOfferings.map((off) => (
                     <div
                       key={off.id}
+                      data-offering={off.id}
                       className="group relative rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-4 space-y-2 shadow-xs flex flex-col justify-between hover:border-[var(--accent-secondary)] transition"
                     >
-                      <div className="space-y-2">
-                        <div className="flex items-start justify-between gap-2">
-                          <h4 className="font-serif text-base font-medium text-[var(--text-primary)] line-clamp-1">{off.title}</h4>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenEditOffering(off)}
+                        className="space-y-2 text-left cursor-pointer"
+                        aria-label={`${off.title} openen en aanpassen`}
+                      >
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h4 className="font-serif text-base font-medium text-[var(--text-primary)] w-full">{off.title}</h4>
                           <span className="text-[10px] uppercase font-semibold px-2 py-0.5 rounded-md bg-[var(--surface-1)] text-[var(--text-secondary)] border border-[var(--border-subtle)] shrink-0">
-                            {off.type}
+                            {({ service: 'Dienst', package: 'Pakket', bespoke: 'Maatwerk', product: 'Product', workshop: 'Workshop' } as Record<string, string>)[off.type] || off.type}
                           </span>
                           <span className={`text-[9px] uppercase font-semibold px-2 py-0.5 rounded-md shrink-0 ${off.status === 'active' ? 'bg-emerald-900/30 text-emerald-300' : off.status === 'archived' ? 'bg-[var(--surface-2)] text-[var(--text-muted)]' : 'bg-amber-900/25 text-amber-200'}`}>
                             {off.status === 'active' ? (isNl ? 'Actief' : 'Active') : off.status === 'archived' ? (isNl ? 'Archief' : 'Archived') : (isNl ? 'Concept' : 'Draft')}
@@ -1084,7 +1090,7 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
                             ))}
                           </ul>
                         )}
-                      </div>
+                      </button>
 
                       <div className="pt-2 border-t border-[#EAE2D3]/60 flex items-center justify-between">
                         <div className="font-mono text-sm font-semibold text-[var(--text-primary)]">
@@ -1096,22 +1102,22 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
                             </span>
                           )}
                         </div>
-                        <div className="flex items-center gap-1 opacity-90 sm:opacity-0 group-hover:opacity-100 transition">
+                        <div className="flex items-center gap-1">
                           <button
                             type="button"
                             onClick={() => handleOpenEditOffering(off)}
-                            className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[#D1A9B9]/20 transition cursor-pointer"
-                            title={isNl ? 'Bewerken' : 'Edit'}
+                            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[#D1A9B9]/20 transition cursor-pointer"
+                            aria-label={`${off.title} aanpassen`}
                           >
-                            <Edit2 className="w-3.5 h-3.5" />
+                            <Edit2 className="w-4 h-4" /> Aanpassen
                           </button>
                           <button
                             type="button"
                             onClick={() => handleDeleteOffering(off.id)}
-                            className="p-1.5 rounded-lg text-[#A05252] hover:bg-[var(--surface-2)] transition cursor-pointer"
-                            title={isNl ? 'Verwijderen' : 'Delete'}
+                            className="p-2 rounded-lg text-[#D08A8A] hover:bg-[var(--surface-2)] transition cursor-pointer"
+                            aria-label={`${off.title} verwijderen`}
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <Trash2 className="w-4 h-4" />
                           </button>
                         </div>
                       </div>
