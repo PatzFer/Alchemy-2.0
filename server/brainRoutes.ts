@@ -583,6 +583,53 @@ STRIKT JSON: {"story":"...","wentWell":["..."],"couldBetter":["..."],"suggestion
 });
 
 /**
+ * POST /api/brain/food-estimate
+ * Eén gerecht (alleen de naam) → geschatte kcal en eiwit voor een normale portie.
+ */
+export function sanitizeFoodEstimate(parsed: unknown): { kcal: number; protein: number } | null {
+  const o = (parsed && typeof parsed === 'object' ? parsed : {}) as Record<string, unknown>;
+  const kcal = Math.round(Number(o.kcal));
+  const protein = Math.round(Number(o.protein) * 10) / 10;
+  if (!Number.isFinite(kcal) || kcal <= 0 || kcal > 3000) return null;
+  return { kcal, protein: Number.isFinite(protein) && protein >= 0 && protein <= 200 ? protein : 0 };
+}
+
+router.post("/food-estimate", requireAppAuth, requireAiRateLimit, async (req: Request, res: Response) => {
+  try {
+    const permissions = securityVault.getPermissions();
+    if (!permissions.allowPersonalDataToAI) {
+      return res.status(403).json({ error: 'Jarvis mag je eten nog niet bekijken. Vul de kcal even zelf in.' });
+    }
+    if (permissions.activeAiProvider === 'local-rules') {
+      return res.status(503).json({ error: 'Jarvis staat op lokaal. Vul de kcal even zelf in.' });
+    }
+    const label = shortText(req.body?.label, 120);
+    if (!label) return res.status(400).json({ error: 'Wat at je? Typ het even.' });
+    const result = await requestConfiguredAiResponse([
+      { role: 'system', content: 'Je schat voedingswaarden voor een gewone portie zoals in België/Portugal gegeten. Geef je beste schatting, ook als het vaag is. STRIKT JSON: {"kcal": getal, "protein": gram eiwit}' },
+      { role: 'user', content: label },
+    ], {
+      provider: permissions.activeAiProvider,
+      geminiApiKey: process.env.GEMINI_API_KEY,
+      geminiModel: process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL,
+      openAiApiKey: process.env.OPENAI_API_KEY,
+      openAiModel: process.env.OPENAI_MODEL,
+      temperature: 0,
+      responseFormat: 'json',
+    });
+    if (!result.available || !result.text) {
+      return res.status(503).json({ error: 'Jarvis kon het nu niet schatten. Vul de kcal even zelf in.' });
+    }
+    const estimate = sanitizeFoodEstimate(parseAiJsonResponse<Record<string, unknown>>(result.text));
+    if (!estimate) return res.status(502).json({ error: 'Jarvis twijfelde te hard. Vul de kcal even zelf in.' });
+    return res.json(estimate);
+  } catch (err: unknown) {
+    console.error("Food estimate error:", err instanceof Error ? err.name : "UnknownError");
+    return res.status(502).json({ error: 'Schatten lukte niet. Vul de kcal even zelf in.' });
+  }
+});
+
+/**
  * POST /api/brain/scale-reading
  * Screenshot van de Renpho-app → leesbare cijfers. Niets wordt bewaard: de app toont eerst een voorstel.
  */

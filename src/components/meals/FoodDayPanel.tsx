@@ -11,6 +11,7 @@ import {
 } from '../../types';
 import { tasteRulesFromProfile } from '../../lib/foodTaste';
 import { estimateRecipePerPortion } from '../../lib/nutritionEstimate';
+import { requestFoodEstimate } from '../../lib/aiService';
 import {
   activeMinutesInLastDays,
   computeDayTargets,
@@ -88,6 +89,8 @@ export const FoodDayPanel: React.FC<FoodDayPanelProps> = ({
   const [manualLabel, setManualLabel] = useState('');
   const [manualKcal, setManualKcal] = useState('');
   const [manualProtein, setManualProtein] = useState('');
+  const [estimating, setEstimating] = useState(false);
+  const [manualNote, setManualNote] = useState('');
   const [showBasis, setShowBasis] = useState(false);
 
   const goal = nutrition.nutritionGoal ?? 'lose_gently';
@@ -124,25 +127,42 @@ export const FoodDayPanel: React.FC<FoodDayPanelProps> = ({
 
   const remove = (id: string) => onUpdateNutrition({ ...nutrition, foodLog: log.filter((entry) => entry.id !== id) });
 
-  const addManual = (event: React.FormEvent) => {
+  const addManual = async (event: React.FormEvent) => {
     event.preventDefault();
-    const kcal = Number(manualKcal.replace(',', '.'));
-    if (!manualLabel.trim() || !Number.isFinite(kcal) || kcal <= 0) return;
-    const protein = Number(manualProtein.replace(',', '.')) || 0;
+    const label = manualLabel.trim();
+    if (!label || estimating) return;
+    let kcal = Number(manualKcal.replace(',', '.'));
+    let protein = Number(manualProtein.replace(',', '.')) || 0;
+    let estimated = false;
+    setManualNote('');
+    if (!manualKcal.trim()) {
+      // Geen kcal ingevuld: Jarvis schat het meteen, zonder omweg via de chat.
+      setEstimating(true);
+      try {
+        const estimate = await requestFoodEstimate(label);
+        kcal = estimate.kcal;
+        if (!manualProtein.trim()) protein = estimate.protein;
+        estimated = true;
+      } catch (err) {
+        setManualNote(err instanceof Error ? err.message : 'Vul de kcal even zelf in.');
+        return;
+      } finally {
+        setEstimating(false);
+      }
+    }
+    if (!Number.isFinite(kcal) || kcal <= 0) {
+      setManualNote('Die kcal snap ik niet. Een getal, zoals 250.');
+      return;
+    }
     // Without more info: split the rest roughly half carbs, half fat (by energy).
     const rest = Math.max(0, kcal - protein * 4);
-    add(makeLogEntry(today, manualLabel.trim(), { kcal, protein, carbs: rest / 2 / 4, fat: rest / 2 / 9 }, 'manual'));
+    add(makeLogEntry(today, label, { kcal, protein, carbs: rest / 2 / 4, fat: rest / 2 / 9 }, 'manual'));
     setManualLabel('');
     setManualKcal('');
     setManualProtein('');
+    setManualNote(estimated ? `Genoteerd, geschat op ~${Math.round(kcal)} kcal en ${Math.round(protein)} g eiwit. Klopt het niet? Verwijder en typ het zelf.` : 'Genoteerd.');
   };
 
-  const askEstimate = () => {
-    if (!onOpenAssistantWithPrompt || !manualLabel.trim()) return;
-    onOpenAssistantWithPrompt(
-      `Schat kort de kcal en eiwit (in gram) van: ${manualLabel.trim()}. Geef één getal voor elk, een normale portie, geen uitleg.`
-    );
-  };
 
   return (
     <div className="space-y-5">
@@ -249,15 +269,13 @@ export const FoodDayPanel: React.FC<FoodDayPanelProps> = ({
               placeholder="eiwit g"
               className="w-24 px-3 py-2 rounded-xl bg-white border border-[#DDD4C5] text-xs text-[#2C2825]"
             />
-            <button type="submit" disabled={!manualLabel.trim() || !manualKcal.trim()} className="px-3 py-2 rounded-xl bg-[#2C2825] text-white text-xs disabled:opacity-40">
-              {isNl ? 'Toevoegen' : 'Add'}
+            <button id="food-manual-add" type="submit" disabled={!manualLabel.trim() || estimating} className="px-4 py-2 rounded-xl bg-[var(--accent-primary)] text-white text-xs font-medium cursor-pointer disabled:opacity-40 disabled:cursor-default">
+              {estimating ? 'Jarvis schat…' : 'Toevoegen'}
             </button>
           </div>
-          {onOpenAssistantWithPrompt && (
-            <button type="button" onClick={askEstimate} disabled={!manualLabel.trim()} className="text-[11px] text-[#8C7654] underline disabled:opacity-40">
-              {isNl ? 'Geen idee hoeveel? Laat Jarvis schatten' : 'No idea? Ask Jarvis to estimate'}
-            </button>
-          )}
+          <p className="text-[11px] text-[#70665A]" aria-live="polite">
+            {manualNote || (manualLabel.trim() && !manualKcal.trim() ? 'Geen idee hoeveel? Laat kcal leeg, Jarvis schat het.' : '')}
+          </p>
         </form>
       </section>
 

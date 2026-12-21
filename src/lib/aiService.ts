@@ -275,3 +275,22 @@ export async function requestWeekReview(facts: unknown): Promise<{ story: string
   const list = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
   return { story: payload.story, wentWell: list(payload.wentWell), couldBetter: list(payload.couldBetter), suggestions: list(payload.suggestions) };
 }
+
+/** Schat kcal en eiwit van één gerecht (alleen de naam gaat mee). */
+export async function requestFoodEstimate(label: string): Promise<{ kcal: number; protein: number }> {
+  let res: Response;
+  try {
+    res = await fetch('/api/brain/food-estimate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ label }),
+    });
+  } catch {
+    throw new Error('Geen verbinding. Vul de kcal even zelf in.');
+  }
+  const payload = await res.json().catch(() => null);
+  if (!res.ok || !payload || typeof payload.kcal !== 'number') {
+    throw new Error(payload?.error || 'Jarvis kon het nu niet schatten. Vul de kcal even zelf in.');
+  }
+  return { kcal: payload.kcal, protein: Number(payload.protein) || 0 };
+}

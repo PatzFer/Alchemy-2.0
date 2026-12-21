@@ -18,3 +18,12 @@ test('week facts: only known numbers and short titles reach the AI', () => {
   assert.deepEqual(f.bewegingSoorten, ['Pilates']);
   assert.deepEqual(sanitizeWeekFacts(null).doelen, []);
 });
+
+test('food estimate: only sane numbers are accepted', async () => {
+  const { sanitizeFoodEstimate } = await import('./brainRoutes');
+  assert.deepEqual(sanitizeFoodEstimate({ kcal: '260.4', protein: 7.26 }), { kcal: 260, protein: 7.3 });
+  assert.deepEqual(sanitizeFoodEstimate({ kcal: 200, protein: -3 }), { kcal: 200, protein: 0 });
+  assert.equal(sanitizeFoodEstimate({ kcal: 0 }), null);
+  assert.equal(sanitizeFoodEstimate({ kcal: 99999 }), null);
+  assert.equal(sanitizeFoodEstimate('nonsense'), null);
+});

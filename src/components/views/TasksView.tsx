@@ -17,6 +17,7 @@ import { Task, Realm, ActiveWorldFilter, Goal, Project } from '../../types';
 import { filterTaskList } from '../../lib/taskListFilters';
 import { validateTaskInput } from '../../lib/taskValidation';
 import { isValidCalendarDate } from '../../lib/calendarDate';
+import { taskProgress } from '../../lib/taskProgress';
 
 const getLocalDateString = (date = new Date()): string => {
   const year = date.getFullYear();
@@ -364,7 +365,7 @@ export const TasksView: React.FC<TasksViewProps> = ({
                               : 'bg-[var(--border-subtle)] text-[var(--text-secondary)]'
                           }`}
                         >
-                          {task.realm === 'mariluna' ? 'Mariluna' : 'Personal'}
+                          {task.realm === 'mariluna' ? 'Mariluna' : 'Privé'}
                         </span>
 
                         <span className="text-[10px] text-[var(--text-muted)] capitalize">
@@ -396,6 +397,37 @@ export const TasksView: React.FC<TasksViewProps> = ({
                       )}
 
                       {/* Subtasks listing */}
+                      {(() => {
+                        const progress = taskProgress(task.subtasks, isCompleted);
+                        if (!progress) return null;
+                        return (
+                          <div className="mt-3" data-task-progress={task.id}>
+                            <div className="flex items-center justify-between text-[11px] text-[var(--text-secondary)] mb-1">
+                              <span>{progress.done} van {progress.total} stapjes</span>
+                              <span className="font-medium text-[var(--text-primary)]">{progress.percent}%</span>
+                            </div>
+                            <div
+                              className="h-2 rounded-full bg-[var(--surface-2)] overflow-hidden"
+                              role="progressbar"
+                              aria-valuemin={0}
+                              aria-valuemax={100}
+                              aria-valuenow={progress.percent}
+                              aria-label={`${task.title}: ${progress.percent}% klaar`}
+                            >
+                              <div className="h-full rounded-full bg-[var(--accent-secondary)] transition-all duration-500" style={{ width: `${progress.percent}%` }} />
+                            </div>
+                            {progress.percent === 100 && !isCompleted && (
+                              <button
+                                type="button"
+                                onClick={() => onToggleTask(task.id)}
+                                className="mt-2 text-[11px] font-medium text-[var(--accent-secondary)] underline cursor-pointer"
+                              >
+                                Alles afgevinkt. Taak meteen afronden?
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })()}
                       {(task.subtasks || []).length > 0 && (
                         <div className="mt-3 pt-2.5 border-t border-[var(--border-subtle)] space-y-1.5">
                           {(task.subtasks || []).map((st) => (

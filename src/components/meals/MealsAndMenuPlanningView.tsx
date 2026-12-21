@@ -398,16 +398,6 @@ export const MealsAndMenuPlanningView: React.FC<MealsAndMenuPlanningViewProps> =
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => setIsThursdayModalOpen(true)}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#2C2825] text-[#FAF8F5] text-xs font-medium hover:bg-[#433D38] transition shadow-xs cursor-pointer"
-            >
-              <Calendar className="w-3.5 h-3.5 text-[#E6D7BD]" />
-              <span>Weekmenu plannen</span>
-            </button>
-          </div>
         </div>
 
         {/* Strict Exclusion & Privacy Badge */}
