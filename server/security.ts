@@ -57,7 +57,7 @@ export interface SecurityPermissions {
   allowMarilunaDataToAI: boolean;
   allowFinancialDataToAI: boolean;
   allowWellbeingDataToAI: boolean; // default FALSE - strictly quarantined
-  activeAiProvider: 'openai-server' | 'gemini-server' | 'local-rules';
+  activeAiProvider: 'openai-server' | 'gemini-server' | 'anthropic-server' | 'local-rules';
 }
 
 export interface RecoveryCodeItem {
@@ -628,7 +628,7 @@ class SecurityVault {
         (allowed as any)[key] = updates[key];
       }
     }
-    if (updates.activeAiProvider === 'openai-server' || updates.activeAiProvider === 'gemini-server' || updates.activeAiProvider === 'local-rules') {
+    if (updates.activeAiProvider === 'openai-server' || updates.activeAiProvider === 'gemini-server' || updates.activeAiProvider === 'anthropic-server' || updates.activeAiProvider === 'local-rules') {
       allowed.activeAiProvider = updates.activeAiProvider;
     }
 

@@ -7,6 +7,7 @@ import {
   formatAiFailureResponse,
   isTransientAiFailure,
   parseAiJsonResponse,
+  providerLabel,
   requestConfiguredAiResponse,
   type AiTextMessage,
 } from "./server/aiProvider";
@@ -268,7 +269,7 @@ REAL SYSTEM CONTEXT PROVIDED:
       return res.json({
         role: "assistant",
         content: aiResult.text,
-        provider: aiResult.provider === "gemini-server" ? "gemini" : "openai",
+        provider: aiResult.provider === "gemini-server" ? "gemini" : aiResult.provider === "anthropic-server" ? "claude" : "openai",
         model: aiResult.model,
       });
     }
@@ -276,20 +277,20 @@ REAL SYSTEM CONTEXT PROVIDED:
     if (isTransientAiFailure(aiResult.reason)) {
       // Busy or slow provider: answer from the same privacy-filtered context with the
       // deterministic local rules, clearly labelled so it is never mistaken for live AI.
-      const providerLabel = provider === "openai-server" ? "OpenAI" : "Gemini";
+      const busyLabel = providerLabel(provider);
       const localResp = buildIntentAwareResponse(intentObj, lastUserMsg, sanitizedContext, world);
       return res.json({
         role: "assistant",
         content: isDutch
-          ? `[${providerLabel} is tijdelijk druk – antwoord van de lokale regels] ${localResp}`
-          : `[${providerLabel} is temporarily busy – answer from local rules] ${localResp}`,
+          ? `[${busyLabel} is tijdelijk druk – antwoord van de lokale regels] ${localResp}`
+          : `[${busyLabel} is temporarily busy – answer from local rules] ${localResp}`,
         provider: "local",
         providerStatus: "provider_busy_local_fallback",
       });
     }
 
     const failure = formatAiFailureResponse(aiResult.reason, {
-      providerLabel: provider === "openai-server" ? "OpenAI" : "Gemini",
+      providerLabel: providerLabel(provider),
       language: isDutch ? "nl" : "en",
       target: "chat",
     });
@@ -370,7 +371,7 @@ Return valid JSON with:
 
     if (!result.available || !result.text) {
       const failure = formatAiFailureResponse(result.reason, {
-        providerLabel: permissions.activeAiProvider === 'openai-server' ? 'OpenAI' : 'Gemini',
+        providerLabel: providerLabel(permissions.activeAiProvider),
         language: 'nl',
         target: 'plan',
       });
@@ -437,7 +438,7 @@ Return only valid JSON as an array of objects with keys: title, durationMins, su
 
     if (!result.available || !result.text) {
       const failure = formatAiFailureResponse(result.reason, {
-        providerLabel: permissions.activeAiProvider === 'openai-server' ? 'OpenAI' : 'Gemini',
+        providerLabel: providerLabel(permissions.activeAiProvider),
         language: 'nl',
         target: 'goal',
       });
@@ -508,7 +509,7 @@ Provide thoughtful synthesis in valid JSON:
 
     if (!result.available || !result.text) {
       const failure = formatAiFailureResponse(result.reason, {
-        providerLabel: permissions.activeAiProvider === 'openai-server' ? 'OpenAI' : 'Gemini',
+        providerLabel: providerLabel(permissions.activeAiProvider),
         language: 'nl',
         target: 'idea',
       });

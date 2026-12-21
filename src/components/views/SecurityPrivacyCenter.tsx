@@ -68,6 +68,8 @@ interface SecurityStatusResponse {
     openAiConfigured: boolean;
     geminiModel: string;
     openAiModel: string | null;
+    anthropicConfigured?: boolean;
+    anthropicModel?: string;
   };
   permissions: {
     calendarRead: boolean;
@@ -80,7 +82,7 @@ interface SecurityStatusResponse {
     allowMarilunaDataToAI: boolean;
     allowFinancialDataToAI: boolean;
     allowWellbeingDataToAI: boolean;
-    activeAiProvider: 'openai-server' | 'gemini-server' | 'local-rules';
+    activeAiProvider: 'openai-server' | 'gemini-server' | 'anthropic-server' | 'local-rules';
   };
 }
 
@@ -1160,6 +1162,7 @@ export const SecurityPrivacyCenter: React.FC<SecurityPrivacyCenterProps> = ({
               <option value="local-rules">Local privacy mode — no external AI processing</option>
               <option value="gemini-server">Gemini (Primary) — only with separate consent and server key</option>
               <option value="openai-server">OpenAI (Optional) — only with separate consent and server key</option>
+              <option value="anthropic-server">Claude (Optional) — only with separate consent and server key</option>
             </select>
             <p className="text-[11px] text-[#6E655A] font-light leading-relaxed">
               The selected provider is used only when the relevant workspace permission is enabled. Local mode uses deterministic on-server rules. Gemini and OpenAI keys stay on the server; usage limits and possible charges depend on the provider and account tier.
@@ -1173,6 +1176,10 @@ export const SecurityPrivacyCenter: React.FC<SecurityPrivacyCenterProps> = ({
                   ? status.aiProviderStatus?.openAiConfigured
                     ? `OpenAI key and model detected · ${status.aiProviderStatus.openAiModel}`
                     : 'OpenAI selected · server key/model not configured'
+                  : status?.permissions.activeAiProvider === 'anthropic-server'
+                    ? status.aiProviderStatus?.anthropicConfigured
+                      ? `Claude key detected · ${status.aiProviderStatus.anthropicModel}`
+                      : 'Claude selected · server key not configured'
                   : `Local privacy mode · deterministic on-server rules${status?.aiProviderStatus?.geminiConfigured ? ` (Gemini ready: ${status.aiProviderStatus.geminiModel})` : ''}`}
             </div>
             <div role="note" className="rounded-lg border border-[#E4D6B8] bg-[#F7F1E5] p-3 text-[11px] leading-relaxed text-[#65553F]">

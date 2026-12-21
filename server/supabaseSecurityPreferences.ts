@@ -11,7 +11,7 @@ export interface DurableSecurityPreferences {
   allowMarilunaDataToAI: boolean;
   allowFinancialDataToAI: boolean;
   allowWellbeingDataToAI: boolean;
-  activeAiProvider: 'openai-server' | 'gemini-server' | 'local-rules';
+  activeAiProvider: 'openai-server' | 'gemini-server' | 'anthropic-server' | 'local-rules';
 }
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -34,7 +34,7 @@ export function isDurableSecurityPreferences(value: unknown): value is DurableSe
     BOOLEAN_KEYS.every((key) => typeof item[key] === 'boolean') &&
     item.aiRequiresConfirmationForModifications === true &&
     item.aiRequiresConfirmationForDestructive === true &&
-    ['openai-server', 'gemini-server', 'local-rules'].includes(String(item.activeAiProvider));
+    ['openai-server', 'gemini-server', 'anthropic-server', 'local-rules'].includes(String(item.activeAiProvider));
 }
 
 /** Server-only owner-scoped security preferences, with immutable AI confirmation safeguards. */

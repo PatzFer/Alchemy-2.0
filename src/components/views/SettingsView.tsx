@@ -99,8 +99,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [newMemoryContent, setNewMemoryContent] = useState('');
   const [newMemoryCategory, setNewMemoryCategory] = useState('Lifestyle & Energy');
   const [newMemoryRealm, setNewMemoryRealm] = useState<Realm>('personal');
-  const [aiProvider, setAiProvider] = useState<'local-rules' | 'gemini-server' | 'openai-server'>('local-rules');
-  const [aiProviderReady, setAiProviderReady] = useState<{ gemini: boolean; openai: boolean }>({ gemini: false, openai: false });
+  const [aiProvider, setAiProvider] = useState<'local-rules' | 'gemini-server' | 'openai-server' | 'anthropic-server'>('local-rules');
+  const [aiProviderReady, setAiProviderReady] = useState<{ gemini: boolean; openai: boolean; anthropic: boolean }>({ gemini: false, openai: false, anthropic: false });
   const [aiProviderBusy, setAiProviderBusy] = useState(false);
   const [aiProviderMessage, setAiProviderMessage] = useState('');
   const [aiDomainConsent, setAiDomainConsent] = useState<{ allowPersonalDataToAI: boolean; allowMarilunaDataToAI: boolean }>({ allowPersonalDataToAI: false, allowMarilunaDataToAI: false });
@@ -119,7 +119,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           allowPersonalDataToAI: Boolean(data.permissions.allowPersonalDataToAI),
           allowMarilunaDataToAI: Boolean(data.permissions.allowMarilunaDataToAI),
         });
-        setAiProviderReady({ gemini: Boolean(data.aiProviderStatus?.geminiConfigured), openai: Boolean(data.aiProviderStatus?.openAiConfigured) });
+        setAiProviderReady({ gemini: Boolean(data.aiProviderStatus?.geminiConfigured), openai: Boolean(data.aiProviderStatus?.openAiConfigured), anthropic: Boolean(data.aiProviderStatus?.anthropicConfigured) });
       })
       .catch(() => { if (!cancelled) setAiProviderMessage('Jarvis-instellingen zijn momenteel niet bereikbaar.'); });
     return () => { cancelled = true; };
@@ -138,7 +138,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     return result as { success: true; durable?: boolean; permissions?: Record<string, any> };
   };
 
-  const handleAiProviderChange = async (provider: 'local-rules' | 'gemini-server' | 'openai-server') => {
+  const handleAiProviderChange = async (provider: 'local-rules' | 'gemini-server' | 'openai-server' | 'anthropic-server') => {
     const previous = aiProvider;
     setAiProvider(provider);
     setAiProviderBusy(true);
@@ -297,13 +297,20 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
           <label htmlFor="jarvis-ai-provider" className="block text-xs font-medium text-[var(--text-primary)]">AI-provider</label>
           <select id="jarvis-ai-provider" value={aiProvider} disabled={aiProviderBusy}
-            onChange={(event) => handleAiProviderChange(event.target.value as 'local-rules' | 'gemini-server' | 'openai-server')}
+            onChange={(event) => handleAiProviderChange(event.target.value as 'local-rules' | 'gemini-server' | 'openai-server' | 'anthropic-server')}
             className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-1)] px-3 py-2.5 text-xs text-[var(--text-primary)] disabled:opacity-60">
             <option value="local-rules">Lokale privacymodus (geen externe AI)</option>
             <option value="gemini-server">Google Gemini {aiProviderReady.gemini ? '— serverkey gevonden' : '— serverkey niet bevestigd'}</option>
-            <option value="openai-server">OpenAI {aiProviderReady.openai ? '— serverkey en model gevonden' : '— serverkey/model niet bevestigd'}</option>
+            <option value="openai-server">ChatGPT (OpenAI) {aiProviderReady.openai ? '— serverkey en model gevonden' : '— serverkey/model niet bevestigd'}</option>
+            <option value="anthropic-server">Claude (Anthropic) {aiProviderReady.anthropic ? '— serverkey gevonden' : '— serverkey niet bevestigd'}</option>
           </select>
-          <p className="text-[11px] text-[var(--text-secondary)]">Gemini en OpenAI worden alleen gebruikt wanneer de relevante domeintoestemming actief is. Externe AI kan promptinhoud en toegestane context ontvangen; controleer de voorwaarden en mogelijke kosten van de gekozen provider.</p>
+          {aiProvider !== 'local-rules' && !(aiProvider === 'gemini-server' ? aiProviderReady.gemini : aiProvider === 'openai-server' ? aiProviderReady.openai : aiProviderReady.anthropic) && (
+            <p id="jarvis-ai-provider-missing-key" className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-1)] px-3 py-2 text-[11px] text-[var(--text-primary)]">Let op: voor deze AI staat nog geen sleutel op de server. Jarvis kan dan niets vragen. Kies een andere, of laat de sleutel eerst instellen.</p>
+          )}
+          {aiProvider === 'openai-server' && (
+            <p className="text-[11px] text-[var(--text-secondary)]">ChatGPT kan nog niet naar foto's kijken (kledingcheck, kleurencheck, weegschaal). Daarvoor heb je Gemini of Claude nodig.</p>
+          )}
+          <p className="text-[11px] text-[var(--text-secondary)]">Gemini, ChatGPT en Claude worden alleen gebruikt wanneer de relevante domeintoestemming actief is. Externe AI kan promptinhoud en toegestane context ontvangen; controleer de voorwaarden en mogelijke kosten van de gekozen provider.</p>
           {aiProvider !== 'local-rules' && (
             <fieldset className="space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-3">
               <legend className="px-1 text-xs font-medium text-[var(--text-primary)]">Domeintoestemming</legend>

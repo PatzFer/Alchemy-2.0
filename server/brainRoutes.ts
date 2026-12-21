@@ -4,7 +4,10 @@ import {
   formatAiFailureResponse,
   parseAiJsonResponse,
   requestConfiguredAiResponse,
-  requestGeminiVisionResponse,
+  requestVisionResponse,
+  providerLabel,
+  providerConfigured,
+  providerSupportsVision,
 } from "./aiProvider";
 import { classifyIntent, buildIntentAwareResponse, isDutchMessage } from "./brainEngine";
 import { requireAppAuth, requireAiRateLimit, securityVault } from "./security";
@@ -178,7 +181,7 @@ Geef uitsluitend geldige JSON terug:
 
     if (!result.available || !result.text) {
       const failure = formatAiFailureResponse(result.reason, {
-        providerLabel: permissions.activeAiProvider === 'openai-server' ? 'OpenAI' : 'Gemini',
+        providerLabel: providerLabel(permissions.activeAiProvider),
         language: 'nl',
         target: 'split',
       });
@@ -279,7 +282,7 @@ Geef een kort, doordacht, warm en praktisch antwoord in ${isDutch ? "helder Nede
 
     if (!result.available || !result.text) {
       const failure = formatAiFailureResponse(result.reason, {
-        providerLabel: permissions.activeAiProvider === 'openai-server' ? 'OpenAI' : 'Gemini',
+        providerLabel: providerLabel(permissions.activeAiProvider),
         language: isDutch ? 'nl' : 'en',
         target: 'query',
       });
@@ -312,9 +315,9 @@ router.post("/evaluate-styling", requireAppAuth, requireAiRateLimit, async (req:
     if (typeof imageBase64 !== 'string' || !imageBase64.trim()) {
       return res.status(400).json({ error: 'Voeg eerst een foto toe voor een visuele kledingbeoordeling.' });
     }
-    if (permissions.activeAiProvider !== 'gemini-server' || !process.env.GEMINI_API_KEY?.trim()) {
+    if (!providerSupportsVision(permissions.activeAiProvider) || !providerConfigured(permissions.activeAiProvider)) {
       return res.status(503).json({
-        error: 'Visuele kledinganalyse vereist Gemini met een server-side API-sleutel. Er is geen nepbeoordeling gegenereerd.',
+        error: 'Foto\'s bekijken kan met Gemini of Claude, met een sleutel op de server. Er is geen nepbeoordeling gegenereerd.',
       });
     }
 
@@ -363,7 +366,7 @@ Profiel: ${JSON.stringify(safeProfileContext)}`;
       userPromptText += `\nProductlink (alleen ter referentie): ${safeUrl}`;
     }
 
-    const result = await requestGeminiVisionResponse({
+    const result = await requestVisionResponse(permissions.activeAiProvider, {
       geminiApiKey: process.env.GEMINI_API_KEY,
       geminiModel: process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL,
       imageBase64,
@@ -376,7 +379,7 @@ Profiel: ${JSON.stringify(safeProfileContext)}`;
 
     if (!result.available || !result.text) {
       const failure = formatAiFailureResponse(result.reason, {
-        providerLabel: 'Gemini',
+        providerLabel: providerLabel(permissions.activeAiProvider),
         language: 'nl',
         target: 'vision',
       });
@@ -434,8 +437,8 @@ router.post("/colour-check", requireAppAuth, requireAiRateLimit, async (req: Req
     if (typeof imageBase64 !== 'string' || !imageBase64.trim()) {
       return res.status(400).json({ error: 'Voeg eerst een selfie toe.' });
     }
-    if (permissions.activeAiProvider !== 'gemini-server' || !process.env.GEMINI_API_KEY?.trim()) {
-      return res.status(503).json({ error: 'De kleurencheck heeft Gemini nodig. Er is niets geschat.' });
+    if (!providerSupportsVision(permissions.activeAiProvider) || !providerConfigured(permissions.activeAiProvider)) {
+      return res.status(503).json({ error: 'De kleurencheck heeft Gemini of Claude nodig. Er is niets geschat.' });
     }
 
     const COLOUR_PROMPT = `Je bent Jarvis, een nuchtere vriendin die veel weet van kleuranalyse en make-up. Je bekijkt een selfie van Patricia.
@@ -465,7 +468,7 @@ STRIKT JSON:
 }`;
 
     const safeHair = typeof hairNote === 'string' ? hairNote.trim().slice(0, 200) : '';
-    const result = await requestGeminiVisionResponse({
+    const result = await requestVisionResponse(permissions.activeAiProvider, {
       geminiApiKey: process.env.GEMINI_API_KEY,
       geminiModel: process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL,
       imageBase64,
@@ -477,7 +480,7 @@ STRIKT JSON:
     });
 
     if (!result.available || !result.text) {
-      const failure = formatAiFailureResponse(result.reason, { providerLabel: 'Gemini', language: 'nl', target: 'vision' });
+      const failure = formatAiFailureResponse(result.reason, { providerLabel: providerLabel(permissions.activeAiProvider), language: 'nl', target: 'vision' });
       return res.status(failure.statusCode).json({ error: failure.message, providerStatus: result.reason });
     }
     const parsed = parseAiJsonResponse<Record<string, unknown>>(result.text);
@@ -566,7 +569,7 @@ STRIKT JSON: {"story":"...","wentWell":["..."],"couldBetter":["..."],"suggestion
       responseFormat: 'json',
     });
     if (!result.available || !result.text) {
-      const failure = formatAiFailureResponse(result.reason, { providerLabel: permissions.activeAiProvider === 'openai-server' ? 'OpenAI' : 'Gemini', language: 'nl', target: 'query' });
+      const failure = formatAiFailureResponse(result.reason, { providerLabel: providerLabel(permissions.activeAiProvider), language: 'nl', target: 'query' });
       return res.status(failure.statusCode).json({ error: failure.message, providerStatus: result.reason });
     }
     const parsed = parseAiJsonResponse<Record<string, unknown>>(result.text);
@@ -643,8 +646,8 @@ router.post("/scale-reading", requireAppAuth, requireAiRateLimit, async (req: Re
     if (typeof imageBase64 !== 'string' || !imageBase64.trim()) {
       return res.status(400).json({ error: 'Voeg eerst een screenshot toe.' });
     }
-    if (permissions.activeAiProvider !== 'gemini-server' || !process.env.GEMINI_API_KEY?.trim()) {
-      return res.status(503).json({ error: 'Screenshots lezen heeft Gemini nodig. Typ de cijfers gerust zelf in.' });
+    if (!providerSupportsVision(permissions.activeAiProvider) || !providerConfigured(permissions.activeAiProvider)) {
+      return res.status(503).json({ error: 'Screenshots lezen heeft Gemini of Claude nodig. Typ de cijfers gerust zelf in.' });
     }
     const safeToday = typeof today === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(today) ? today : '';
 
@@ -664,7 +667,7 @@ STRIKT JSON:
 { "date": "YYYY-MM-DD", "weightKg": 0, "weightUnit": "kg" | "lb", "bodyFatPercentage": 0, "muscleMassPercentage": 0, "hydrationPercentage": 0, "visceralFat": 0, "bmrKcal": 0, "notAScale": false, "unsure": "wat je niet goed kon lezen, of lege string" }
 Is het geen weegschaal-screenshot, zet dan notAScale op true.`;
 
-    const result = await requestGeminiVisionResponse({
+    const result = await requestVisionResponse(permissions.activeAiProvider, {
       geminiApiKey: process.env.GEMINI_API_KEY,
       geminiModel: process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL,
       imageBase64,
@@ -675,7 +678,7 @@ Is het geen weegschaal-screenshot, zet dan notAScale op true.`;
       temperature: 0,
     });
     if (!result.available || !result.text) {
-      const failure = formatAiFailureResponse(result.reason, { providerLabel: 'Gemini', language: 'nl', target: 'vision' });
+      const failure = formatAiFailureResponse(result.reason, { providerLabel: providerLabel(permissions.activeAiProvider), language: 'nl', target: 'vision' });
       return res.status(failure.statusCode).json({ error: failure.message, providerStatus: result.reason });
     }
     const parsed = parseAiJsonResponse<Record<string, unknown>>(result.text);

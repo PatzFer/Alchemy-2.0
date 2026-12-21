@@ -1,7 +1,8 @@
 import { GoogleGenAI } from '@google/genai';
 import { requestOpenAIResponse } from './openaiProvider';
+import { requestAnthropicResponse, type AnthropicImage } from './anthropicProvider';
 
-export type ConfiguredAiProvider = 'gemini-server' | 'openai-server';
+export type ConfiguredAiProvider = 'gemini-server' | 'openai-server' | 'anthropic-server';
 export type AiProviderSelection = ConfiguredAiProvider | 'local-rules';
 
 export interface AiTextMessage {
@@ -56,6 +57,9 @@ export interface ConfiguredAiOptions {
   geminiModel?: string;
   openAiApiKey?: string;
   openAiModel?: string;
+  /** Standaard uit process.env.ANTHROPIC_API_KEY / ANTHROPIC_MODEL. */
+  anthropicApiKey?: string;
+  anthropicModel?: string;
   responseFormat?: 'text' | 'json';
   temperature?: number;
   maxOutputTokens?: number;
@@ -82,6 +86,27 @@ export interface GeminiVisionOptions {
   retryBaseDelayMs?: number;
   sleep?: (ms: number) => Promise<void>;
   geminiClient?: GeminiClientLike;
+}
+
+/** Leesbare naam van de gekozen AI, voor meldingen aan Patricia. */
+export function providerLabel(provider: AiProviderSelection | string | undefined): string {
+  if (provider === 'openai-server') return 'ChatGPT';
+  if (provider === 'anthropic-server') return 'Claude';
+  if (provider === 'local-rules') return 'de lokale modus';
+  return 'Gemini';
+}
+
+/** Heeft de gekozen AI een sleutel op de server? (Er wordt niets getoond, alleen ja/nee.) */
+export function providerConfigured(provider: AiProviderSelection | string | undefined, env: NodeJS.ProcessEnv = process.env): boolean {
+  if (provider === 'openai-server') return !!env.OPENAI_API_KEY?.trim() && !!env.OPENAI_MODEL?.trim();
+  if (provider === 'anthropic-server') return !!env.ANTHROPIC_API_KEY?.trim();
+  if (provider === 'gemini-server') return !!env.GEMINI_API_KEY?.trim();
+  return false;
+}
+
+/** Kan deze AI naar foto's kijken? Gemini en Claude wel; ChatGPT is hier (nog) niet voor gekoppeld. */
+export function providerSupportsVision(provider: AiProviderSelection | string | undefined): boolean {
+  return provider === 'gemini-server' || provider === 'anthropic-server';
 }
 
 export const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
@@ -457,7 +482,7 @@ export function formatAiFailureResponse(
     return {
       statusCode: 429,
       message: isDutch
-        ? `${providerLabel} heeft de beschikbare API-quota bereikt. Opnieuw proberen helpt pas wanneer de limiet is gereset of aangepast. Controleer je gratis gebruikslimiet in Google AI Studio. Er is niets gewijzigd.`
+        ? `${providerLabel} heeft de beschikbare API-quota bereikt. Opnieuw proberen helpt pas wanneer de limiet is gereset of aangepast. ${providerLabel === 'Gemini' ? 'Controleer je gratis gebruikslimiet in Google AI Studio.' : 'Controleer je tegoed en limiet bij de aanbieder.'} Er is niets gewijzigd.`
         : `${providerLabel} has reached the available API quota. Retrying will only help after the limit resets or changes. Check your free usage limits in Google AI Studio. Nothing was changed.`,
     };
   }
@@ -536,6 +561,17 @@ export async function requestConfiguredAiResponse(
     };
   }
 
+  if (options.provider === 'anthropic-server') {
+    const result = await requestAnthropicResponse(messages, {
+      apiKey: options.anthropicApiKey ?? process.env.ANTHROPIC_API_KEY,
+      model: options.anthropicModel ?? process.env.ANTHROPIC_MODEL,
+      responseFormat: options.responseFormat,
+      maxOutputTokens: options.maxOutputTokens ? Math.max(options.maxOutputTokens, 4096) : undefined,
+      timeoutMs: options.timeoutMs,
+    });
+    return { ...result, provider: 'anthropic-server' };
+  }
+
   if (options.provider === 'openai-server') {
     const result = await requestOpenAIResponse(messages, {
       apiKey: options.openAiApiKey,
@@ -600,6 +636,50 @@ export async function requestConfiguredAiResponse(
     }),
     options,
   );
+}
+
+/**
+ * Kijkt met de gekozen AI naar een foto. Gemini of Claude; andere keuzes geven missing_configuration.
+ */
+export async function requestVisionResponse(
+  provider: AiProviderSelection,
+  options: GeminiVisionOptions & { anthropicApiKey?: string; anthropicModel?: string },
+): Promise<ConfiguredAiResult> {
+  if (provider === 'gemini-server') return requestGeminiVisionResponse(options);
+  if (provider !== 'anthropic-server') {
+    return { available: false, text: null, provider, reason: provider === 'local-rules' ? 'local_mode' : 'missing_configuration' };
+  }
+  const image = normalizeVisionImage(options.imageBase64, options.mimeType);
+  const promptText = typeof options.promptText === 'string' ? options.promptText.trim() : '';
+  if (!image || !promptText || promptText.length > 20000) {
+    return { available: false, text: null, provider, reason: 'invalid_response' };
+  }
+  const messages: AiTextMessage[] = [
+    ...(options.systemInstruction ? [{ role: 'system' as const, content: options.systemInstruction }] : []),
+    { role: 'user', content: promptText },
+  ];
+  const result = await requestAnthropicResponse(messages, {
+    apiKey: options.anthropicApiKey ?? process.env.ANTHROPIC_API_KEY,
+    model: options.anthropicModel ?? process.env.ANTHROPIC_MODEL,
+    responseFormat: options.responseFormat,
+    timeoutMs: options.timeoutMs,
+    image,
+  });
+  return { ...result, provider: 'anthropic-server' };
+}
+
+function normalizeVisionImage(imageBase64: unknown, mimeType?: string): AnthropicImage | null {
+  const rawImage = typeof imageBase64 === 'string' ? imageBase64.trim() : '';
+  const dataUriMatch = rawImage.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+  const resolvedMime = (dataUriMatch ? dataUriMatch[1] : mimeType || 'image/jpeg').toLowerCase();
+  const cleanBase64 = (dataUriMatch ? dataUriMatch[2] : rawImage).replace(/[\r\n]/g, '').trim();
+  if (
+    !ALLOWED_IMAGE_MIME_TYPES.has(resolvedMime) ||
+    !cleanBase64 ||
+    cleanBase64.length > 10_000_000 ||
+    !/^[A-Za-z0-9+/=]+$/.test(cleanBase64)
+  ) return null;
+  return { base64: cleanBase64, mimeType: resolvedMime as AnthropicImage['mimeType'] };
 }
 
 /**
