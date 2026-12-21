@@ -1187,3 +1187,27 @@ export function generateShoppingListFromPlan(
 
   return shoppingItems;
 }
+
+/**
+ * A new weekly plan replaces the plan's own items, but keeps what she added herself
+ * (manual items, "Wat kan ik maken?" items) as long as they are not ticked off.
+ */
+export function keepOwnShoppingItems(
+  fromNewPlan: ShoppingListItem[],
+  current: ShoppingListItem[],
+  previousPlan?: WeeklyMenuPlan,
+  recipes: Recipe[] = CURATED_RECIPES
+): ShoppingListItem[] {
+  const previousPlanRecipeNames = new Set(
+    (previousPlan?.days || [])
+      .map((day) => recipes.find((recipe) => recipe.id === day.recipeId)?.name)
+      .filter((name): name is string => Boolean(name))
+  );
+  const own = current.filter(
+    (item) =>
+      !item.checked &&
+      !(item.sourceRecipeNames || []).some((name) => previousPlanRecipeNames.has(name))
+  );
+  const names = new Set(fromNewPlan.map((item) => item.name.toLocaleLowerCase('nl')));
+  return [...fromNewPlan, ...own.filter((item) => !names.has(item.name.toLocaleLowerCase('nl')))];
+}

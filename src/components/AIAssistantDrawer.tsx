@@ -1,3 +1,5 @@
+import { tasteRulesFromProfile } from '../lib/foodTaste';
+import { totalsForDay } from '../lib/nutritionTargets';
 import React, { useState, useRef, useEffect } from 'react';
 import { getIsoWeekKey, isOpenIdea } from '../lib/weekFocus';
 import { WAT_NU_PROMPT } from '../lib/jarvisPrompts';
@@ -14,7 +16,7 @@ import {
   MessageSquare,
   ShieldCheck,
 } from 'lucide-react';
-import { AssistantMessage, Task, Goal, Idea, LifeProfile, MemoryItem, Realm, WellbeingState, Project, CalendarEvent, ContentPlan, MarilunaOffering, DailyCheckIn, DailyIntention, CycleProfile } from '../types';
+import { AssistantMessage, Task, Goal, Idea, LifeProfile, MemoryItem, Realm, WellbeingState, Project, CalendarEvent, ContentPlan, MarilunaOffering, DailyCheckIn, DailyIntention, CycleProfile, FoundationFoodProfile, NutritionState } from '../types';
 import { sendChatMessage } from '../lib/aiService';
 import { calculateCycleStatus, hasValidCycleAnchor } from '../lib/cycleUtils';
 import { usesCyclePhases } from '../lib/cycleInsights';
@@ -44,6 +46,8 @@ interface AIAssistantDrawerProps {
   allowCycleDataToAI?: boolean;
   intentions?: DailyIntention[];
   activeContextItem?: any;
+  foodProfile?: FoundationFoodProfile;
+  nutrition?: NutritionState;
 }
 
 export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
@@ -66,6 +70,8 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
   wellbeing,
   dailyCheckIns = [],
   cycleProfile,
+  foodProfile,
+  nutrition,
   allowCycleDataToAI = false,
   intentions = [],
   activeContextItem,
@@ -229,6 +235,23 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
             dietaryStyle: wellbeing.preferences?.foodPreferences?.dietaryStyle,
             allowedToAI: true,
           }
+        : undefined,
+      // Taste rules only in Privé; what she ate today only with wellbeing permission.
+      foodPreferences: isPersonal
+        ? (() => {
+            const rules = tasteRulesFromProfile(foodProfile);
+            const eaten = totalsForDay(nutrition?.foodLog, todayStr);
+            return {
+              neverEat: rules.neverEat,
+              onlyPureedInSoupOrSauce: rules.onlyHidden,
+              onlyFruit: rules.fruitAllowed,
+              rules: ['No raw vegetables', 'Rice only arroz carolino or risotto', 'Favourite cuisines: Portuguese, Belgian, Italian'],
+              goal: nutrition?.nutritionGoal ?? 'lose_gently',
+              eatenToday: wellbeing?.preferences?.allowWellbeingDataToAI && eaten.kcal > 0
+                ? { kcal: Math.round(eaten.kcal), proteinGrams: Math.round(eaten.protein) }
+                : undefined,
+            };
+          })()
         : undefined,
       dailyCheckIns: isPersonal && wellbeing?.preferences?.allowWellbeingDataToAI
         ? (dailyCheckIns || []).slice(0, 10).map((c) => ({

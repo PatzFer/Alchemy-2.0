@@ -40,3 +40,19 @@ test('missing items go on the shopping list once, scaled for 2', () => {
   assert.equal(second.added, 0);
   assert.deepEqual(second.list[0].sourceRecipeNames, ['Test', 'Ander recept']);
 });
+
+test('a new weekly plan keeps the items she added herself', async () => {
+  const { keepOwnShoppingItems } = await import('./mealPlanningData');
+  const item = (name: string, source?: string, checked = false) => ({
+    id: name, name, quantity: '1 stuk', category: 'pantry' as const, checked, alreadyInStock: false,
+    sourceRecipeNames: source ? [source] : undefined,
+  });
+  const oldRecipe = CURATED_RECIPES[0];
+  const previousPlan = { id: 'p', weekStartDate: '2026-12-14', plannedAt: '', days: [{ date: '2026-12-14', dayOfWeek: 'monday' as const, diningChoice: 'solo' as const, status: 'planned' as const, recipeId: oldRecipe.id }] };
+  const result = keepOwnShoppingItems(
+    [item('Kipfilet', 'Nieuw')],
+    [item('Wc-papier'), item('Room (culinair)', 'Vol-au-vent'), item('Oud ding', oldRecipe.name), item('Afgevinkt', undefined, true), item('kipfilet')],
+    previousPlan
+  );
+  assert.deepEqual(result.map((i) => i.name), ['Kipfilet', 'Wc-papier', 'Room (culinair)']);
+});

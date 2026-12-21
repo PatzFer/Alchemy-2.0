@@ -1682,7 +1682,9 @@ export default function App() {
         activeWorld={activeWorld}
         onExecuteAction={handleExecuteAssistantAction}
         wellbeing={state.wellbeing}
-        dailyCheckIns={state.dailyCheckIns}
+foodProfile={state.foundation?.foodProfile}
+        nutrition={state.nutrition}
+                dailyCheckIns={state.dailyCheckIns}
         cycleProfile={state.cycleProfile}
         intentions={state.intentions}
         activeContextItem={activeContextItem}

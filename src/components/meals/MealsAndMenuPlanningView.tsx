@@ -49,6 +49,7 @@ import {
   generateShoppingListFromPlan,
   isThursdayPlanningTime,
   getSmartReplacementRecipe,
+  keepOwnShoppingItems,
 } from '../../lib/mealPlanningData';
 import { RecipeDetailModal } from './RecipeDetailModal';
 import { TasteProfileEditor } from './TasteProfileEditor';
@@ -120,10 +121,10 @@ export const MealsAndMenuPlanningView: React.FC<MealsAndMenuPlanningViewProps> =
   const activePlan = nutrition.activeWeeklyPlan;
 
   const handlePlanGenerated = (newPlan: WeeklyMenuPlan) => {
-    const newShoppingList = generateShoppingListFromPlan(
-      newPlan,
-      CURATED_RECIPES,
-      nutrition.inventory || []
+    const newShoppingList = keepOwnShoppingItems(
+      generateShoppingListFromPlan(newPlan, CURATED_RECIPES, nutrition.inventory || []),
+      nutrition.shoppingList || [],
+      activePlan
     );
 
     onUpdateNutrition({
@@ -1312,6 +1313,7 @@ export const MealsAndMenuPlanningView: React.FC<MealsAndMenuPlanningViewProps> =
         calendarEvents={calendarEvents}
         inventory={nutrition.inventory || []}
         feedbackHistory={nutrition.feedbackHistory || []}
+        foodProfile={foodProfile}
       />
 
       {/* Recipe Detail Modal */}
