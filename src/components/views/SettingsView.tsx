@@ -24,6 +24,7 @@ import {
 import { AppState } from '../../lib/storage';
 import { PhoneNotificationsSettings } from './PhoneNotificationsSettings';
 import { SecurityPrivacyCenter } from './SecurityPrivacyCenter';
+import { PasskeySetupCard } from '../PasskeySetupCard';
 import { FoundationSettingsView } from './FoundationSettingsView';
 import { IntegrationsView } from './IntegrationsView';
 import { MemoryManagerView } from '../brain/MemoryManagerView';
@@ -218,6 +219,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             {isNl ? 'Start persoonlijke Alchemy-inrichting' : 'Open personal Alchemy setup'}
           </button>
         )}
+
+        <div className="mt-5"><PasskeySetupCard /></div>
 
         {/* Tab switch */}
         <div className="mt-5 flex items-center gap-2 text-xs flex-wrap">

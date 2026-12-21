@@ -447,6 +447,48 @@ router.post('/unlock-sensitive', async (req: Request, res: Response) => {
 });
 
 // ----------------------------------------------------
+// 3a. Wachtwoord opnieuw bevestigen (bv. om je vingerafdruk in te stellen terwijl je ingelogd bent)
+// ----------------------------------------------------
+router.post('/step-up/password', requireAppAuth, async (req: Request, res: Response) => {
+  const session = getOrCreateSession(req, res);
+  const rateLimit = securityVault.checkRateLimit(session.ip);
+  if (!rateLimit.allowed) {
+    return res.status(429).json({ error: `Te veel pogingen. Wacht ${rateLimit.remainingLockoutSeconds} seconden.`, locked: true });
+  }
+  const credential = typeof req.body?.credential === 'string' ? req.body.credential : '';
+  let verified = false;
+  try {
+    const config = readSupabaseServerConfig();
+    if (config) {
+      const ownerEmail = process.env.SUPABASE_OWNER_EMAIL?.trim();
+      const token = req.cookies?.pm_alchemy_session;
+      if (ownerEmail && typeof token === 'string' && credential) {
+        const owner = await new SupabaseOwnerAuth(config, { ownerEmail }).authenticate(credential);
+        const durableSession = await new SupabaseDurableSessionStore(config).findActive(token);
+        // Zelfde eigenaar als de ingelogde sessie: geen account wisselen via deze route.
+        verified = Boolean(durableSession && durableSession.owner_id === owner.id);
+      }
+    } else {
+      const configured = process.env.ALCHEMY_APP_PASSWORD;
+      if (configured && configured.length >= 14 && credential && credential.length <= 1024) {
+        const a = crypto.createHash('sha256').update(configured, 'utf8').digest();
+        const b = crypto.createHash('sha256').update(credential, 'utf8').digest();
+        verified = crypto.timingSafeEqual(a, b);
+      }
+    }
+  } catch {
+    verified = false;
+  }
+  if (!verified) {
+    securityVault.recordFailedAttempt(session.ip);
+    return res.status(401).json({ error: 'Dat wachtwoord klopt niet.' });
+  }
+  securityVault.clearFailedAttempts(session.ip);
+  securityVault.grantStepUp(session.id, 5);
+  return res.json({ success: true });
+});
+
+// ----------------------------------------------------
 // 3. Step-Up Authentication (Level 3)
 // ----------------------------------------------------
 router.post('/step-up', requireAppAuth, requireLegacySecurityFactors, async (req: Request, res: Response) => {
