@@ -35,6 +35,7 @@ interface WellbeingNutritionSectionProps {
   onUpdateNutrition?: (nutrition: NutritionState) => void;
   foodProfile?: FoundationFoodProfile;
   calendarEvents?: CalendarEvent[];
+  onUpdateFoodProfile?: (profile: FoundationFoodProfile) => void;
 }
 
 export const WellbeingNutritionSection: React.FC<WellbeingNutritionSectionProps> = ({
@@ -46,6 +47,7 @@ export const WellbeingNutritionSection: React.FC<WellbeingNutritionSectionProps>
   onUpdateNutrition,
   foodProfile,
   calendarEvents = [],
+  onUpdateFoodProfile,
 }) => {
   // If shared nutrition state is available, render unified MealsAndMenuPlanningView
   if (nutrition && onUpdateNutrition) {
@@ -56,6 +58,7 @@ export const WellbeingNutritionSection: React.FC<WellbeingNutritionSectionProps>
         foodProfile={foodProfile}
         calendarEvents={calendarEvents}
         onOpenAssistantWithPrompt={onOpenAssistantWithPrompt}
+        onUpdateFoodProfile={onUpdateFoodProfile}
       />
     );
   }

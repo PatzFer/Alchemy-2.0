@@ -53,6 +53,7 @@ interface WellbeingViewProps {
   nutrition?: NutritionState;
   onUpdateNutrition?: (nutrition: NutritionState) => void;
   foodProfile?: FoundationFoodProfile;
+  onUpdateFoodProfile?: (profile: FoundationFoodProfile) => void;
   calendarEvents?: CalendarEvent[];
   integrations?: IntegrationsState;
 }
@@ -69,6 +70,7 @@ export const WellbeingView: React.FC<WellbeingViewProps> = ({
   nutrition,
   onUpdateNutrition,
   foodProfile,
+  onUpdateFoodProfile,
   calendarEvents = [],
   integrations,
 }) => {
@@ -216,6 +218,7 @@ export const WellbeingView: React.FC<WellbeingViewProps> = ({
             nutrition={nutrition}
             onUpdateNutrition={onUpdateNutrition}
             foodProfile={foodProfile}
+            onUpdateFoodProfile={onUpdateFoodProfile}
             calendarEvents={calendarEvents}
           />
         )}

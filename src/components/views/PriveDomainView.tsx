@@ -574,6 +574,7 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
           nutrition={nutrition}
           onUpdateNutrition={onUpdateNutrition}
           foodProfile={foodProfile}
+          onUpdateFoodProfile={onUpdateFoodProfile}
           calendarEvents={calendarEvents}
           integrations={integrations}
         />
