@@ -11,6 +11,7 @@ import {
   PushMessage,
   withMindfulDefaults,
 } from '../src/lib/pushPlanner';
+import { resolveWorkSchedule } from '../src/lib/dayGuard';
 
 /**
  * Phone notifications (web push, VAPID). Sends even when the app is closed:
@@ -181,6 +182,8 @@ export async function runPushTick(deps: { store: PushStore; sender: PushSender; 
       weekReviews: Array.isArray(state.weekReviews) ? state.weekReviews : [],
       dailyRituals: Array.isArray(state.dailyRituals) ? state.dailyRituals : [],
       intentions: Array.isArray(state.intentions) ? state.intentions : [],
+      workSchedule: resolveWorkSchedule(state.foundation?.lifeWork, state.lifeProfile),
+      dailyCheckIns: Array.isArray(state.dailyCheckIns) ? state.dailyCheckIns : [],
       deliveries,
     });
     if (!message) { results.skipped++; continue; }

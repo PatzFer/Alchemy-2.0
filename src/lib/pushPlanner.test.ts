@@ -126,3 +126,22 @@ test('evening ritual nudge only after starting the ritual', () => {
   assert.match(planPushMessage({ clock: eve, intentions: [{ date: '2026-12-16', realm: 'personal', title: 'Mails', completed: false } as any] })!.body, /intentie/);
   assert.equal(planPushMessage({ clock: clock('2026-12-16', '18:00'), dailyRituals: [{ date: '2026-12-16', card: 3 }] })?.kind, undefined);
 });
+
+test('bewaker: vrije dag duwtje, werkdag alleen remmen na het werk', () => {
+  const schedule = { days: ['tuesday', 'wednesday', 'friday'], start: '08:00', end: '16:30' };
+  // 2026-12-17 = donderdag (vrij)
+  const thu = clock('2026-12-17', '14:30', 4);
+  const m = planPushMessage({ clock: thu, workSchedule: schedule, tasks: [task({ dueDate: '2026-12-17' })], settings: { pushKinds: { morning: false } } as any });
+  assert.equal(m?.kind, 'day_guard');
+  assert.match(m!.body, /lui/);
+  assert.equal(planPushMessage({ clock: thu, settings: { pushKinds: { day_guard: false } } as any, workSchedule: schedule }), null);
+  // 2026-12-16 = woensdag (werk): niks gedaan is ok, te vol niet
+  const wed = clock('2026-12-16', '17:15', 3);
+  assert.equal(planPushMessage({ clock: wed, workSchedule: schedule, tasks: [task({ dueDate: '2026-12-16' })] })?.kind, undefined);
+  const full = [1, 2, 3, 4, 5].map((i) => task({ id: `w${i}`, dueDate: '2026-12-16', estimatedDuration: 60 }));
+  const brake = planPushMessage({ clock: wed, workSchedule: schedule, tasks: full });
+  assert.equal(brake?.kind, 'day_guard');
+  assert.match(brake!.title, /te vol/);
+  // tijdens het werk: niks
+  assert.equal(planPushMessage({ clock: clock('2026-12-16', '15:00', 3), workSchedule: schedule, tasks: full })?.kind, undefined);
+});

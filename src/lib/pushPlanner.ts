@@ -9,13 +9,14 @@
  * - NEVER cycle information: this text can show up on a lock screen;
  * - only the kinds she switched on.
  */
-import type { CalendarEvent, DailyIntention, Idea, NotificationSettings, Task } from '../types';
+import type { CalendarEvent, DailyCheckIn, DailyIntention, Idea, NotificationSettings, Task } from '../types';
+import { evaluateDayGuard, isWorkDay, type WorkSchedule } from './dayGuard';
 import { getUpcomingMoonEvents } from './moonPhase';
 import { getIsoWeekKey, getWeekFocusIdeas } from './weekFocus';
 import { weekOf, type WeekReview } from './weekReview';
 import type { DailyRitual } from './dailyRitual';
 
-export type PushKind = 'morning' | 'calendar' | 'week_choice' | 'moon' | 'ideas' | 'from_earlier' | 'week_review' | 'ritual_evening';
+export type PushKind = 'morning' | 'calendar' | 'week_choice' | 'moon' | 'ideas' | 'from_earlier' | 'week_review' | 'ritual_evening' | 'day_guard';
 
 export const PUSH_KIND_OPTIONS: { id: PushKind; label: string; hint: string }[] = [
   { id: 'morning', label: 'Je dag in het kort', hint: "'s Ochtends, na je stille uren: het ene ding van vandaag." },
@@ -25,6 +26,7 @@ export const PUSH_KIND_OPTIONS: { id: PushKind; label: string; hint: string }[] 
   { id: 'ideas', label: 'Er ligt nog een idee', hint: 'Hooguit één keer per week.' },
   { id: 'from_earlier', label: 'Iets van eerder', hint: 'Hooguit om de paar dagen, zonder lijstje of oordeel.' },
   { id: 'week_review', label: 'Terugblik op zondag', hint: 'Zondag eind van de middag, als je je week nog niet terugblikte.' },
+  { id: 'day_guard', label: 'De bewaker', hint: 'Op een werkdag een seintje als je avond te vol staat; op een vrije dag een duwtje als je nog niks deed.' },
   { id: 'ritual_evening', label: 'Avondzin', hint: "'s Avonds, als je die dag je ritueel begon maar je avondzin nog niet schreef." },
 ];
 
@@ -37,6 +39,7 @@ export const DEFAULT_PUSH_KINDS: Record<PushKind, boolean> = {
   from_earlier: false,
   week_review: true,
   ritual_evening: true,
+  day_guard: true,
 };
 
 export const DEFAULT_PUSH_MAX_PER_DAY = 2;
@@ -123,6 +126,9 @@ export interface PlanPushInput {
   weekReviews?: WeekReview[];
   dailyRituals?: DailyRitual[];
   intentions?: DailyIntention[];
+  /** Vaste werkdagen (zonder: geen bewaker-melding). */
+  workSchedule?: WorkSchedule;
+  dailyCheckIns?: DailyCheckIn[];
   /** Recent deliveries (at least the last 8 days). */
   deliveries?: PushDeliveryRecord[];
 }
@@ -182,6 +188,34 @@ export function planPushMessage(input: PlanPushInput): PushMessage | null {
           ? `Geen taken vandaag, wel ${nEvents} ${nEvents > 1 ? 'afspraken' : 'afspraak'}. De rest is van jou.`
           : 'Niks dat moet vandaag. Doe waar je zin in hebt, of lekker niks.';
       return fresh({ kind: 'morning', dedupeKey: `morning:${clock.date}`, title: 'Goeiemorgen Patz', body, url: '/?open=vandaag' });
+    },
+    // 2b. De bewaker: werkdag na het werk te vol, of vrije dag nog niks gedaan.
+    () => {
+      if (!kinds.day_guard || !input.workSchedule) return null;
+      const schedule = input.workSchedule;
+      const work = isWorkDay(schedule, clock.date);
+      const endMin = toMinutes(schedule.end, 16 * 60 + 30);
+      if (work ? clock.minutes < endMin + 30 || clock.minutes >= 19 * 60 : clock.minutes < 14 * 60 || clock.minutes >= 18 * 60) return null;
+      const all = input.tasks || [];
+      const verdict = evaluateDayGuard({
+        date: clock.date,
+        nowMinutes: clock.minutes,
+        schedule,
+        tasks: tasks.filter((t) => t.dueDate && t.dueDate <= clock.date),
+        events,
+        checkIn: (input.dailyCheckIns || []).find((c) => c && c.date === clock.date),
+        allTasks: all,
+      });
+      if (verdict.mode === 'none' || (work && verdict.mode !== 'brake')) return null;
+      return fresh({
+        kind: 'day_guard',
+        dedupeKey: `day_guard:${clock.date}`,
+        title: verdict.mode === 'brake' ? 'Je avond staat te vol' : 'Hé, vrije dag 👋',
+        body: verdict.mode === 'brake'
+          ? `Na je werk heb je nog zo'n ${Math.round(verdict.freeMinutes / 30) / 2} uur, en je plande meer. Schuif wat naar morgen, met één tik.`
+          : 'Nog niks afgevinkt vandaag. Eén klein ding van een kwartiertje? Daarna mag je weer lui doen.',
+        url: '/?open=vandaag',
+      });
     },
     // 3. Monday: week choice for Mariluna, only if none chosen yet.
     () => {

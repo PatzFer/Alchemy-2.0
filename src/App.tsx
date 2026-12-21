@@ -73,6 +73,7 @@ import { ENERGY_VALUE } from './lib/checkIn';
 import { useHealthConnectInbox } from './lib/useHealthConnectInbox';
 import { useCloudSync } from './lib/useCloudSync';
 import { CloudConflictDialog } from './components/CloudConflictDialog';
+import { resolveWorkSchedule, workContextLine } from './lib/dayGuard';
 
 const getLocalDateString = (date = new Date()): string => {
   const year = date.getFullYear();
@@ -1176,6 +1177,7 @@ export default function App() {
   const [reviewSheet, setReviewSheet] = useState<{ range: WeekRange; existing?: WeekReview } | null>(null);
   // Dagritueel (Privé): kaart + intentie 's ochtends, één zin 's avonds.
   const todayKey = getLocalDateString();
+  const workSchedule = React.useMemo(() => resolveWorkSchedule(state.foundation?.lifeWork, state.lifeProfile), [state.foundation?.lifeWork, state.lifeProfile]);
   const dailyRituals = state.dailyRituals || [];
   const todayRitual = dailyRituals.find((r) => r.date === todayKey);
   const todayIntentionPersonal = (state.intentions || []).find((i) => i.date === todayKey && i.realm === 'personal');
@@ -1442,6 +1444,7 @@ export default function App() {
             }
             tasks={state.tasks}
             events={state.calendarEvents}
+            workSchedule={workSchedule}
             activeWorld={activeWorld}
             onToggleTask={handleToggleTask}
             onOpenTasks={() => setCurrentTab('tasks')}
@@ -1794,6 +1797,7 @@ export default function App() {
 
       {/* Central Strategic Partner AI Drawer */}
       <AIAssistantDrawer
+        workLine={workContextLine(workSchedule, todayKey)}
         isOpen={isAssistantOpen}
         onClose={() => {
           setIsAssistantOpen(false);

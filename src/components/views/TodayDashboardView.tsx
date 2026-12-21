@@ -8,6 +8,7 @@ import { getMoonPhase } from '../../lib/moonPhase';
 import { getIsoWeekKey, getWeekFocusIdeas, getWeekNumber } from '../../lib/weekFocus';
 import { groupTasksForToday } from '../../lib/todayDashboardModel';
 import { calculateBusyMinutes } from '../../lib/scheduleCapacity';
+import { evaluateDayGuard, isWorkDay, type WorkSchedule } from '../../lib/dayGuard';
 
 interface TodayDashboardViewProps {
   tasks: Task[];
@@ -42,8 +43,13 @@ interface TodayDashboardViewProps {
   onPostponeTasks?: (ids: string[]) => void;
   /** Dagritueel-kaart (alleen Privé). */
   ritual?: React.ReactNode;
+  /** Vaste werkdagen, voor de bewaker. */
+  workSchedule?: WorkSchedule;
   lang?: 'nl' | 'en';
 }
+
+const GUARD_DISMISS_KEY = 'alchemy_guard_dismissed_v1';
+const readDismissed = () => { try { return localStorage.getItem(GUARD_DISMISS_KEY) || ''; } catch { return ''; } };
 
 const localDate = () => {
   const d = new Date();
@@ -51,8 +57,9 @@ const localDate = () => {
 };
 
 export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
-  tasks, events, activeWorld, onToggleTask, onOpenTasks, onOpenCalendar, onOpenJarvis, ideas = [], onOpenMariluna, onOpenRhythm, onAskWatNu, todayCheckIn, onOpenCheckIn, reviewInvite, onOpenReview, weekChoices, onToggleChoice, body, onAddWater, onOpenFood, onOpenMovement, onOpenWater, onPostponeTasks, ritual, lang = 'nl'
+  tasks, events, activeWorld, onToggleTask, onOpenTasks, onOpenCalendar, onOpenJarvis, ideas = [], onOpenMariluna, onOpenRhythm, onAskWatNu, todayCheckIn, onOpenCheckIn, reviewInvite, onOpenReview, weekChoices, onToggleChoice, body, onAddWater, onOpenFood, onOpenMovement, onOpenWater, onPostponeTasks, ritual, workSchedule, lang = 'nl'
 }) => {
+  const [guardDismissed, setGuardDismissed] = React.useState(readDismissed);
   const moon = getMoonPhase();
   const todayStr = localDate();
   const weekKey = getIsoWeekKey();
@@ -79,6 +86,19 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
     busyMinutes: scheduledMinutes,
     body: privateAllowed ? body : undefined,
   });
+  const workDay = workSchedule ? isWorkDay(workSchedule, today) : false;
+  const guard = workSchedule ? evaluateDayGuard({
+    date: today,
+    nowMinutes: now.getHours() * 60 + now.getMinutes(),
+    schedule: workSchedule,
+    tasks: todayTasks,
+    events: events.filter(e => e.date === today),
+    checkIn: privateAllowed ? todayCheckIn : undefined,
+    allTasks: tasks.filter(t => visible(t.realm)),
+  }) : null;
+  const guardKey = guard ? `${today}:${guard.mode}` : '';
+  const showGuard = guard && guard.mode !== 'none' && guardDismissed !== guardKey;
+  const dismissGuard = () => { try { localStorage.setItem(GUARD_DISMISS_KEY, guardKey); } catch { /* ok */ } setGuardDismissed(guardKey); };
   const litres = (bottles: number) => (bottles * 0.75).toLocaleString('nl-BE', { maximumFractionDigits: 2 });
   const formatDuration = (minutes: number) => {
     const hours = Math.floor(minutes / 60);
@@ -95,7 +115,7 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
   return <div className="mx-auto max-w-5xl space-y-6 pb-10">
     <header className="flex flex-wrap items-end justify-between gap-4">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--accent-secondary)]">{dateLabel}</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--accent-secondary)]">{dateLabel}{workSchedule && <span id="today-workday" className="ml-2 normal-case tracking-normal font-medium text-[var(--text-secondary)]">· {workDay ? `werkdag ${workSchedule.start}–${workSchedule.end}` : 'vrije dag'}</span>}</p>
         <h1 className="mt-2 font-serif text-4xl sm:text-5xl">{nl ? 'Hoi Patz. Dit is je dag.' : 'Your day, in balance.'}</h1>
         <p className="mt-2 text-sm text-[var(--text-secondary)]">{nl ? `Wat er vandaag speelt${activeWorld === 'mariluna' ? ' in Mariluna' : activeWorld === 'personal' ? ' in Privé' : ''}. Niet alles hoeft.` : 'A clear view of what needs your attention today.'}</p>
       </div>
@@ -118,6 +138,21 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
     </section>
 
 
+
+    {showGuard && guard && <section id="today-guard" data-guard={guard.mode} className={`rounded-3xl border p-5 space-y-3 bg-[var(--surface-1)] ${guard.mode === 'brake' ? 'border-amber-400/60' : 'border-[var(--accent-primary)]'}`}>
+      <div className="text-sm font-semibold text-[var(--accent-secondary)]">{guard.mode === 'brake' ? '✋ ' : '👉 '}{guard.title}</div>
+      <p className="text-sm leading-relaxed text-[var(--text-primary)]">{guard.body}</p>
+      <div className="flex flex-wrap gap-2">
+        {guard.mode === 'brake' && guard.postponeIds.length > 0 && onPostponeTasks && <button type="button" id="today-guard-postpone" onClick={() => { onPostponeTasks(guard.postponeIds); dismissGuard(); }}
+          className="rounded-full bg-[var(--accent-primary)] px-4 py-2 text-sm text-white hover:opacity-90">{guard.postponeIds.length === 1 ? 'Eentje naar morgen' : `${guard.postponeIds.length} naar morgen`}</button>}
+        {guard.mode === 'push' && guard.starterId && <button type="button" id="today-guard-done" onClick={() => { onToggleTask(guard.starterId!); dismissGuard(); }}
+          className="rounded-full bg-[var(--accent-primary)] px-4 py-2 text-sm text-white hover:opacity-90">Gedaan!</button>}
+        {guard.mode === 'push' && !guard.starterId && <button type="button" id="today-guard-tasks" onClick={onOpenTasks}
+          className="rounded-full bg-[var(--accent-primary)] px-4 py-2 text-sm text-white hover:opacity-90">Kies iets</button>}
+        <button type="button" id="today-guard-dismiss" onClick={dismissGuard}
+          className="rounded-full border border-[var(--border-strong)] px-4 py-2 text-sm text-[var(--text-primary)] hover:bg-[var(--surface-2)]">{guard.mode === 'brake' ? 'Ik weet het, het lukt' : 'Vandaag echt niet'}</button>
+      </div>
+    </section>}
 
     {privateAllowed && reviewInvite && onOpenReview && <button type="button" id="today-review-invite" onClick={onOpenReview}
       className="w-full rounded-3xl border border-[var(--accent-primary)] bg-[var(--surface-1)] p-5 text-left hover:bg-[var(--surface-2)]">

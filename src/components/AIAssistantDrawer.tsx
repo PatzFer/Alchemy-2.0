@@ -38,6 +38,8 @@ interface AIAssistantDrawerProps {
   contentPlan?: ContentPlan;
   offerings?: MarilunaOffering[];
   lifeProfile: LifeProfile;
+  /** "Vandaag is een werkdag (vaste werkdagen: …)" */
+  workLine?: string;
   memories: MemoryItem[];
   activeWorld: 'all' | 'personal' | 'mariluna';
   onExecuteAction: (action: any) => void;
@@ -67,6 +69,7 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
   contentPlan,
   offerings = [],
   lifeProfile,
+  workLine,
   memories,
   activeWorld,
   onExecuteAction,
@@ -226,7 +229,7 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
         id: o.id, title: o.title, type: o.type, price: o.price,
         description: o.description, status: o.status,
       })) : [],
-      workingHours: isPersonal ? `${lifeProfile.workingHoursStart} - ${lifeProfile.workingHoursEnd}` : undefined,
+      workingHours: isPersonal ? (workLine || `${lifeProfile.workingHoursStart} - ${lifeProfile.workingHoursEnd}`) : undefined,
       preferences: isPersonal ? lifeProfile.preferences : undefined,
       memoryItems: (memories || []).filter(inScope).map((m) => ({
         content: m.content, category: m.category, realm: m.realm,
