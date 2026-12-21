@@ -21,6 +21,7 @@ import {
   MealFeedbackEntry,
   PriveWeeklyMenuPlan as WeeklyMenuPlan,
   FoundationFoodProfile,
+  Recipe,
 } from '../../types';
 import { generateWeeklyPlan, generateShoppingListFromPlan } from '../../lib/mealPlanningData';
 
@@ -32,6 +33,7 @@ interface ThursdayPlanningModalProps {
   inventory?: KitchenInventoryItem[];
   feedbackHistory?: MealFeedbackEntry[];
   foodProfile?: FoundationFoodProfile;
+  customRecipes?: Recipe[];
 }
 
 export const ThursdayPlanningModal: React.FC<ThursdayPlanningModalProps> = ({
@@ -42,6 +44,7 @@ export const ThursdayPlanningModal: React.FC<ThursdayPlanningModalProps> = ({
   inventory = [],
   feedbackHistory = [],
   foodProfile,
+  customRecipes = [],
 }) => {
   if (!isOpen) return null;
 
@@ -110,7 +113,7 @@ export const ThursdayPlanningModal: React.FC<ThursdayPlanningModalProps> = ({
       calendarEvents,
       inventory,
       feedbackHistory,
-      [],
+      customRecipes,
       foodProfile,
       freshSeed
     );

@@ -25,6 +25,8 @@ interface RecipeDetailModalProps {
   onSaveFeedback?: (recipeId: string, recipeName: string, rating: MealFeedbackRating) => void;
   /** "Ik heb dit gegeten": logs one portion in today's food log. */
   onLogEaten?: (recipe: Recipe) => void;
+  /** Only for recipes she saved from Jarvis. */
+  onDeleteCustom?: (recipe: Recipe) => void;
   lang?: Language;
 }
 
@@ -35,6 +37,7 @@ export const RecipeDetailModal: React.FC<RecipeDetailModalProps> = ({
   currentFeedback,
   onSaveFeedback,
   onLogEaten,
+  onDeleteCustom,
   lang = 'nl',
 }) => {
   const isNl = lang === 'nl';
@@ -120,6 +123,20 @@ export const RecipeDetailModal: React.FC<RecipeDetailModalProps> = ({
 
         {/* Scrollable Content */}
         <div className="p-5 sm:p-6 overflow-y-auto space-y-6 text-[#2C2825]">
+          {recipe.isCustom && onDeleteCustom && (
+            <div className="flex items-center justify-between gap-2 text-[11px] text-[#7A5B22] bg-[#F5EEDD] rounded-xl px-3 py-2">
+              <span>✦ {isNl ? 'Bewaard van Jarvis' : 'Saved from Jarvis'}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  if (window.confirm(isNl ? `"${recipe.name}" verwijderen uit je recepten?` : `Remove "${recipe.name}"?`)) onDeleteCustom(recipe);
+                }}
+                className="underline"
+              >
+                {isNl ? 'Verwijderen' : 'Remove'}
+              </button>
+            </div>
+          )}
           {/* Key Metrics & Portion Switcher */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-2xl bg-[#FAF7F0] border border-[#E8E1D2]">
             {/* Times & Protein */}

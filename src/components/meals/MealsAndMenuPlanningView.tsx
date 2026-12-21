@@ -44,7 +44,6 @@ import {
 import {
   CURATED_RECIPES,
   DEFAULT_PANTRY_STAPLES,
-  getRecipeById,
   generateWeeklyPlan,
   generateShoppingListFromPlan,
   isThursdayPlanningTime,
@@ -85,6 +84,8 @@ export const MealsAndMenuPlanningView: React.FC<MealsAndMenuPlanningViewProps> =
   lang = 'nl',
 }) => {
   const isNl = lang === 'nl';
+  const allRecipes = useMemo(() => [...CURATED_RECIPES, ...(nutrition.customRecipes || [])], [nutrition.customRecipes]);
+  const findRecipe = (id: string) => allRecipes.find((recipe) => recipe.id === id);
   const [activeTab, setActiveTab] = useState<MealsSubTab>('today');
 
   // Modal States
@@ -122,7 +123,7 @@ export const MealsAndMenuPlanningView: React.FC<MealsAndMenuPlanningViewProps> =
 
   const handlePlanGenerated = (newPlan: WeeklyMenuPlan) => {
     const newShoppingList = keepOwnShoppingItems(
-      generateShoppingListFromPlan(newPlan, CURATED_RECIPES, nutrition.inventory || []),
+      generateShoppingListFromPlan(newPlan, allRecipes, nutrition.inventory || []),
       nutrition.shoppingList || [],
       activePlan
     );
@@ -151,7 +152,7 @@ export const MealsAndMenuPlanningView: React.FC<MealsAndMenuPlanningViewProps> =
     // If marked as cooked, record in meal history
     let updatedHistory = [...(nutrition.mealHistory || [])];
     if (status === 'cooked' && targetDay.recipeId && !hasCookedMealForDate(updatedHistory, targetDay.date, targetDay.recipeId)) {
-      const recipe = getRecipeById(targetDay.recipeId);
+      const recipe = findRecipe(targetDay.recipeId);
       if (recipe) {
         updatedHistory.unshift({
           id: 'hist-' + Date.now(),
@@ -196,7 +197,7 @@ export const MealsAndMenuPlanningView: React.FC<MealsAndMenuPlanningViewProps> =
 
     const updatedShopping = generateShoppingListFromPlan(
       updatedPlan,
-      CURATED_RECIPES,
+      allRecipes,
       nutrition.inventory || []
     );
 
@@ -337,14 +338,14 @@ export const MealsAndMenuPlanningView: React.FC<MealsAndMenuPlanningViewProps> =
 
   const tasteRules = useMemo(() => tasteRulesFromProfile(foodProfile), [foodProfile]);
   const tasteChecks = useMemo(
-    () => new Map(CURATED_RECIPES.map((recipe) => [recipe.id, checkRecipeAgainstTaste(recipe, tasteRules)])),
-    [tasteRules]
+    () => new Map(allRecipes.map((recipe) => [recipe.id, checkRecipeAgainstTaste(recipe, tasteRules)])),
+    [tasteRules, allRecipes]
   );
-  const hiddenByTasteCount = CURATED_RECIPES.filter((recipe) => (tasteChecks.get(recipe.id)?.blocked.length || 0) > 0).length;
+  const hiddenByTasteCount = allRecipes.filter((recipe) => (tasteChecks.get(recipe.id)?.blocked.length || 0) > 0).length;
 
   // Filtered recipes for Recipe Book
   const filteredRecipes = useMemo(() => {
-    return CURATED_RECIPES.filter((r) => {
+    return allRecipes.filter((r) => {
       if ((tasteChecks.get(r.id)?.blocked.length || 0) > 0) return false;
       const matchesSearch =
         r.name.toLowerCase().includes(recipeSearch.toLowerCase()) ||
@@ -356,7 +357,7 @@ export const MealsAndMenuPlanningView: React.FC<MealsAndMenuPlanningViewProps> =
       if (recipeCuisineFilter === 'slowcooker') return r.isSlowcooker;
       return r.cuisine === recipeCuisineFilter;
     });
-  }, [recipeSearch, recipeCuisineFilter, tasteChecks]);
+  }, [recipeSearch, recipeCuisineFilter, tasteChecks, allRecipes]);
 
   // Filtered inventory
   const filteredInventory = useMemo(() => {
@@ -375,7 +376,7 @@ export const MealsAndMenuPlanningView: React.FC<MealsAndMenuPlanningViewProps> =
 
   const todayKey = localDateKey();
   const tonightDay = activePlan?.days.find((day) => day.date === todayKey && day.recipeId && day.diningChoice !== 'none');
-  const tonightRecipe = tonightDay?.recipeId ? getRecipeById(tonightDay.recipeId) : undefined;
+  const tonightRecipe = tonightDay?.recipeId ? findRecipe(tonightDay.recipeId) : undefined;
 
   return (
     <div className="space-y-6 text-[#2C2825]">
@@ -554,7 +555,7 @@ export const MealsAndMenuPlanningView: React.FC<MealsAndMenuPlanningViewProps> =
               {/* Day-by-Day Cards */}
               <div className="grid grid-cols-1 gap-3.5">
                 {activePlan.days.map((day, idx) => {
-                  const recipe = day.recipeId ? getRecipeById(day.recipeId) : undefined;
+                  const recipe = day.recipeId ? findRecipe(day.recipeId) : undefined;
                   const dayDate = new Date(day.date);
                   const dayName = dayDate.toLocaleDateString('nl-NL', { weekday: 'long' });
                   const formattedDate = dayDate.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' });
@@ -631,7 +632,10 @@ export const MealsAndMenuPlanningView: React.FC<MealsAndMenuPlanningViewProps> =
                                     🇮🇹 Italiaans
                                   </span>
                                 )}
-                                {recipe.isSlowcooker && (
+                                {recipe.isCustom && (
+                      <span className="text-[10px] text-[#7A5B22] bg-[#F5EEDD] px-2 py-0.5 rounded-full font-medium">✦ Van Jarvis</span>
+                    )}
+                    {recipe.isSlowcooker && (
                                   <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#F0F5F8] text-[#386584] border border-[#CBE0EC] flex items-center gap-1 font-medium">
                                     <Flame className="w-2.5 h-2.5" />
                                     <span>Slowcooker</span>
@@ -1314,6 +1318,7 @@ export const MealsAndMenuPlanningView: React.FC<MealsAndMenuPlanningViewProps> =
         inventory={nutrition.inventory || []}
         feedbackHistory={nutrition.feedbackHistory || []}
         foodProfile={foodProfile}
+        customRecipes={nutrition.customRecipes}
       />
 
       {/* Recipe Detail Modal */}
@@ -1327,6 +1332,13 @@ export const MealsAndMenuPlanningView: React.FC<MealsAndMenuPlanningViewProps> =
             : undefined
         }
         onSaveFeedback={handleSaveRecipeFeedback}
+        onDeleteCustom={(recipe) => {
+          onUpdateNutrition({
+            ...nutrition,
+            customRecipes: (nutrition.customRecipes || []).filter((item) => item.id !== recipe.id),
+          });
+          setSelectedRecipeForModal(null);
+        }}
         onLogEaten={(recipe) =>
           onUpdateNutrition({
             ...nutrition,
@@ -1346,7 +1358,7 @@ export const MealsAndMenuPlanningView: React.FC<MealsAndMenuPlanningViewProps> =
         const usedRecipeIdsInPlan = activePlan.days.map((d) => d.recipeId).filter(Boolean) as string[];
         const smartSuggestion = getSmartReplacementRecipe(
           currentRecipeId,
-          CURATED_RECIPES,
+          allRecipes,
           nutrition.feedbackHistory || [],
           usedRecipeIdsInPlan,
           foodProfile
@@ -1410,7 +1422,7 @@ export const MealsAndMenuPlanningView: React.FC<MealsAndMenuPlanningViewProps> =
               )}
 
               <div className="space-y-2.5">
-                {CURATED_RECIPES.filter((r) => r.id !== currentRecipeId).map((r) => (
+                {allRecipes.filter((r) => r.id !== currentRecipeId).map((r) => (
                   <div
                     key={r.id}
                     onClick={() => handleReplaceMeal(r.id)}

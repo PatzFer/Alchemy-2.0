@@ -1,3 +1,6 @@
+import { addCustomRecipe, recipeFromJarvis } from './lib/jarvisRecipe';
+import { checkRecipeAgainstTaste, tasteRulesFromProfile } from './lib/foodTaste';
+import { estimateRecipePerPortion } from './lib/nutritionEstimate';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   Navigation,
@@ -961,6 +964,30 @@ export default function App() {
               ? `"${candidate.title}" staat in Alchemy, maar Google wou niet mee. Verbind je agenda even opnieuw bij Instellingen → Koppelingen.`
               : `"${candidate.title}" staat in je Alchemy-agenda. Wil je hem ook in Google? Verbind dan je Google Agenda met schrijfrechten.`);
         });
+      }
+    } else if (action.type === 'SAVE_RECIPE' && workspace === 'personal') {
+      const { recipe, problem } = recipeFromJarvis(payload);
+      const reply = (content: string) => handleAddAssistantMessage({
+        id: `msg-${Date.now()}-recipe`, role: 'assistant', content, timestamp: new Date().toISOString(), world: workspace,
+      });
+      if (!recipe) {
+        reply(`Hm, dat recept kon ik niet bewaren: ${(problem || '').toLowerCase()} Vraag het me nog eens?`);
+      } else {
+        const result = addCustomRecipe(state.nutrition.customRecipes, recipe);
+        if (!result.added) {
+          reply(`"${recipe.name}" heb je al bij je recepten staan.`);
+        } else {
+          setState((prev) => ({
+            ...prev,
+            nutrition: { ...prev.nutrition, customRecipes: addCustomRecipe(prev.nutrition.customRecipes, recipe).list },
+          }));
+          const taste = checkRecipeAgainstTaste(recipe, tasteRulesFromProfile(state.foundation?.foodProfile));
+          const macros = estimateRecipePerPortion(recipe);
+          reply(
+            `Bewaard ✦ "${recipe.name}" staat bij Maaltijden → Wat kan ik maken? (~${macros.kcal} kcal, ${macros.protein} g eiwit per portie). Hij kan nu ook in je weekmenu komen.` +
+              (taste.blocked.length ? ` Let op: er zit ${taste.blocked.join(', ').toLowerCase()} in, dus ik zet hem niet in je weekmenu.` : '')
+          );
+        }
       }
     } else if (action.type === 'ADD_MEMORY') {
       handleAddMemory({
