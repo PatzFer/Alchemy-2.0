@@ -1,7 +1,8 @@
 import React from 'react';
-import { CalendarDays, CheckCircle2, Circle, Clock, ArrowRight, Sparkles, Target } from 'lucide-react';
+import { CalendarDays, CheckCircle2, Circle, Clock, ArrowRight, Sparkles, Target, Droplet, Utensils, Footprints, Plus, Compass } from 'lucide-react';
 import { Task, CalendarEvent, ActiveWorldFilter, Idea, DailyCheckIn } from '../../types';
 import { CheckInCard } from '../CheckInModal';
+import { todayFocus, type BodyToday } from '../../lib/todayDashboard';
 import { getMoonPhase } from '../../lib/moonPhase';
 import { getIsoWeekKey, getWeekFocusIdeas, getWeekNumber } from '../../lib/weekFocus';
 import { groupTasksForToday } from '../../lib/todayDashboardModel';
@@ -24,6 +25,12 @@ interface TodayDashboardViewProps {
   /** De ene check-in van vandaag (Privé). */
   todayCheckIn?: DailyCheckIn;
   onOpenCheckIn?: () => void;
+  /** Privé-cijfers van vandaag; leeg in de Mariluna-wereld. */
+  body?: BodyToday;
+  onAddWater?: () => void;
+  onOpenFood?: () => void;
+  onOpenMovement?: () => void;
+  onOpenWater?: () => void;
   /** Move a task to tomorrow: nothing is ever "late", it simply moves. */
   onPostponeTasks?: (ids: string[]) => void;
   lang?: 'nl' | 'en';
@@ -35,7 +42,7 @@ const localDate = () => {
 };
 
 export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
-  tasks, events, activeWorld, onToggleTask, onOpenTasks, onOpenCalendar, onOpenJarvis, ideas = [], onOpenMariluna, onOpenRhythm, onAskWatNu, todayCheckIn, onOpenCheckIn, onPostponeTasks, lang = 'nl'
+  tasks, events, activeWorld, onToggleTask, onOpenTasks, onOpenCalendar, onOpenJarvis, ideas = [], onOpenMariluna, onOpenRhythm, onAskWatNu, todayCheckIn, onOpenCheckIn, body, onAddWater, onOpenFood, onOpenMovement, onOpenWater, onPostponeTasks, lang = 'nl'
 }) => {
   const moon = getMoonPhase();
   const todayStr = localDate();
@@ -50,6 +57,20 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
   const todayEvents = events.filter(e => e.date === today && visible(e.realm)).sort((a,b) => a.startTime.localeCompare(b.startTime));
   const estimatedTaskMinutes = taskGroups.dueToday.reduce((total, task) => total + (task.estimatedDuration || 30), 0);
   const scheduledMinutes = calculateBusyMinutes(todayEvents);
+  const now = new Date();
+  const privateAllowed = activeWorld !== 'mariluna';
+  const focus = todayFocus({
+    hour: now.getHours(),
+    weekday: now.getDay(),
+    privateAllowed,
+    checkIn: privateAllowed ? todayCheckIn : undefined,
+    tasksToday: todayTasks,
+    overdueCount,
+    taskMinutes: estimatedTaskMinutes,
+    busyMinutes: scheduledMinutes,
+    body: privateAllowed ? body : undefined,
+  });
+  const litres = (bottles: number) => (bottles * 0.75).toLocaleString('nl-BE', { maximumFractionDigits: 2 });
   const formatDuration = (minutes: number) => {
     const hours = Math.floor(minutes / 60);
     const remainder = minutes % 60;
@@ -82,13 +103,36 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
       </div>
     </header>
 
-    <section id="today-rhythm" className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-5 space-y-2">
-      <div className="flex items-center gap-2 text-sm font-semibold text-[var(--accent-secondary)]"><span aria-hidden="true">{moon.emoji}</span>Ritme vandaag</div>
-      <p className="text-sm"><strong className="font-medium">{moon.name}</strong> <span className="text-[var(--text-secondary)]">· {moon.theme}</span></p>
-      {activeWorld !== 'mariluna' && onOpenRhythm && <button onClick={onOpenRhythm} className="inline-flex items-center gap-1 text-xs text-[var(--text-secondary)] underline-offset-2 hover:underline">Jouw ritme van de laatste weken <ArrowRight size={12}/></button>}
+    <section id="today-focus" className="rounded-3xl border border-[var(--accent-secondary)]/50 bg-[var(--surface-1)] p-5 space-y-2">
+      <div className="flex items-center gap-2 text-sm font-semibold text-[var(--accent-secondary)]"><Compass size={17}/>Waar het vandaag om draait</div>
+      <p className="font-serif text-xl leading-snug text-[var(--text-primary)]">{focus.line}</p>
     </section>
 
-    {activeWorld !== 'mariluna' && onOpenCheckIn && <CheckInCard id="today-energy" checkIn={todayCheckIn} onOpen={onOpenCheckIn} />}
+
+
+    {activeWorld !== 'mariluna' && onOpenCheckIn && <CheckInCard id="today-energy" checkIn={todayCheckIn} onOpen={onOpenCheckIn} showTip={false} />}
+
+    {privateAllowed && body && <section id="today-body" className="grid grid-cols-3 gap-2">
+      <div className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-3.5 space-y-1">
+        <button type="button" onClick={onOpenWater} className="flex w-full items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[var(--accent-secondary)]">Water <Droplet size={14}/></button>
+        <p className="text-xl font-semibold tabular-nums text-[var(--text-primary)]">{body.waterBottles}<span className="text-sm text-[var(--text-muted)]"> / {body.waterTarget}</span></p>
+        <p className="text-[10px] text-[var(--text-muted)]">flessen · {litres(body.waterBottles)} L</p>
+        {onAddWater && <button type="button" id="today-add-water" onClick={onAddWater} aria-label="Fles water erbij" className="mt-1 inline-flex w-full items-center justify-center gap-1 rounded-xl bg-[var(--surface-2)] py-1.5 text-[11px] text-[var(--text-primary)] hover:bg-[var(--accent-primary)]"><Plus size={12}/> Fles</button>}
+      </div>
+      <button type="button" onClick={onOpenFood} className="flex flex-col justify-start rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-3.5 space-y-1 text-left hover:border-[var(--accent-secondary)]">
+        <span className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[var(--accent-secondary)]">Eten <Utensils size={14}/></span>
+        {body.kcal > 0
+          ? <><p className="text-xl font-semibold tabular-nums text-[var(--text-primary)]">±{body.kcal}<span className="text-sm text-[var(--text-muted)]"> kcal</span></p>
+              <p className="text-[10px] text-[var(--text-muted)]">{body.protein} g eiwit{body.proteinTarget ? ` · doel ${body.proteinTarget.low}+` : ''}</p></>
+          : <><p className="text-xl font-semibold tabular-nums text-[var(--text-primary)]">–</p><p className="text-[10px] text-[var(--text-muted)]">Nog niets genoteerd</p></>}
+      </button>
+      <button type="button" onClick={onOpenMovement} className="flex flex-col justify-start rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-3.5 space-y-1 text-left hover:border-[var(--accent-secondary)]">
+        <span className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[var(--accent-secondary)]">Bewegen <Footprints size={14}/></span>
+        <p className="text-xl font-semibold tabular-nums text-[var(--text-primary)]">{body.sessionsThisWeek}<span className="text-sm text-[var(--text-muted)]"> / {body.weeklyTarget}</span></p>
+        <p className="text-[10px] text-[var(--text-muted)]">{body.steps !== undefined ? `keer deze week · ${body.steps.toLocaleString('nl-BE')} stappen` : body.movedMinsToday ? `keer deze week · vandaag ${body.movedMinsToday} min` : 'keer deze week'}</p>
+      </button>
+    </section>}
+
 
     {activeWorld !== 'personal' && onOpenMariluna && <section id="today-week-focus" className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-5">
       <div className="flex items-center justify-between gap-3">
@@ -159,5 +203,11 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
         <button onClick={onOpenCalendar} className="mt-5 inline-flex items-center gap-2 text-xs font-semibold text-[var(--accent-secondary)]">{nl ? 'Open agenda' : 'Open calendar'} <ArrowRight size={14}/></button>
       </section>
     </div>
+
+    <section id="today-rhythm" className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-5 space-y-2">
+      <div className="flex items-center gap-2 text-sm font-semibold text-[var(--accent-secondary)]"><span aria-hidden="true">{moon.emoji}</span>Ritme vandaag</div>
+      <p className="text-sm"><strong className="font-medium">{moon.name}</strong> <span className="text-[var(--text-secondary)]">· {moon.theme}</span></p>
+      {activeWorld !== 'mariluna' && onOpenRhythm && <button onClick={onOpenRhythm} className="inline-flex items-center gap-1 text-xs text-[var(--text-secondary)] underline-offset-2 hover:underline">Jouw ritme van de laatste weken <ArrowRight size={12}/></button>}
+    </section>
   </div>;
 };

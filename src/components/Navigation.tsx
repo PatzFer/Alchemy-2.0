@@ -28,6 +28,7 @@ export type NavTab =
   | 'calendar'
   | 'goals'
   | 'wellbeing'
+  | 'nutrition'
   | 'cycle'
   | 'mylife'
   | 'settings'
@@ -116,7 +117,7 @@ export const Navigation: React.FC<NavigationProps> = ({
         {/* Desktop Primary Nav items: Clearly distinguishing Vandaag, Mariluna, Privé, Ideeën */}
         <nav className="hidden lg:flex items-center gap-1.5" aria-label="Main Navigation">
           {primaryDomainNavItems.map((item) => {
-            const isActive = currentTab === item.id;
+            const isActive = currentTab === item.id || (item.id === 'prive' && ['wellbeing', 'cycle', 'nutrition', 'mylife'].includes(currentTab));
             const isMariluna = item.id === 'mariluna';
             const isPrive = item.id === 'prive';
             return (
@@ -150,7 +151,7 @@ export const Navigation: React.FC<NavigationProps> = ({
           {/* Shared tools, filtered to the active world: Taken, Agenda */}
           <div className="flex items-center gap-0.5">
             {secondaryNavItems.map((item) => {
-              const isActive = currentTab === item.id;
+              const isActive = currentTab === item.id || (item.id === 'prive' && ['wellbeing', 'cycle', 'nutrition', 'mylife'].includes(currentTab));
               return (
                 <button
                   key={item.id}
@@ -220,7 +221,7 @@ export const Navigation: React.FC<NavigationProps> = ({
       {/* Mobile Bottom Navigation Bar */}
       <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#1C191E]/96 backdrop-blur-md border-t border-[var(--border-subtle)] px-2 py-1.5 flex items-center justify-around shadow-lg">
         {mobileNavItems.map((item) => {
-          const isActive = currentTab === item.id;
+          const isActive = currentTab === item.id || (item.id === 'prive' && ['wellbeing', 'cycle', 'nutrition', 'mylife'].includes(currentTab));
           const Icon = item.icon;
           return (
             <button

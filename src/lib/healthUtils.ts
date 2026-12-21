@@ -433,9 +433,11 @@ export function compareWithPersonalStyle(
  */
 export const BOTTLE_VOLUME_ML = 750;
 
+const localDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
 export function calculateWaterStats(
   waterTracker?: WaterTrackerState,
-  todayStr: string = new Date().toISOString().split('T')[0]
+  todayStr: string = localDay(new Date())
 ): {
   todayBottles: number;
   todayVolumeL: string;
@@ -460,13 +462,12 @@ export function calculateWaterStats(
 
   // Build 7-day history
   const recentDays: { date: string; bottles: number; volumeL: string }[] = [];
-  const now = new Date();
+  const [ty, tm, td] = todayStr.split('-').map(Number);
   let totalVolumeRecent = 0;
   let daysCounted = 0;
 
   for (let i = 6; i >= 0; i--) {
-    const d = new Date(now.getTime() - i * 24 * 60 * 60 * 1000);
-    const dStr = d.toISOString().split('T')[0];
+    const dStr = localDay(new Date(ty, tm - 1, td - i, 12));
     const item = history.find((h) => h.date === dStr);
     const bottles = item ? item.bottles : dStr === todayStr ? todayLog.bottles : 0;
     const volL = ((bottles * BOTTLE_VOLUME_ML) / 1000).toFixed(2);
@@ -495,7 +496,7 @@ export function calculateWaterStats(
 
 export function getTodayWaterLog(
   waterTracker?: WaterTrackerState,
-  todayStr: string = new Date().toISOString().split('T')[0]
+  todayStr: string = localDay(new Date())
 ): WaterLogEntry {
   const history = waterTracker?.history || [];
   return (

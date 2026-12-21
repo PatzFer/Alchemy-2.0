@@ -62,6 +62,7 @@ import { purgeExpiredDailyCheckIns } from './lib/healthUtils';
 import { createAlchemyBackup, downloadAlchemyBackupFile, verifyAlchemyBackup, isBackupFileSizeAllowed } from './lib/backup';
 import { isValidCalendarDate, getLocalCalendarDateString } from './lib/calendarDate';
 import { getMarilunaCycleHint } from './lib/cycleUtils';
+import { addWaterBottles, bodyToday } from './lib/todayDashboard';
 import { useHealthConnectInbox } from './lib/useHealthConnectInbox';
 import { useCloudSync } from './lib/useCloudSync';
 import { CloudConflictDialog } from './components/CloudConflictDialog';
@@ -1155,6 +1156,27 @@ export default function App() {
   const [activeContextItem, setActiveContextItem] = useState<any>(null);
 
   const todayCheckInForView = (state.dailyCheckIns || []).find((c) => c.date === getLocalDateString());
+  const todayKey = getLocalDateString();
+  const hc = state.integrations?.healthConnect;
+  const bodyForToday = bodyToday({
+    today: todayKey,
+    wellbeing: state.wellbeing,
+    foodLog: state.nutrition?.foodLog,
+    nutritionGoal: state.nutrition?.nutritionGoal,
+    steps: hc?.status === 'connected' && hc.stepsDate === todayKey ? hc.todaySteps : undefined,
+    heightCm: state.foundation?.patzIdentity?.heightMeters ? Math.round(state.foundation.patzIdentity.heightMeters * 100) : undefined,
+    age: state.foundation?.patzIdentity?.age,
+    fallbackWeightKg: state.foundation?.wellbeing?.currentWeightKg,
+  });
+  // Naar een plek in Privé springen (bv. Gezondheid → Beweging) vanuit Vandaag.
+  const openPrivate = (tab: NavTab, wellbeingSub?: string) => {
+    if (wellbeingSub) {
+      const st = window.history.state || {};
+      window.history.replaceState({ ...st, sub: { ...(st.sub || {}), wellbeing: wellbeingSub } }, '');
+    }
+    setActiveWorld('personal');
+    setCurrentTab(tab);
+  };
 
   const openAssistantWithPrompt = (prompt: string, contextItem?: any, world?: 'personal' | 'mariluna') => {
     // Jarvis only answers within one world. Use the explicit world, then the item's realm,
@@ -1362,6 +1384,11 @@ export default function App() {
             onOpenMariluna={() => { setActiveWorld('mariluna'); setCurrentTab('mariluna'); }}
             onAskWatNu={(world) => openAssistantWithPrompt(watNuPromptWithEnergy(world === 'personal' ? energyLabel(todayCheckInForView?.energy) : undefined), undefined, world)}
             todayCheckIn={todayCheckInForView}
+            body={bodyForToday}
+            onAddWater={() => setState((prev) => ({ ...prev, wellbeing: { ...prev.wellbeing, waterTracker: addWaterBottles(prev.wellbeing.waterTracker, getLocalDateString(), 1) } }))}
+            onOpenWater={() => openPrivate('wellbeing', 'water')}
+            onOpenMovement={() => openPrivate('wellbeing', 'movement')}
+            onOpenFood={() => openPrivate('nutrition')}
             onOpenCheckIn={() => setIsMorningModalOpen(true)}
             onOpenRhythm={() => { setActiveWorld('personal'); setCurrentTab('cycle'); }}
             onPostponeTasks={(ids) => {

@@ -120,9 +120,9 @@ export const CheckInModal: React.FC<Props> = ({ onClose, onSave, existing, today
 };
 
 /** Kaartje: nog niet ingecheckt → knop; wel → samenvatting + tip. */
-export const CheckInCard: React.FC<{ checkIn?: DailyCheckIn; onOpen: () => void; id?: string }> = ({ checkIn, onOpen, id }) => {
+export const CheckInCard: React.FC<{ checkIn?: DailyCheckIn; onOpen: () => void; id?: string; showTip?: boolean }> = ({ checkIn, onOpen, id, showTip = true }) => {
   const summary = checkInSummary(checkIn);
-  const tip = checkInTip(checkIn);
+  const tip = showTip ? checkInTip(checkIn) : null;
   const emoji = ENERGY_OPTIONS.find((o) => o.id === checkIn?.energy)?.emoji;
   return (
     <section id={id} className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-5">

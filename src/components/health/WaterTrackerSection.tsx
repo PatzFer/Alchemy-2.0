@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Droplet, Plus, Minus, RotateCcw, Check, Sparkles, TrendingUp, Info } from 'lucide-react';
 import { WaterTrackerState, WaterLogEntry } from '../../types';
 import { BOTTLE_VOLUME_ML, calculateWaterStats, getTodayWaterLog } from '../../lib/healthUtils';
+import { addWaterBottles } from '../../lib/todayDashboard';
+import { localDateKey } from '../../lib/checkIn';
 
 interface WaterTrackerSectionProps {
   waterTracker?: WaterTrackerState;
@@ -15,63 +17,15 @@ export const WaterTrackerSection: React.FC<WaterTrackerSectionProps> = ({
   lang = 'nl',
 }) => {
   const isNl = lang === 'nl';
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = localDateKey();
   const [isEditingTarget, setIsEditingTarget] = useState(false);
 
-  const stats = calculateWaterStats(waterTracker);
+  const stats = calculateWaterStats(waterTracker, todayStr);
   const targetBottles = stats.targetBottles;
   const currentBottles = stats.todayBottles;
 
-  const handleAddBottle = () => {
-    onUpdateWaterTracker((prev) => {
-      const history = prev?.history ? [...prev.history] : [];
-      const idx = history.findIndex((h) => h.date === todayStr);
-
-      if (idx >= 0) {
-        const updatedCount = history[idx].bottles + 1;
-        history[idx] = {
-          ...history[idx],
-          bottles: updatedCount,
-          volumeMl: updatedCount * BOTTLE_VOLUME_ML,
-        };
-      } else {
-        history.push({
-          date: todayStr,
-          bottles: 1,
-          volumeMl: BOTTLE_VOLUME_ML,
-          targetBottles: prev?.defaultTargetBottles || 4,
-        });
-      }
-
-      return {
-        bottleVolumeMl: BOTTLE_VOLUME_ML,
-        defaultTargetBottles: prev?.defaultTargetBottles || 4,
-        history,
-      };
-    });
-  };
-
-  const handleRemoveBottle = () => {
-    onUpdateWaterTracker((prev) => {
-      const history = prev?.history ? [...prev.history] : [];
-      const idx = history.findIndex((h) => h.date === todayStr);
-
-      if (idx >= 0 && history[idx].bottles > 0) {
-        const updatedCount = history[idx].bottles - 1;
-        history[idx] = {
-          ...history[idx],
-          bottles: updatedCount,
-          volumeMl: updatedCount * BOTTLE_VOLUME_ML,
-        };
-      }
-
-      return {
-        bottleVolumeMl: BOTTLE_VOLUME_ML,
-        defaultTargetBottles: prev?.defaultTargetBottles || 4,
-        history,
-      };
-    });
-  };
+  const handleAddBottle = () => onUpdateWaterTracker((prev) => addWaterBottles(prev, todayStr, 1));
+  const handleRemoveBottle = () => onUpdateWaterTracker((prev) => addWaterBottles(prev, todayStr, -1));
 
   const handleSetTarget = (newTarget: number) => {
     onUpdateWaterTracker((prev) => ({
