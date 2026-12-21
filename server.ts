@@ -106,24 +106,6 @@ app.get("/api/ready", (_req: Request, res: Response) => {
 });
 
 // Helper to detect if a user message is primarily Dutch
-function isDutchText(text: string): boolean {
-  if (!text) return true;
-  const dutchKeywords = [
-    /\bwat\b/i, /\bis\b/i, /\ber\b/i, /\bop\b/i, /\bmijn\b/i, /\bplanning\b/i,
-    /\bvrijdag\b/i, /\bmaandag\b/i, /\bdinsdag\b/i, /\bwoensdag\b/i, /\bdonderdag\b/i,
-    /\bzaterdag\b/i, /\bzondag\b/i, /\bvandaag\b/i, /\bmorgen\b/i, /\bhoe\b/i,
-    /\bwaar\b/i, /\bmoet\b/i, /\bik\b/i, /\bme\b/i, /\brichten\b/i, /\bsparren\b/i,
-    /\bbespreek\b/i, /\bidee\b/i, /\btaken\b/i, /\bproject\b/i, /\bwelke\b/i,
-    /\bgeef\b/i, /\blaat\b/i, /\bzien\b/i, /\bheb\b/i, /\bwelk\b/i, /\bwanneer\b/i,
-    /\bneem\b/i, /\blaten\b/i, /\bwe\b/i, /\bover\b/i, /\bje\b/i, /\bvan\b/i,
-    /\bhet\b/i, /\been\b/i, /\bvoor\b/i, /\bmet\b/i, /\bdit\b/i, /\bdeze\b/i
-  ];
-  let matches = 0;
-  for (const regex of dutchKeywords) {
-    if (regex.test(text)) matches++;
-  }
-  return matches >= 1;
-}
 
 // Smart, intent-aware local response generator when offline or before API key
 // Central AI Chat Endpoint (Strategic partner, brain dump analysis, planning advisor)

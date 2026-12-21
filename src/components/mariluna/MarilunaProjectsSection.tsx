@@ -12,19 +12,13 @@ import {
   Edit3,
   Trash2,
   Archive,
-  Play,
   Pause,
   ArrowRight,
-  ChevronDown,
-  ChevronUp,
   X,
   Sparkles,
-  Layers,
-  Link as LinkIcon,
   CheckSquare,
-  AlertCircle,
 } from 'lucide-react';
-import { Project, ProjectStatus, Task, Goal, Idea, ContentPost, Realm } from '../../types';
+import { Project, ProjectStatus, Task, Goal, Idea, ContentPost } from '../../types';
 import { filterProjectList, validateProjectInput } from '../../lib/projectList';
 
 const getLocalDateString = (date = new Date()): string => {

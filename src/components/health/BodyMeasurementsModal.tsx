@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { X, Check, Calendar, Ruler, Info } from 'lucide-react';
-import { BodyMeasurementEntry, ProgressLog } from '../../types';
+import { X, Ruler } from 'lucide-react';
+import { BodyMeasurementEntry } from '../../types';
 import { BODY_MEASUREMENT_FIELDS } from '../../lib/healthUtils';
 
 interface BodyMeasurementsModalProps {
@@ -35,7 +35,7 @@ export const BodyMeasurementsModal: React.FC<BodyMeasurementsModalProps> = ({
     initialValues?.weightKg ? String(initialValues.weightKg) : ''
   );
   const [notes, setNotes] = useState<string>('');
-  const [unit, setUnit] = useState<'cm' | 'in'>('cm');
+  const [unit] = useState<'cm' | 'in'>('cm');
 
   // Exact 11 body measurements state
   const [values, setValues] = useState<Record<string, string>>(() => {

@@ -1,13 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
 import crypto from 'crypto';
-import {
-  generateRegistrationOptions,
-  verifyRegistrationResponse,
-  generateAuthenticationOptions,
-  verifyAuthenticationResponse,
-  VerifiedRegistrationResponse,
-  VerifiedAuthenticationResponse,
-} from '@simplewebauthn/server';
 import { generateSecret, generateURI, verifySync } from 'otplib';
 import { readSupabaseServerConfig } from './supabasePersistence';
 import { SupabaseDurableSessionStore } from './supabaseDurableSessions';

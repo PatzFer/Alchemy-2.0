@@ -25,7 +25,7 @@ export const StepUpAuthModal: React.FC<StepUpAuthModalProps> = ({
   const [recoveryCode, setRecoveryCode] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [lockoutSeconds, setLockoutSeconds] = useState<number | null>(null);
+  const [, setLockoutSeconds] = useState<number | null>(null);
   const [isInIframe, setIsInIframe] = useState(false);
   const [canUseWebAuthn, setCanUseWebAuthn] = useState(true);
 

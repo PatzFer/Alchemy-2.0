@@ -1,7 +1,5 @@
 import {
   WellbeingState,
-  WeeklyMenuPlan,
-  ShoppingItem,
   MovementSession,
   ProgressLog,
   EnergyLevel,
@@ -703,69 +701,6 @@ export const INITIAL_WELLBEING_STATE: WellbeingState = {
     lastCompletedDate: '2026-09-13',
   },
 };
-
-/**
- * Regenerates the shopping list by pulling all ingredients from the weekly menu
- * and merging with manual items or in-pantry states.
- */
-export function generateShoppingListFromMenu(
-  menu: WeeklyMenuPlan,
-  currentShoppingList: ShoppingItem[]
-): ShoppingItem[] {
-  const manualItems = currentShoppingList.filter((item) => item.isManual);
-  const pantryStateMap = new Map<string, boolean>();
-  currentShoppingList.forEach((item) => {
-    pantryStateMap.set(item.name.toLowerCase(), item.inPantry);
-  });
-
-  const ingredientMap = new Map<string, { category: ShoppingItem['category']; quantity: string }>();
-
-  menu.days.forEach((day) => {
-    const mealKeys: (keyof typeof day.meals)[] = ['breakfast', 'lunch', 'dinner'];
-    if (day.meals.snack) mealKeys.push('snack');
-
-    mealKeys.forEach((key) => {
-      const meal = day.meals[key];
-      if (!meal) return;
-      meal.ingredients.forEach((ing) => {
-        const lower = ing.trim();
-        if (!lower) return;
-
-        // Auto-categorize based on common keywords
-        let category: ShoppingItem['category'] = 'produce';
-        const l = lower.toLowerCase();
-        if (l.includes('salmon') || l.includes('chicken') || l.includes('beef') || l.includes('cod') || l.includes('bass') || l.includes('prosciutto') || l.includes('egg') || l.includes('steak')) {
-          category = 'proteins';
-        } else if (l.includes('yogurt') || l.includes('feta') || l.includes('parmesan') || l.includes('ricotta') || l.includes('butter') || l.includes('milk') || l.includes('cheese')) {
-          category = 'dairy_refrigerated';
-        } else if (l.includes('oil') || l.includes('quinoa') || l.includes('oats') || l.includes('chia') || l.includes('beans') || l.includes('lentils') || l.includes('sourdough') || l.includes('seeds') || l.includes('walnuts') || l.includes('flour') || l.includes('cacao') || l.includes('tahini') || l.includes('olives') || l.includes('capers')) {
-          category = 'pantry';
-        } else if (l.includes('salt') || l.includes('cinnamon') || l.includes('dill') || l.includes('rosemary') || l.includes('mint') || l.includes('oregano') || l.includes('thyme') || l.includes('saffron') || l.includes('garlic') || l.includes('chives')) {
-          category = 'herbs_spices';
-        }
-
-        if (!ingredientMap.has(lower)) {
-          ingredientMap.set(lower, { category, quantity: '1-2 units / week' });
-        }
-      });
-    });
-  });
-
-  const menuItems: ShoppingItem[] = Array.from(ingredientMap.entries()).map(([name, data], idx) => {
-    const wasInPantry = pantryStateMap.get(name.toLowerCase()) || false;
-    return {
-      id: `sl-auto-${idx}-${Date.now()}`,
-      name,
-      category: data.category,
-      quantity: data.quantity,
-      inPantry: wasInPantry,
-      checked: wasInPantry,
-      isManual: false,
-    };
-  });
-
-  return [...menuItems, ...manualItems];
-}
 
 /**
  * AI Progress Pattern Interpreter

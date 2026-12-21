@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, FileText, Briefcase, CheckSquare, Sparkles, ArrowRight } from 'lucide-react';
+import { X, FileText, Briefcase, CheckSquare } from 'lucide-react';
 import { Idea, ContentPost, Project, Task, ContentPlan } from '../../types';
 import { normalizePillars, normalizePlatforms, DEFAULT_FORMATS } from './pillarUtils';
 
@@ -29,7 +29,7 @@ export const ConvertToContentModal: React.FC<ConvertToContentModalProps> = ({
   const [platform, setPlatform] = useState('Instagram');
   const [scheduledDate, setScheduledDate] = useState('');
   const [projectId, setProjectId] = useState('');
-  const [campaign, setCampaign] = useState('');
+  const [campaign] = useState('');
 
   const activePillars = normalizePillars(contentPlan.pillars);
   const activePlatforms = normalizePlatforms(contentPlan.platforms);

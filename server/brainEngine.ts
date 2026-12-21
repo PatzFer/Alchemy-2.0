@@ -1,4 +1,3 @@
-import { GoogleGenAI } from "@google/genai";
 import { parseAgendaRequest } from "./localCalendarIntent";
 
 export interface BrainContext {
@@ -147,7 +146,6 @@ export function classifyIntent(
   ctx: BrainContext
 ): { intent: JarvisIntent; resolvedTargetDay?: string; resolvedTargetContext?: any } {
   const msgLower = (userMsg || '').trim().toLowerCase();
-  const isDutch = isDutchMessage(userMsg);
 
   // 1. GREETING ("Hallo", "Goedemorgen", "Hi", "Hey")
   if (/^(hallo|goedemorgen|goedenavond|goedemiddag|hoi|hi|hey|hello|greetings)\b/i.test(msgLower) && msgLower.length <= 15) {

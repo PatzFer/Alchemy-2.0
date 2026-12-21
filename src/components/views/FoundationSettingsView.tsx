@@ -13,39 +13,21 @@ import {
   Feather,
   Shield,
   Check,
-  CheckCircle2,
   Save,
   RefreshCw,
   AlertTriangle,
-  ChevronRight,
-  Info,
   Lock,
-  Camera,
-  ThumbsUp,
-  ThumbsDown,
-  Smile,
-  Upload,
-  X,
-  HelpCircle,
 } from 'lucide-react';
 import {
   FoundationData,
   Language,
   WellbeingState,
-  BodyMeasurementEntry,
   GarmentEvaluation,
   StyleLearnedFeedback,
 } from '../../types';
 import {
   FOUNDATION_SECTIONS,
   DEFAULT_FOUNDATION_DATA,
-  DEFAULT_PATZ_IDENTITY,
-  DEFAULT_ASTROLOGY,
-  DEFAULT_COMMUNICATION,
-  DEFAULT_LIFE_WORK,
-  DEFAULT_PLANNING,
-  DEFAULT_FOOD_PROFILE,
-  DEFAULT_PERSONAL_STYLING,
 } from '../../lib/foundationDefaults';
 import { evaluateGarment, GarmentEvaluationInput } from '../../lib/personalStylingLogic';
 
@@ -70,7 +52,7 @@ export const FoundationSettingsView: React.FC<FoundationSettingsViewProps> = ({
   const [evalCategory, setEvalCategory] = useState('Jurken & Rokken');
   const [evalColor, setEvalColor] = useState('Zand / Terracotta');
   const [evalFabric, setEvalFabric] = useState('Linnen blend');
-  const [evalWaistStyle, setEvalWaistStyle] = useState('Hoge taille met strikband');
+  const [evalWaistStyle] = useState('Hoge taille met strikband');
   const [evalMood, setEvalMood] = useState('elegant');
   const [isEvaluating, setIsEvaluating] = useState(false);
   const [newEvalResult, setNewEvalResult] = useState<GarmentEvaluation | null>(null);

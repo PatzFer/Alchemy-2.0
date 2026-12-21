@@ -1,6 +1,6 @@
 import React from 'react';
-import { X, Bell, Check, Trash2, Clock, Sparkles, Shield, AlertCircle } from 'lucide-react';
-import { SmartNotification, NotificationSettings, NotificationCategory } from '../types';
+import { X, Bell, Check, Clock, Sparkles } from 'lucide-react';
+import { SmartNotification, NotificationSettings } from '../types';
 import { isCurrentlyQuietHours, triggerBrowserPush, DEFAULT_NOTIFICATION_SETTINGS } from '../lib/notificationEngine';
 
 interface NotificationCenterModalProps {

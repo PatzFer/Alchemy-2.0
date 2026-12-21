@@ -3,21 +3,13 @@ import {
   Sparkles,
   Calendar,
   CheckSquare,
-  Target,
-  Lightbulb,
   Briefcase,
-  User,
   Settings,
   Bell,
-  Activity,
   Heart,
-  SlidersHorizontal,
-  Shield,
-  Lock,
 } from 'lucide-react';
 import { ActiveWorldFilter, Language } from '../types';
 import { PWAInstallButton } from './PWAInstallButton';
-import { t } from '../lib/i18n';
 
 export type NavTab =
   | 'today'
@@ -42,7 +34,6 @@ interface NavigationProps {
   onSelectWorld: (world: ActiveWorldFilter) => void;
   onOpenAssistant: () => void;
   isAssistantOpen: boolean;
-  sampleDataActive: boolean;
   unreadNotificationCount?: number;
   onOpenNotifications?: () => void;
   securityLevel?: 1 | 2 | 3;
@@ -58,7 +49,6 @@ export const Navigation: React.FC<NavigationProps> = ({
   onSelectWorld,
   onOpenAssistant,
   isAssistantOpen,
-  sampleDataActive,
   unreadNotificationCount = 0,
   onOpenNotifications,
   securityLevel = 1,

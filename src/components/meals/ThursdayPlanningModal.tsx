@@ -6,12 +6,9 @@ import {
   Users,
   User,
   Utensils,
-  Clock,
   Briefcase,
   Coffee,
-  CheckCircle2,
   ShieldCheck,
-  AlertCircle,
 } from 'lucide-react';
 import {
   DiningParticipantChoice,
@@ -23,7 +20,7 @@ import {
   FoundationFoodProfile,
   Recipe,
 } from '../../types';
-import { generateWeeklyPlan, generateShoppingListFromPlan } from '../../lib/mealPlanningData';
+import { generateWeeklyPlan } from '../../lib/mealPlanningData';
 
 interface ThursdayPlanningModalProps {
   isOpen: boolean;

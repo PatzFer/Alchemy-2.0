@@ -1,13 +1,10 @@
 import { DEFAULT_FRUIT_ALLOWED, DEFAULT_MAYBE, DEFAULT_NEVER_EAT, DEFAULT_ONLY_HIDDEN, TASTE_PROFILE_VERSION } from './foodTaste';
 import {
   FoundationData,
-  WorkContext,
-  FoundationGoalItem,
   LifeProfile,
   Goal,
   CycleProfile,
   WellbeingState,
-  Language,
   FoundationPatzIdentity,
   FoundationAstrology,
   FoundationCommunication,
@@ -15,8 +12,6 @@ import {
   FoundationPlanning,
   FoundationFoodProfile,
   FoundationPersonalStyling,
-  GarmentEvaluation,
-  StyleLearnedFeedback,
 } from '../types';
 
 export const DEFAULT_PATZ_IDENTITY: FoundationPatzIdentity = {
@@ -587,101 +582,6 @@ export const FIRST_USE_FLOW_STEPS = [
     subtitleNl: 'Wat is op dit moment het belangrijkst om voor ogen te houden?',
   },
 ];
-
-export const ONBOARDING_STEPS = FIRST_USE_FLOW_STEPS;
-
-/**
- * Scoped Foundation Context Builder for AI
- * Strictly enforces Privacy & Domain boundaries (Requirement 14 & 18):
- * - Mariluna NEVER receives body measurements, weight, cycle, or private wellbeing info!
- */
-export function getScopedFoundationContext(
-  foundation: FoundationData,
-  domain: 'today' | 'meals' | 'styling' | 'mariluna' | 'brain' | 'general'
-): Record<string, any> {
-  const base = {
-    userName: foundation.patzIdentity?.name || foundation.aboutYou?.name || 'Patricia',
-    preferredName: foundation.patzIdentity?.preferredName || 'Patz',
-    language: foundation.patzIdentity?.primaryLanguage || 'nl',
-    communication: {
-      tone: foundation.communication?.preferredTone,
-      shortAnswers: foundation.communication?.shortAnswers,
-      bulletPoints: foundation.communication?.preferBulletPoints,
-      avoidFiller: foundation.communication?.avoidGenericAiFiller,
-      challengeConstructively: foundation.communication?.constructiveChallenge,
-    },
-  };
-
-  switch (domain) {
-    case 'mariluna':
-      // STRICT PRIVACY: Only business & work availability. NO private health, cycle, weight, body info.
-      return {
-        ...base,
-        domain: 'mariluna_business',
-        businessName: foundation.lifeWork?.businessName || 'Mariluna',
-        workdays: foundation.lifeWork?.workdays || ['tuesday', 'wednesday', 'friday'],
-        workHours: `${foundation.lifeWork?.workHoursStart || '08:00'} - ${foundation.lifeWork?.workHoursEnd || '16:30'}`,
-        businessGoals: foundation.mariluna?.businessGoals || [],
-        services: foundation.mariluna?.services || [],
-        contentAreas: foundation.mariluna?.contentAreas || [],
-        privacyNote: 'Strictly isolated from personal wellbeing, body measurements, cycle, and private logs.',
-      };
-
-    case 'meals':
-      return {
-        ...base,
-        domain: 'prive_meals',
-        heritage: foundation.patzIdentity?.heritage,
-        portugalConnection: 'Core culinary and cultural roots',
-        cuisineHierarchy: foundation.foodProfile?.cuisineHierarchy,
-        likes: foundation.foodProfile?.likes,
-        dislikes: foundation.foodProfile?.dislikes,
-        noCouscousEnforced: foundation.foodProfile?.noCouscousRule,
-        noRawVegetablesEnforced: foundation.foodProfile?.noRawVegetablesRule,
-        allergies: foundation.foodProfile?.allergies,
-        intolerances: foundation.foodProfile?.intolerances,
-        kitchenNotes: foundation.foodProfile?.kitchenNotes,
-      };
-
-    case 'styling':
-      return {
-        ...base,
-        domain: 'prive_styling',
-        heightMeters: foundation.personalStyling?.heightMeters || 1.57,
-        silhouetteLabel: foundation.personalStyling?.silhouetteLabel,
-        styleDNA: foundation.personalStyling?.styleDNA,
-        sensualityDNA: foundation.personalStyling?.sensualityDNA,
-        colourDNA: foundation.personalStyling?.colourDNA,
-        styleFormula: foundation.personalStyling?.styleFormula,
-        emotionalDressingMoods: foundation.personalStyling?.emotionalDressingMoods,
-        learnedFeedbackCount: foundation.personalStyling?.learnedFeedback?.length || 0,
-      };
-
-    case 'today':
-      return {
-        ...base,
-        domain: 'today_rhythm',
-        workdays: foundation.lifeWork?.workdays,
-        workHours: `${foundation.lifeWork?.workHoursStart} - ${foundation.lifeWork?.workHoursEnd}`,
-        planningPhilosophy: {
-          protectPersonalTime: foundation.lifeWork?.protectedPersonalTime,
-          pacing: foundation.lifeWork?.pacingPhilosophy,
-          avoidProductivityTrap: foundation.planning?.avoidProductivityTrap,
-          respectAutonomy: foundation.planning?.respectAutonomy,
-        },
-      };
-
-    case 'brain':
-    case 'general':
-    default:
-      return {
-        ...base,
-        heritageContext: foundation.patzIdentity?.heritage,
-        astrologyContext: foundation.astrology?.sunSign,
-        planningPreferences: foundation.planning,
-      };
-  }
-}
 
 /**
  * Synchronizes foundation configuration into domain states (LifeProfile, Goals, CycleProfile, Wellbeing)

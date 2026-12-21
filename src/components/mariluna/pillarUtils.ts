@@ -1,4 +1,4 @@
-import { ContentPillar, ContentPlan, ContentPost, Idea, Project, Task } from '../../types';
+import { ContentPillar } from '../../types';
 
 export const DEFAULT_PLATFORMS = [
   'Instagram',

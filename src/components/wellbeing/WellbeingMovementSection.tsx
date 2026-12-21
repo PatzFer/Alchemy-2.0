@@ -1,26 +1,17 @@
 import React, { useState } from 'react';
 import {
   Activity,
-  Clock,
   CheckCircle2,
-  Sparkles,
   Sliders,
-  ChevronRight,
-  Flame,
   RotateCcw,
-  Zap,
   Info,
-  Calendar,
   Check,
-  Plus,
-  Compass,
   X,
   Footprints,
 } from 'lucide-react';
 import {
   WellbeingState,
   MovementSession,
-  MovementExercise,
   EnergyLevel,
   DailyCheckIn,
   CycleProfile,

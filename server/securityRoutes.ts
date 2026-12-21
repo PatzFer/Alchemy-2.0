@@ -12,7 +12,6 @@ import {
   getOrCreateSession,
   requireStepUpAuth,
   requireAppAuth,
-  ActiveSession,
   PasskeyCredential,
   restoreDurableSession,
   DEFAULT_INACTIVITY_MINUTES,

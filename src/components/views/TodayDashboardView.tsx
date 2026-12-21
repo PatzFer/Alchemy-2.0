@@ -61,7 +61,6 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
 }) => {
   const [guardDismissed, setGuardDismissed] = React.useState(readDismissed);
   const moon = getMoonPhase();
-  const todayStr = localDate();
   const weekKey = getIsoWeekKey();
   const weekFocus = activeWorld === 'personal' ? [] : getWeekFocusIdeas(ideas, weekKey);
   const nl = lang === 'nl';

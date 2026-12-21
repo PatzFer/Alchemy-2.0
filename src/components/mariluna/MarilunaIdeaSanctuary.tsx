@@ -1,24 +1,16 @@
 import React, { useState, useMemo } from 'react';
 import {
   Lightbulb,
-  Plus,
   Sparkles,
   Search,
-  Filter,
   ArrowRight,
   Bookmark,
   FileText,
   Briefcase,
   CheckSquare,
-  Clock,
   Archive,
   ChevronDown,
   ChevronUp,
-  Tag,
-  Layers,
-  Edit2,
-  Trash2,
-  Check,
   Heart,
 } from 'lucide-react';
 import { Idea, ContentPlan, Project, Task, IdeaStatus } from '../../types';
@@ -67,9 +59,6 @@ function findRelatedIdeas(current: Idea, allIdeas: Idea[]): { idea: Idea; reason
 
 import {
   normalizePillars,
-  getPillarName,
-  IDEA_STATUSES,
-  getIdeaStatusLabel,
 } from './pillarUtils';
 
 interface MarilunaIdeaSanctuaryProps {
@@ -108,7 +97,7 @@ export const MarilunaIdeaSanctuary: React.FC<MarilunaIdeaSanctuaryProps> = ({
   const [showOptionalFields, setShowOptionalFields] = useState(false);
   const [selectedPillar, setSelectedPillar] = useState('');
   const [selectedProject, setSelectedProject] = useState('');
-  const [category, setCategory] = useState('creative');
+  const [category] = useState('creative');
   const [priority, setPriority] = useState<'high' | 'normal' | 'low'>('normal');
   const [tagsInput, setTagsInput] = useState('');
   const [notes, setNotes] = useState('');
@@ -120,7 +109,7 @@ export const MarilunaIdeaSanctuary: React.FC<MarilunaIdeaSanctuaryProps> = ({
   const [projectFilter, setProjectFilter] = useState<string>('all');
 
   // Editing existing idea
-  const [editingIdea, setEditingIdea] = useState<Idea | null>(null);
+  const [] = useState<Idea | null>(null);
 
   const normalizedPillars = useMemo(
     () => normalizePillars(contentPlan.pillars),

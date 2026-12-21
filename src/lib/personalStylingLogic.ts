@@ -152,20 +152,6 @@ export interface OccasionOption {
   descriptionNl: string;
 }
 
-export const STYLING_OCCASIONS: OccasionOption[] = [
-  { id: 'everyday', nameNl: 'Dagelijks & Rustig', nameEn: 'Everyday', descriptionNl: 'Thuis, ontspannen routines, wandelingen en dagelijks comfort' },
-  { id: 'work', nameNl: 'Werk & Studio', nameEn: 'Work & Studio', descriptionNl: 'Creatieve focusdagen, videocalls of zakelijke afspraken' },
-  { id: 'casual', nameNl: 'Casual & Vrije tijd', nameEn: 'Casual', descriptionNl: 'Stadswandeling, koffie drinken, museumbezoek' },
-  { id: 'date', nameNl: 'Date & Intiem', nameEn: 'Date Night', descriptionNl: 'Subtiel verleidelijk, zacht licht, romantische sfeer' },
-  { id: 'dinner', nameNl: 'Diner & Restaurant', nameEn: 'Dinner', descriptionNl: 'Verfijnde ambiance, gezellig tafelen met partner of vrienden' },
-  { id: 'party', nameNl: 'Feest & Borrel', nameEn: 'Party', descriptionNl: 'Bruisende energie, extra gouden accenten en textuur' },
-  { id: 'festival', nameNl: 'Festival & Openlucht', nameEn: 'Festival', descriptionNl: 'Bohemian vrijheid, stevige boots en bewegingsvrijheid' },
-  { id: 'holiday', nameNl: 'Vakantie & Reizen', nameEn: 'Holiday', descriptionNl: 'Luchtig linnen, koffer-vriendelijk, zon en mediterrane aarde' },
-  { id: 'wedding', nameNl: 'Bruiloft & Ceremonie', nameEn: 'Wedding', descriptionNl: 'Feestelijke elegantie, respect voor dresscode met eigen DNA' },
-  { id: 'event', nameNl: 'Evenement & Gala', nameEn: 'Special Event', descriptionNl: 'Maximaal soeverein en feestelijk gekleed' },
-  { id: 'general', nameNl: 'Algemeen Stijladvies', nameEn: 'General', descriptionNl: 'Algemene beoordeling zonder specifieke context' },
-];
-
 // ============================================================
 // CURATED PRESET GARMENTS FOR INSTANT EVALUATION TESTING
 // ============================================================
@@ -184,99 +170,6 @@ export interface PresetGarmentTest {
   expectedMatch: 'exceptional' | 'high' | 'moderate' | 'unfavorable';
   shortNoteNl: string;
 }
-
-export const PRESET_GARMENTS: PresetGarmentTest[] = [
-  {
-    id: 'preset-1',
-    title: 'Bohemian Maxi Wikkeljurk in Terracotta met Kanten Bies',
-    category: 'Jurken',
-    brand: 'Sézane / Bohemian Paris',
-    price: '€185',
-    occasion: 'dinner',
-    mood: 'romantic',
-    imageUrl: 'https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=800&q=80',
-    fabricDescription: '100% soepelvallende viscose met zachte kanten inzet bij de halslijn',
-    hasSizeChart: true,
-    hasStretch: 'slight',
-    expectedMatch: 'exceptional',
-    shortNoteNl: 'Ideale taille-insnoering, vloeiende lengte voor 1.57m, warme terracottatint.',
-  },
-  {
-    id: 'preset-2',
-    title: 'Vintage Suède Western Laarzen met Geborduurde Schacht',
-    category: 'Schoenen & Laarzen',
-    brand: 'Sendra / Vintage Suede',
-    price: '€240',
-    occasion: 'everyday',
-    mood: 'wild/free',
-    imageUrl: 'https://images.unsplash.com/photo-1543163521-1bf539c55dd2?auto=format&fit=crop&w=800&q=80',
-    fabricDescription: 'Warm cognac suède met handgemaakte stiksels en comfortabele schuine hak',
-    hasSizeChart: true,
-    hasStretch: 'none',
-    expectedMatch: 'exceptional',
-    shortNoteNl: 'Hét signatuurstuk voor Patricia: maakt elke jurk direct meer "Patz".',
-  },
-  {
-    id: 'preset-3',
-    title: 'Donkerromantische Zijden Midirok met Zachte Split',
-    category: 'Rokken',
-    brand: 'Massimo Dutti Studio',
-    price: '€129',
-    occasion: 'date',
-    mood: 'sensual',
-    imageUrl: 'https://images.unsplash.com/photo-1583496661160-fb5886a0aaaa?auto=format&fit=crop&w=800&q=80',
-    fabricDescription: 'Zware zijdeblend met schuine draad (bias cut) in diep nachtblauw',
-    hasSizeChart: true,
-    hasStretch: 'slight',
-    expectedMatch: 'high',
-    shortNoteNl: 'Valt zacht langs de heup zonder te tekenen, split geeft subtiele sensualiteit.',
-  },
-  {
-    id: 'preset-4',
-    title: 'Aansluitende Top met Diepe Boothals in Warm Ivoor',
-    category: 'Tops & Blouses',
-    brand: 'Arket / Fine Merino',
-    price: '€69',
-    occasion: 'work',
-    mood: 'elegant',
-    imageUrl: 'https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?auto=format&fit=crop&w=800&q=80',
-    fabricDescription: 'Fijne merinowol met ribstructuur en prachtig omlijste halslijn',
-    hasSizeChart: false,
-    hasStretch: 'high',
-    expectedMatch: 'high',
-    shortNoteNl: 'Toont het sleutelbeen, stopt mooi in de high-waist pantalon.',
-  },
-  {
-    id: 'preset-5',
-    title: 'Oversized Boxy Blazer in Stug Synthetisch Grijs',
-    category: 'Jasjes & Blazers',
-    brand: 'Fast Fashion Boxy',
-    price: '€89',
-    occasion: 'work',
-    mood: 'powerful',
-    imageUrl: 'https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=800&q=80',
-    fabricDescription: '100% polyester, stugge schoudervulling, rechte vormeloze snit zonder taillering',
-    hasSizeChart: false,
-    hasStretch: 'none',
-    expectedMatch: 'unfavorable',
-    shortNoteNl: 'Vormeloos, verstopt de taille en creëert een massief horizontaal blok bij 1.57m.',
-  },
-  {
-    id: 'preset-6',
-    title: 'Strakke Kokerrok met Brede Horizontale Strepen',
-    category: 'Rokken',
-    brand: 'Trendy Knit',
-    price: '€45',
-    occasion: 'casual',
-    mood: 'playful',
-    imageUrl: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=800&q=80',
-    fabricDescription: 'Strakke acrylbrei met stijve elastische band op heuphoogte',
-    hasSizeChart: false,
-    hasStretch: 'high',
-    expectedMatch: 'unfavorable',
-    shortNoteNl: 'Horizontale strepen op het breedste heuppunt verbreken de verticale beenlijn.',
-  },
-];
 
 // ============================================================
 // INTELLIGENT CLOTHING EVALUATION ENGINE

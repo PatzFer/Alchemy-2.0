@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Droplet, Plus, Minus, RotateCcw, Check, Sparkles, TrendingUp, Info } from 'lucide-react';
-import { WaterTrackerState, WaterLogEntry } from '../../types';
-import { BOTTLE_VOLUME_ML, calculateWaterStats, getTodayWaterLog } from '../../lib/healthUtils';
+import { Droplet, Plus, Minus } from 'lucide-react';
+import { WaterTrackerState } from '../../types';
+import { BOTTLE_VOLUME_ML, calculateWaterStats } from '../../lib/healthUtils';
 import { addWaterBottles } from '../../lib/todayDashboard';
 import { localDateKey } from '../../lib/checkIn';
 

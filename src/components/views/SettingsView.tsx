@@ -1,13 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Settings,
   Database,
   Download,
   Upload,
   Sparkles,
   AlertCircle,
   Bell,
-  Clock,
   Layers,
   Link2,
 } from 'lucide-react';
@@ -21,7 +19,6 @@ import {
   IntegrationsState,
   CalendarEvent,
 } from '../../types';
-import { AppState } from '../../lib/storage';
 import { PhoneNotificationsSettings } from './PhoneNotificationsSettings';
 import { SecurityPrivacyCenter } from './SecurityPrivacyCenter';
 import { PasskeySetupCard } from '../PasskeySetupCard';
@@ -35,8 +32,6 @@ interface SettingsViewProps {
   onAddMemory: (memory: Partial<MemoryItem>) => void;
   onDeleteMemory: (id: string) => void;
   onUpdateMemories?: (updater: (prev: MemoryItem[]) => MemoryItem[]) => void;
-  isSampleData: boolean;
-  onToggleSampleData: () => void;
   onExportData: () => void;
   lastSavedAt?: string | null;
   lastBackupAt?: string | null;
@@ -72,8 +67,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onAddMemory,
   onDeleteMemory,
   onUpdateMemories,
-  isSampleData,
-  onToggleSampleData,
   onExportData,
   lastSavedAt = null,
   lastBackupAt = null,
@@ -97,9 +90,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   useEffect(() => {
     setActiveTab(initialTab);
   }, [initialTab]);
-  const [newMemoryContent, setNewMemoryContent] = useState('');
-  const [newMemoryCategory, setNewMemoryCategory] = useState('Lifestyle & Energy');
-  const [newMemoryRealm, setNewMemoryRealm] = useState<Realm>('personal');
+  const [] = useState('');
+  const [] = useState('Lifestyle & Energy');
+  const [] = useState<Realm>('personal');
   const [aiProvider, setAiProvider] = useState<'local-rules' | 'gemini-server' | 'openai-server' | 'anthropic-server'>('local-rules');
   const [aiProviderReady, setAiProviderReady] = useState<{ gemini: boolean; openai: boolean; anthropic: boolean; reserve: boolean }>({ gemini: false, openai: false, anthropic: false, reserve: false });
   const [aiProviderBusy, setAiProviderBusy] = useState(false);
@@ -178,22 +171,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const isNl = foundation.aboutYou.preferredLanguage !== 'en';
 
 
-  const handleCreateMemory = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newMemoryContent.trim()) return;
-
-    onAddMemory({
-      id: 'm-' + Date.now(),
-      category: newMemoryCategory,
-      content: newMemoryContent.trim(),
-      realm: newMemoryRealm,
-      dateAdded: (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })(),
-      importance: 'high',
-      source: 'user_stated',
-    });
-
-    setNewMemoryContent('');
-  };
 
   return (
     <div className="space-y-8 pb-16">
@@ -422,26 +399,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <p className="text-xs text-[var(--text-secondary)] mt-1 font-light">
                 Je gegevens worden op dit toestel bewaard en, als de cloudkopie actief is, versleuteld gelijkgezet met je andere toestellen. Een reservekopie exporteren kan altijd.
               </p>
-            </div>
-
-            {/* Sample Data Toggle */}
-            <div className="flex items-center justify-between p-4 rounded-xl bg-[var(--surface-1)] border border-[var(--border-subtle)]">
-              <div>
-                <span className="text-xs font-semibold text-[var(--text-primary)] block">
-                  Voorbeeldgegevens
-                </span>
-                <span className="text-[11px] text-[var(--text-secondary)]">
-                  {isSampleData
-                    ? 'Voorbeeldtaken, doelen, ideeën en agenda-items worden getoond.'
-                    : 'Voorbeeldgegevens zijn uitgeschakeld. Je eigen gegevens worden getoond.'}
-                </span>
-              </div>
-              <button
-                onClick={onToggleSampleData}
-                className="px-3.5 py-1.5 rounded-lg border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--surface-raised)] transition cursor-pointer"
-              >
-                {isSampleData ? 'Verwijder voorbeeldgegevens' : 'Laad voorbeeldgegevens'}
-              </button>
             </div>
 
             {/* Export / Import */}

@@ -11,9 +11,6 @@ function parseLocalDate(date: string): Date | null {
   return parsed.getFullYear() === year && parsed.getMonth() === month - 1 && parsed.getDate() === day ? parsed : null;
 }
 
-function getLocalDateString(date: Date): string {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-}
 
 export interface DayCapacity {
   workdayHours: number;
@@ -244,36 +241,3 @@ export interface GentleTaskAdvice {
   message: string;
 }
 
-export function detectMissedAndOverdueTasks(tasks: Task[]): GentleTaskAdvice[] {
-  const today = getLocalDateString(new Date());
-  const missedTasks = tasks.filter(
-    (t) => t.status !== 'completed' && (t.missed || (t.dueDate && t.dueDate < today))
-  );
-
-  return missedTasks.map((t) => {
-    // Generate a thoughtful suggestion based on realm
-    const nextThursday = getNextDayOfWeek(4); // 4 = Thursday
-    const nextSaturday = getNextDayOfWeek(6); // 6 = Saturday
-    const targetDate = t.realm === 'personal' ? nextSaturday : nextThursday;
-    const targetName = t.realm === 'personal' ? 'Saturday morning' : 'Thursday afternoon';
-
-    return {
-      taskId: t.id,
-      taskTitle: t.title,
-      realm: t.realm,
-      reason: `You were focused on essentials yesterday.`,
-      suggestedAction: 'reschedule',
-      suggestedDate: targetDate,
-      message: t.rescheduleSuggestion || `You didn't get to this today. Would you like me to move it to ${targetName}?`,
-    };
-  });
-}
-
-function getNextDayOfWeek(dayOfWeekIndex: number): string {
-  const d = new Date();
-  const currentDay = d.getDay();
-  let diff = dayOfWeekIndex - currentDay;
-  if (diff <= 0) diff += 7;
-  d.setDate(d.getDate() + diff);
-  return getLocalDateString(d);
-}

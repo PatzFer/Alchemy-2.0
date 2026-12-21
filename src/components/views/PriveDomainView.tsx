@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { useHistoryState } from '../../lib/useHistoryState';
 import {
   Heart,
-  Activity,
   User,
   Utensils,
   Shirt,
@@ -14,10 +13,8 @@ import {
   Circle,
   Plus,
   ArrowRight,
-  Shield,
   Trash2,
   Smile,
-  AlertCircle,
   Droplet,
   Lightbulb,
   Archive,
@@ -36,7 +33,6 @@ import {
   Goal,
   Language,
   RoutineItem,
-  LifeCommitment,
   FoundationFoodProfile,
   FoundationPersonalStyling,
   IntegrationsState,

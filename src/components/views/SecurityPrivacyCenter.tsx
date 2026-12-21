@@ -10,12 +10,8 @@ import {
   Trash2,
   RefreshCw,
   Download,
-  AlertTriangle,
   CheckCircle2,
   AlertCircle,
-  Eye,
-  EyeOff,
-  Cpu,
   Calendar,
   ExternalLink,
   Copy,
@@ -23,13 +19,11 @@ import {
   ShieldCheck,
   ShieldAlert,
   Server,
-  Database,
   Sliders,
 } from 'lucide-react';
 import { StepUpAuthModal } from '../StepUpAuthModal';
 import {
   registerNewPasskey,
-  authenticateWithPasskey,
   checkWebAuthnCapability,
   WebAuthnCapability,
 } from '../../lib/webauthnClient';
@@ -116,7 +110,7 @@ export const SecurityPrivacyCenter: React.FC<SecurityPrivacyCenterProps> = ({
   const [status, setStatus] = useState<SecurityStatusResponse | null>(null);
   const [sessions, setSessions] = useState<ActiveSessionItem[]>([]);
   const [passkeys, setPasskeys] = useState<PasskeyItem[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [, setIsLoading] = useState(true);
   const [notificationMsg, setNotificationMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   // Step-up modal state
@@ -231,42 +225,7 @@ export const SecurityPrivacyCenter: React.FC<SecurityPrivacyCenterProps> = ({
   };
 
   // Lock / Unlock Sensitive Personal Data
-  const handleLockSensitive = async () => {
-    try {
-      await fetch('/api/auth/lock-sensitive', { method: 'POST' });
-      fetchSecurityData();
-      setNotificationMsg({ type: 'success', text: 'Sensitive Personal Sanctuary locked immediately.' });
-    } catch (err) {
-      console.error(err);
-    }
-  };
 
-  const handleUnlockSensitiveWithPasskey = async () => {
-    try {
-      const res = await authenticateWithPasskey();
-      if (res.success) {
-        fetchSecurityData();
-        setNotificationMsg({ type: 'success', text: 'Sanctuary unlocked with platform biometric passkey.' });
-      } else {
-        if (res.isIframeBlocked) {
-          // Gracefully open modal so user can unlock with recovery code or TOTP right here
-          requireStepUp(
-            () => {
-              fetchSecurityData();
-              setNotificationMsg({ type: 'success', text: 'Sanctuary unlocked.' });
-            },
-            'Unlock Personal Sanctuary',
-            'Browser iframe restrictions require authenticating with a Recovery Code or TOTP in this preview window, or opening in a new tab for native biometrics.',
-            2
-          );
-        } else {
-          setNotificationMsg({ type: 'error', text: res.error || 'Biometric verification failed.' });
-        }
-      }
-    } catch (err: any) {
-      setNotificationMsg({ type: 'error', text: err.message });
-    }
-  };
 
   // Register Passkey
   const handleStartPasskeyRegistration = async (e: React.FormEvent) => {

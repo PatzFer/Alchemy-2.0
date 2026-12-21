@@ -1,4 +1,4 @@
-import { AssistantMessage, AssistantAction, Task, CalendarEvent, LifeProfile } from '../types';
+import { AssistantMessage, AssistantAction } from '../types';
 
 const ALLOWED_ACTION_TYPES = new Set<AssistantAction['type']>([
   'SUGGEST_TASK',
@@ -108,37 +108,6 @@ export async function sendChatMessage(
       ? 'Jarvis is momenteel niet bereikbaar. Je bericht blijft in dit gesprek staan, maar ik heb je agenda of gegevens niet kunnen raadplegen en er is niets gewijzigd. Controleer je verbinding of probeer het straks opnieuw.'
       : 'Jarvis is temporarily unavailable. Your message remains in this conversation, but I could not access your schedule or data and nothing has been changed. Check your connection or try again shortly.';
     return createAssistantMessage(fallbackText, world);
-  }
-}
-
-export async function requestIntelligentPlan(
-  tasks: Task[],
-  events: CalendarEvent[],
-  profile: LifeProfile,
-  realm: 'personal' | 'mariluna' = 'personal'
-): Promise<any> {
-  try {
-    const res = await fetch('/api/ai/plan-day', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        tasks,
-        realm,
-        calendarEvents: events,
-        workingHours: {
-          start: profile.workingHoursStart,
-          end: profile.workingHoursEnd,
-          days: profile.workingDays,
-        },
-        preferences: profile.preferences,
-      }),
-    });
-
-    if (!res.ok) throw new Error('Plan API failed');
-    return await res.json();
-  } catch (err) {
-    console.warn('Fallback to local planner:', err);
-    return null;
   }
 }
 

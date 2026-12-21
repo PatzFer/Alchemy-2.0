@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Sparkles, Info, RefreshCw, CheckCircle2, Shield, Shirt } from 'lucide-react';
+import { Info, RefreshCw, CheckCircle2, Shirt } from 'lucide-react';
 import { BodyMeasurementEntry, PersonalStyleState } from '../../types';
 import { calculateEstimatedBodyShape } from '../../lib/healthUtils';
 

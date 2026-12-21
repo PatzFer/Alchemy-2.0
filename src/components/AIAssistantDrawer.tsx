@@ -11,14 +11,11 @@ import {
   Send,
   ArrowRight,
   Compass,
-  CheckCircle2,
   Calendar,
   Layers,
-  BookOpen,
-  MessageSquare,
   ShieldCheck,
 } from 'lucide-react';
-import { AssistantMessage, Task, Goal, Idea, LifeProfile, MemoryItem, Realm, WellbeingState, Project, CalendarEvent, ContentPlan, MarilunaOffering, DailyCheckIn, DailyIntention, CycleProfile, FoundationFoodProfile, NutritionState, PersonalStyleState } from '../types';
+import { AssistantMessage, Task, Goal, Idea, LifeProfile, MemoryItem, WellbeingState, Project, CalendarEvent, ContentPlan, MarilunaOffering, DailyCheckIn, DailyIntention, CycleProfile, FoundationFoodProfile, NutritionState, PersonalStyleState } from '../types';
 import { sendChatMessage } from '../lib/aiService';
 import { calculateCycleStatus, hasValidCycleAnchor } from '../lib/cycleUtils';
 import { usesCyclePhases } from '../lib/cycleInsights';

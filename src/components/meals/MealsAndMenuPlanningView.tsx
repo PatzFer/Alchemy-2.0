@@ -9,24 +9,13 @@ import {
   Plus,
   Clock,
   Flame,
-  CheckCircle2,
-  Circle,
   X,
-  Edit2,
   Trash2,
   Check,
   RefreshCw,
-  Share2,
   Shield,
   ShieldCheck,
-  Info,
-  ChevronRight,
-  ChevronDown,
-  User,
-  Users,
-  AlertCircle,
   Copy,
-  SlidersHorizontal,
   Search,
 } from 'lucide-react';
 import {
@@ -44,7 +33,6 @@ import {
 import {
   CURATED_RECIPES,
   DEFAULT_PANTRY_STAPLES,
-  generateWeeklyPlan,
   generateShoppingListFromPlan,
   isThursdayPlanningTime,
   getSmartReplacementRecipe,
@@ -106,7 +94,7 @@ export const MealsAndMenuPlanningView: React.FC<MealsAndMenuPlanningViewProps> =
   const [newInvName, setNewInvName] = useState('');
   const [newInvQuantity, setNewInvQuantity] = useState('');
   const [newInvLocation, setNewInvLocation] = useState<'pantry' | 'refrigerator' | 'freezer'>('pantry');
-  const [newInvCategory, setNewInvCategory] = useState<KitchenInventoryItem['category']>('pantry');
+  const [newInvCategory] = useState<KitchenInventoryItem['category']>('pantry');
 
   // Shopping List Custom Item
   const [isAddShoppingOpen, setIsAddShoppingOpen] = useState(false);

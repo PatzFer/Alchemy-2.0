@@ -1,16 +1,11 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useHistoryState } from '../../lib/useHistoryState';
 import {
   TrendingUp,
-  Clock,
   Activity,
-  Utensils,
-  ShoppingBag,
   Sparkles,
-  Heart,
   ShieldCheck,
   Shield,
-  Layers,
   Droplet,
 } from 'lucide-react';
 import {
@@ -18,7 +13,6 @@ import {
   PersonalStyleState,
   DailyCheckIn,
   CycleProfile,
-  WaterTrackerState,
   NutritionState,
   FoundationFoodProfile,
   CalendarEvent,

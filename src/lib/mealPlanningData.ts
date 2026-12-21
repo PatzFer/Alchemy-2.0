@@ -8,7 +8,6 @@ import {
   ShoppingListItem,
   MealFeedbackEntry,
   CalendarEvent,
-  CuisineType,
   FoundationFoodProfile,
 } from '../types';
 import { isRecipeAllowed, tasteRulesFromProfile } from './foodTaste';
@@ -807,14 +806,6 @@ export const CURATED_RECIPES: Recipe[] = [
     mealPrepNotes: 'Razendsnel klaar in 20 minuten.',
   },
 ];
-
-// ============================================================
-// HELPER FUNCTIONS & LOGIC
-// ============================================================
-
-export function getCuratedRecipes(): Recipe[] {
-  return CURATED_RECIPES;
-}
 
 export function getRecipeById(id: string): Recipe | undefined {
   return CURATED_RECIPES.find((r) => r.id === id);

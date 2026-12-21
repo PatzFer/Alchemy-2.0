@@ -15,7 +15,6 @@ import {
   WaterTrackerState,
   WaterLogEntry,
   WeeklyBodyCheckReminder,
-  PersonalStyleState,
   DailyCheckIn,
   CycleProfile,
 } from '../types';
@@ -378,53 +377,6 @@ export function calculateEstimatedBodyShape(
     confidence: 'moderate',
     ratios,
     keyMeasurements,
-  };
-}
-
-/**
- * Compare Calculated Body Shape with Personal Style State
- */
-export function compareWithPersonalStyle(
-  calculated: BodyShapeResult,
-  personalStyle?: PersonalStyleState
-): {
-  isAligned: boolean;
-  userExplicitShape?: string;
-  calculatedShape: string;
-  guidanceNl: string;
-  hasDivergence: boolean;
-} {
-  const userShape = personalStyle?.bodyShape || personalStyle?.calculatedBodyShape;
-  const calculatedName = calculated.category;
-
-  if (!userShape || calculated.shapeCode === 'unknown') {
-    return {
-      isAligned: true,
-      userExplicitShape: userShape,
-      calculatedShape: calculatedName,
-      guidanceNl: 'Berekend profiel kan dienen als rustige suggestie bij silhouetkeuzes in je stijlpaspoort.',
-      hasDivergence: false,
-    };
-  }
-
-  const normalizedUser = userShape.toLowerCase();
-  const normalizedCalc = calculatedName.toLowerCase();
-
-  const isAligned =
-    normalizedUser.includes(normalizedCalc.slice(0, 4)) ||
-    normalizedCalc.includes(normalizedUser.slice(0, 4));
-
-  let guidanceNl = 'Je gemeten omtrekmaten bevestigen je gekozen stijlsilhouet.';
-  if (!isAligned) {
-    guidanceNl = `Je opgeslagen stijlvoorkeur vermeldt '${userShape}', terwijl recente metingen neigen naar '${calculatedName}'. Beide kunnen naast elkaar bestaan: je eigen stijlgevoel en hoe je je wilt kleden zijn altijd leidend.`;
-  }
-
-  return {
-    isAligned,
-    userExplicitShape: userShape,
-    calculatedShape: calculatedName,
-    guidanceNl,
-    hasDivergence: !isAligned,
   };
 }
 
@@ -897,102 +849,6 @@ export interface CheckInTrendSummary {
   moodFrequency: Record<string, number>;
   dominantMood?: string;
   hasEnoughDataForTrends: boolean;
-}
-
-export function calculateCheckInTrends(checkIns: DailyCheckIn[] = []): CheckInTrendSummary {
-  if (!checkIns || checkIns.length === 0) {
-    return {
-      totalCheckInsCount: 0,
-      moodFrequency: {},
-      hasEnoughDataForTrends: false,
-    };
-  }
-
-  // Deduplicate by date, keeping latest
-  const map = new Map<string, DailyCheckIn>();
-  checkIns.forEach((c) => map.set(c.date, c));
-  const uniqueList = Array.from(map.values()).sort((a, b) => b.date.localeCompare(a.date));
-
-  const total = uniqueList.length;
-  if (total < 3) {
-    return {
-      totalCheckInsCount: total,
-      moodFrequency: {},
-      hasEnoughDataForTrends: false,
-    };
-  }
-
-  let totalEnergy = 0;
-  let energyCount = 0;
-  let totalSleepMins = 0;
-  let sleepCount = 0;
-  const moodFrequency: Record<string, number> = {};
-  const sleepEnergyPairs: { sleepMins: number; energyVal: number }[] = [];
-
-  uniqueList.forEach((c) => {
-    if (c.energy) {
-      totalEnergy += energyLevelToValue(c.energy);
-      energyCount++;
-    }
-
-    const duration = calculateSleepDurationMinutes(c.sleepTime, c.wakeTime);
-    if (duration && duration > 0 && duration < 24 * 60) {
-      totalSleepMins += duration;
-      sleepCount++;
-
-      if (c.energy) {
-        sleepEnergyPairs.push({
-          sleepMins: duration,
-          energyVal: energyLevelToValue(c.energy),
-        });
-      }
-    }
-
-    if (c.mood) {
-      moodFrequency[c.mood] = (moodFrequency[c.mood] || 0) + 1;
-    }
-  });
-
-  const avgEnergyVal = energyCount > 0 ? Number((totalEnergy / energyCount).toFixed(1)) : undefined;
-  const avgSleepMins = sleepCount > 0 ? Math.round(totalSleepMins / sleepCount) : undefined;
-
-  let sleepEnergyInsight: string | undefined;
-  if (sleepEnergyPairs.length >= 3) {
-    const goodSleepDays = sleepEnergyPairs.filter((p) => p.sleepMins >= 450); // >= 7.5h
-    const lowerSleepDays = sleepEnergyPairs.filter((p) => p.sleepMins < 420); // < 7h
-
-    if (goodSleepDays.length > 0 && lowerSleepDays.length > 0) {
-      const avgEnergyGoodSleep = goodSleepDays.reduce((a, b) => a + b.energyVal, 0) / goodSleepDays.length;
-      const avgEnergyLowerSleep = lowerSleepDays.reduce((a, b) => a + b.energyVal, 0) / lowerSleepDays.length;
-
-      if (avgEnergyGoodSleep - avgEnergyLowerSleep >= 0.5) {
-        sleepEnergyInsight = `Je gerapporteerde energie was over de afgelopen periode gemiddeld hoger (${formatEnergyValueLabel(avgEnergyGoodSleep)}) op dagen met meer dan 7,5 uur slaap vergeleken met kortere nachten (${formatEnergyValueLabel(avgEnergyLowerSleep)}).`;
-      } else if (avgEnergyLowerSleep - avgEnergyGoodSleep >= 0.5) {
-        sleepEnergyInsight = `Je gerapporteerde energie bleef relatief stabiel, ongeacht kleine variaties in de opgemeten nachtrust.`;
-      }
-    }
-  }
-
-  let dominantMood: string | undefined;
-  let maxMoodCount = 0;
-  Object.entries(moodFrequency).forEach(([m, count]) => {
-    if (count > maxMoodCount) {
-      maxMoodCount = count;
-      dominantMood = m;
-    }
-  });
-
-  return {
-    totalCheckInsCount: total,
-    averageEnergyValue: avgEnergyVal,
-    averageEnergyLabel: avgEnergyVal ? formatEnergyValueLabel(avgEnergyVal) : undefined,
-    averageSleepMinutes: avgSleepMins,
-    averageSleepFormatted: avgSleepMins ? formatSleepDuration(avgSleepMins) : undefined,
-    sleepEnergyInsight,
-    moodFrequency,
-    dominantMood,
-    hasEnoughDataForTrends: true,
-  };
 }
 
 /**

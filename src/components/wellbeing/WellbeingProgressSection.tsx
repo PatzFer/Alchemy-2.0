@@ -13,17 +13,11 @@ import {
   TrendingUp,
   Plus,
   Calendar,
-  CheckCircle2,
   Award,
   Sparkles,
-  Info,
   ShieldCheck,
   Camera,
-  Layers,
   Ruler,
-  Clock,
-  ArrowUpRight,
-  ArrowDownRight,
   Minus,
   Scale,
 } from 'lucide-react';
@@ -75,7 +69,7 @@ export const WellbeingProgressSection: React.FC<WellbeingProgressSectionProps> =
 
   // Form states for new goal
   const [goalTitle, setGoalTitle] = useState('');
-  const [goalMetric, setGoalMetric] = useState('Sessions / week');
+  const [goalMetric] = useState('Sessions / week');
   const [goalTarget, setGoalTarget] = useState('4 sessions');
 
   // Form states for new milestone

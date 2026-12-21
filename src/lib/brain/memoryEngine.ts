@@ -152,33 +152,3 @@ export function updateMemoryContent(
     return m;
   });
 }
-
-/**
- * Filters memories for UI display or AI injection
- */
-export function filterMemories(
-  memories: MemoryItem[],
-  options?: {
-    realm?: Realm | 'all';
-    type?: MemoryType;
-    status?: 'active' | 'pending_confirmation' | 'all';
-    category?: string;
-  }
-): MemoryItem[] {
-  return memories.filter((m) => {
-    if (options?.realm && options.realm !== 'all' && m.realm !== options.realm) {
-      return false;
-    }
-    if (options?.type && m.type !== options.type) {
-      return false;
-    }
-    if (options?.status && options.status !== 'all') {
-      if (options.status === 'active' && m.status !== 'active') return false;
-      if (options.status === 'pending_confirmation' && m.status !== 'pending_confirmation') return false;
-    }
-    if (options?.category && m.category !== options.category) {
-      return false;
-    }
-    return true;
-  });
-}

@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  CheckSquare,
   Plus,
   Clock,
   RefreshCw,
@@ -10,8 +9,6 @@ import {
   Trash2,
   Edit3,
   Calendar,
-  Layers,
-  ChevronDown,
 } from 'lucide-react';
 import { Task, Realm, ActiveWorldFilter, Goal, Project } from '../../types';
 import { filterTaskList } from '../../lib/taskListFilters';

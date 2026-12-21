@@ -3,31 +3,19 @@ import { useHistoryState } from '../../lib/useHistoryState';
 import {
   Briefcase,
   FileText,
-  DollarSign,
-  TrendingUp,
   Lightbulb,
-  Target,
   Package,
-  Users,
   LayoutDashboard,
   Plus,
   CheckCircle2,
   Circle,
-  Calendar,
   Sparkles,
   ArrowRight,
   Clock,
-  Tag,
-  Building,
-  AlertCircle,
   Edit2,
   Trash2,
   Search,
   X,
-  Layers,
-  ChevronRight,
-  Mail,
-  Instagram,
 } from 'lucide-react';
 import {
   ContentPlan,
@@ -161,26 +149,26 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
   ];
 
   // Content post modal state
-  const [isPostModalOpen, setIsPostModalOpen] = useState(false);
-  const [postTitle, setPostTitle] = useState('');
-  const [postPlatform, setPostPlatform] = useState<ContentPost['platform']>('Instagram');
-  const [postPillar, setPostPillar] = useState(contentPlan.pillars[0] || 'Atelier & Craft');
-  const [postFormat, setPostFormat] = useState<ContentPost['format']>('Carousel');
-  const [postScheduledDate, setPostScheduledDate] = useState('');
-  const [postNotes, setPostNotes] = useState('');
+  const [] = useState(false);
+  const [] = useState('');
+  const [] = useState<ContentPost['platform']>('Instagram');
+  const [] = useState(contentPlan.pillars[0] || 'Atelier & Craft');
+  const [] = useState<ContentPost['format']>('Carousel');
+  const [] = useState('');
+  const [] = useState('');
 
   // Brainstorm quick idea state
-  const [brainstormTitle, setBrainstormTitle] = useState('');
-  const [brainstormContent, setBrainstormContent] = useState('');
-  const [brainstormCategory, setBrainstormCategory] = useState('strategy');
-  const [brainstormPillar, setBrainstormPillar] = useState('');
+  const [] = useState('');
+  const [] = useState('');
+  const [] = useState('strategy');
+  const [] = useState('');
 
   // Project modal state
-  const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
-  const [newProjectTitle, setNewProjectTitle] = useState('');
-  const [newProjectDesc, setNewProjectDesc] = useState('');
-  const [newProjectDeadline, setNewProjectDeadline] = useState('');
-  const [newProjectPriority, setNewProjectPriority] = useState<'high' | 'normal' | 'low'>('normal');
+  const [] = useState(false);
+  const [] = useState('');
+  const [] = useState('');
+  const [] = useState('');
+  const [] = useState<'high' | 'normal' | 'low'>('normal');
 
 
   // Offering Modal & Search state
@@ -340,64 +328,8 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
   };
 
   // Handlers
-  const handleCreatePost = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!postTitle.trim()) return;
-    onAddContentPost({
-      id: 'cp-' + Date.now(),
-      title: postTitle.trim(),
-      platform: postPlatform,
-      pillar: postPillar,
-      format: postFormat,
-      scheduledDate: postScheduledDate || undefined,
-      notes: postNotes || undefined,
-      status: 'idea',
-    });
-    setPostTitle('');
-    setPostNotes('');
-    setPostScheduledDate('');
-    setIsPostModalOpen(false);
-  };
 
-  const handleCreateBrainstormIdea = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!brainstormTitle.trim() || !onSaveIdea) return;
-    onSaveIdea({
-      id: 'i-' + Date.now(),
-      title: brainstormTitle.trim(),
-      content: brainstormContent.trim() || brainstormTitle.trim(),
-      realm: 'mariluna',
-      category: brainstormCategory,
-      contentPillar: brainstormPillar || undefined,
-      status: 'raw',
-      createdAt: todayStr,
-      lastRevisitedAt: todayStr,
-    });
-    setBrainstormTitle('');
-    setBrainstormContent('');
-    setBrainstormPillar('');
-  };
 
-  const handleCreateProject = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newProjectTitle.trim() || !onSaveProject) return;
-    onSaveProject({
-      id: 'p-' + Date.now(),
-      title: newProjectTitle.trim(),
-      description: newProjectDesc.trim(),
-      realm: 'mariluna',
-      deadline: newProjectDeadline || undefined,
-      priority: newProjectPriority,
-      status: 'active',
-      progress: 0,
-      taskIds: [],
-      ideaIds: [],
-    });
-    setNewProjectTitle('');
-    setNewProjectDesc('');
-    setNewProjectDeadline('');
-    setIsProjectModalOpen(false);
-  };
 
   const handleSaveOffering = (e: React.FormEvent) => {
     e.preventDefault();

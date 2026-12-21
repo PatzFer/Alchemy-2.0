@@ -1,5 +1,4 @@
 import {
-  IntegrationsState,
   CalendarEvent,
   MarilunaClient,
   MarilunaGmailMessage,

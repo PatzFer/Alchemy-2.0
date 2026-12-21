@@ -16,7 +16,6 @@ import { TasksView } from './components/views/TasksView';
 import { CalendarView } from './components/views/CalendarView';
 import { MarilunaHubView } from './components/views/MarilunaHubView';
 import { PriveDomainView } from './components/views/PriveDomainView';
-import { WellbeingView } from './components/views/WellbeingView';
 import { SettingsView } from './components/views/SettingsView';
 import { PasswordLogin } from './components/PasswordLogin';
 import { FirstTimeSetup } from './components/onboarding/FirstTimeSetup';
@@ -26,8 +25,6 @@ import {
   saveState,
   resetState,
   AppState,
-  INITIAL_STATE,
-  SAMPLE_STATE,
   DEFAULT_INTEGRATIONS_STATE,
 } from './lib/storage';
 import { getCachedAccessToken, createRealCalendarEventInApi, googleSignInForService } from './lib/googleAuthService';
@@ -50,8 +47,6 @@ import {
   DailyIntention,
   Realm,
   NotificationSettings,
-  SmartNotification,
-  ProactiveSuggestion,
   FoundationData,
 } from './types';
 import { evaluateSmartNotifications } from './lib/notificationEngine';
@@ -160,10 +155,10 @@ export default function App() {
   const [passwordLoginEnabled, setPasswordLoginEnabled] = useState(false);
   const [passkeyAvailable, setPasskeyAvailable] = useState(false);
   const [isPreviewMode, setIsPreviewMode] = useState(false);
-  const [inactivityLocked, setInactivityLocked] = useState<boolean>(false);
+  const [, setInactivityLocked] = useState<boolean>(false);
   const [securityLevel, setSecurityLevel] = useState<1 | 2 | 3>(2);
   const [isSensitiveUnlocked, setIsSensitiveUnlocked] = useState<boolean>(true);
-  const [inactivityTimeoutMins, setInactivityTimeoutMins] = useState<number>(7 * 24 * 60);
+  const [, setInactivityTimeoutMins] = useState<number>(7 * 24 * 60);
   const [isSetupWizardOpen, setIsSetupWizardOpen] = useState<boolean>(() => state.setupStatus === 'not_started');
 
   const checkAuthStatus = async () => {
@@ -433,22 +428,6 @@ export default function App() {
     }));
   };
 
-  const handleSimplifyTask = (taskId: string) => {
-    setState((prev) => ({
-      ...prev,
-      tasks: prev.tasks.map((t) =>
-        t.id === taskId
-          ? {
-              ...t,
-              estimatedDuration: Math.max(15, Math.round(t.estimatedDuration * 0.6)),
-              description: t.description ? `${t.description} (Simplified focus)` : 'Simplified scope',
-              missed: false,
-              rescheduleSuggestion: undefined,
-            }
-          : t
-      ),
-    }));
-  };
 
   // Calendar handlers
   const handleSyncCalendarEvents = (googleEvents: CalendarEvent[]) => {
@@ -639,39 +618,7 @@ export default function App() {
     }));
   };
 
-  const handleSnoozeIntention = (intentionId: string, minutes: number = 120) => {
-    const snoozedUntilTime = new Date(Date.now() + minutes * 60 * 1000).toISOString();
-    const todayStr = getLocalDateString();
-    setState((prev) => ({
-      ...prev,
-      intentions: (prev.intentions || []).map((i) =>
-        i.id === intentionId
-          ? {
-              ...i,
-              status: 'snoozed',
-              snoozedUntil: snoozedUntilTime,
-              lastPromptedDate: todayStr,
-            }
-          : i
-      ),
-    }));
-  };
 
-  const handleDismissIntentionPrompt = (intentionId: string) => {
-    const todayStr = getLocalDateString();
-    setState((prev) => ({
-      ...prev,
-      intentions: (prev.intentions || []).map((i) =>
-        i.id === intentionId
-          ? {
-              ...i,
-              status: 'dismissed',
-              lastPromptedDate: todayStr,
-            }
-          : i
-      ),
-    }));
-  };
 
   // Ideas handlers
   const handleSaveIdea = (ideaPayload: Partial<Idea>) => {
@@ -792,12 +739,6 @@ export default function App() {
     }));
   };
 
-  const handleDeleteIdea = (ideaId: string) => {
-    setState((prev) => ({
-      ...prev,
-      ideas: prev.ideas.filter((i) => i.id !== ideaId),
-    }));
-  };
 
   // Content Plan handlers
   const handleAddContentPost = (post: Partial<ContentPost>) => {
@@ -869,12 +810,6 @@ export default function App() {
     }));
   };
 
-  const handleDismissSuggestion = (id: string) => {
-    setState((prev) => ({
-      ...prev,
-      proactiveSuggestions: prev.proactiveSuggestions.filter((s) => s.id !== id),
-    }));
-  };
 
   // Memory handlers
   const handleAddMemory = (memory: Partial<MemoryItem>) => {
@@ -1062,19 +997,7 @@ export default function App() {
     }
   };
 
-  // Sample data & backup handlers
-  const handleToggleSampleData = () => {
-    if (state.isSampleData) {
-      // Sample data spans every module. Reset the complete sample state rather
-      // than clearing only tasks and ideas, which left demo goals, events,
-      // projects and profile data mixed into a real workspace.
-      setState(resetState());
-    } else {
-      // Load the curated demo dataset; INITIAL_STATE is intentionally empty.
-      setState(structuredClone(SAMPLE_STATE));
-    }
-  };
-
+  // Backup handlers
   const handleExportData = async () => {
     try {
       const backup = await createAlchemyBackup(state);
@@ -1414,7 +1337,6 @@ export default function App() {
           onSelectWorld={setActiveWorld}
           onOpenAssistant={() => setIsAssistantOpen(true)}
           isAssistantOpen={isAssistantOpen}
-          sampleDataActive={state.isSampleData}
           unreadNotificationCount={unreadNotificationCount}
           onOpenNotifications={() => setIsNotificationCenterOpen(true)}
           securityLevel={securityLevel}
@@ -1723,8 +1645,6 @@ export default function App() {
             onAddMemory={handleAddMemory}
             onDeleteMemory={handleDeleteMemory}
             onUpdateMemories={handleUpdateMemories}
-            isSampleData={state.isSampleData}
-            onToggleSampleData={handleToggleSampleData}
             onExportData={handleExportData}
             onImportData={handleImportData}
             onResetData={handleResetData}

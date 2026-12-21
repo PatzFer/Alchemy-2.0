@@ -5,7 +5,6 @@ import {
   CalendarEvent,
   Idea,
   Goal,
-  NotificationCategory,
   CycleProfile,
   DailyCheckIn,
 } from '../types';
@@ -250,38 +249,6 @@ export function evaluateSmartNotifications(params: {
   }
 
   return [...newItems, ...existingNotifications];
-}
-
-/**
- * Requests browser notification permission.
- */
-export async function requestPushPermission(): Promise<NotificationPermission> {
-  if (typeof window === 'undefined' || !('Notification' in window)) {
-    return 'denied';
-  }
-  return await Notification.requestPermission();
-}
-
-/**
- * Sends a quick standalone test browser notification.
- */
-export async function sendBrowserNotification(
-  title: string,
-  body: string
-): Promise<boolean> {
-  if (typeof window === 'undefined' || !('Notification' in window)) {
-    return false;
-  }
-  if (Notification.permission === 'granted') {
-    try {
-      new Notification(title, { body, icon: '/icon.svg' });
-      return true;
-    } catch (e) {
-      console.warn('Browser notification error:', e);
-      return false;
-    }
-  }
-  return false;
 }
 
 /**

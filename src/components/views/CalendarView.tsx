@@ -7,7 +7,6 @@ import {
   Clock,
   MapPin,
   ShieldCheck,
-  Globe,
   Info,
 } from 'lucide-react';
 import { CalendarEvent, ActiveWorldFilter, Realm, LifeProfile, IntegrationsState, Task } from '../../types';

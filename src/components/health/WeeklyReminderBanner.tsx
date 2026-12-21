@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Bell, Clock, CheckCircle2, ChevronRight, X, Sparkles, Settings } from 'lucide-react';
+import { Bell, Clock, CheckCircle2, Settings } from 'lucide-react';
 import { WeeklyBodyCheckReminder } from '../../types';
 import { isSundayMeasurementReminderDue, getISOWeekString } from '../../lib/healthUtils';
 

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { INITIAL_STATE, SAMPLE_STATE } from './storage';
+import { INITIAL_STATE } from './storage';
 import { planPersistenceMigration } from './persistenceMigration';
 import type { AlchemySnapshot } from './persistenceClient';
 import type { AppState } from './storage';
@@ -54,8 +54,10 @@ test('migration planner counts nested Mariluna finance records', () => {
   assert.equal(plan.localRecordCount, 1);
 });
 
+const localWithTasks = { ...INITIAL_STATE, tasks: [{ id: 't-1', title: 'Iets' }] } as unknown as AppState;
+
 test('migration planner asks before uploading local-only data', () => {
-  const plan = planPersistenceMigration(SAMPLE_STATE, null);
+  const plan = planPersistenceMigration(localWithTasks, null);
   assert.equal(plan.action, 'upload_local_after_confirmation');
   assert.equal(plan.requiresExplicitChoice, true);
   assert.ok(plan.localRecordCount > 0);
@@ -70,7 +72,7 @@ test('migration planner asks before restoring remote-only data', () => {
 });
 
 test('migration planner never silently picks a winner when both sides contain data', () => {
-  const plan = planPersistenceMigration(SAMPLE_STATE, remote);
+  const plan = planPersistenceMigration(localWithTasks, remote);
   assert.equal(plan.action, 'resolve_local_remote_conflict');
   assert.equal(plan.requiresExplicitChoice, true);
   assert.ok(plan.localRecordCount > 0);

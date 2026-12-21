@@ -1,22 +1,13 @@
 import React, { useState } from 'react';
 import {
   Sparkles,
-  Clock,
-  Dumbbell,
-  Heart,
   CheckCircle2,
   Check,
-  RotateCcw,
-  ShieldAlert,
-  Sliders,
-  ChevronDown,
-  Info,
 } from 'lucide-react';
 import {
   DailyCheckIn,
   CycleProfile,
   MovementSession,
-  MovementActivityType,
 } from '../../types';
 import {
   generateHomeWorkoutSuggestion,

@@ -3,16 +3,11 @@ import {
   Sparkles,
   X,
   Send,
-  ArrowRight,
-  ShieldCheck,
   FileText,
   Briefcase,
   CheckSquare,
   Clock,
   Bookmark,
-  RefreshCw,
-  HelpCircle,
-  Lightbulb,
 } from 'lucide-react';
 import { Idea, ContentPlan, Project, Goal } from '../../types';
 import { sendChatMessage } from '../../lib/aiService';

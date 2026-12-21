@@ -9,7 +9,6 @@ import {
   BrainContextLayer4Goals,
   BrainContextLayer5History,
   BrainContextLayer6External,
-  MemoryItem,
 } from './types';
 
 const getLocalDateString = (date = new Date()): string => {

@@ -1,4 +1,4 @@
-import { BleedingIntensity, CycleProfile, CycleSymptom, CycleSymptomLog } from '../types';
+import { CycleProfile, CycleSymptom, CycleSymptomLog } from '../types';
 
 export const SYMPTOM_LABELS: Record<CycleSymptom, string> = {
   cramps: 'Krampen',
@@ -12,14 +12,6 @@ export const SYMPTOM_LABELS: Record<CycleSymptom, string> = {
   low_mood: 'Somber',
   irritable: 'Prikkelbaar',
   other: 'Iets anders',
-};
-
-export const BLEEDING_LABELS: Record<BleedingIntensity, string> = {
-  none: 'Geen',
-  spotting: 'Spotting',
-  light: 'Licht',
-  medium: 'Gemiddeld',
-  heavy: 'Hevig',
 };
 
 const DAY = 24 * 60 * 60 * 1000;

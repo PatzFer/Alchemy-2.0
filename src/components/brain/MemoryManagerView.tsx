@@ -1,11 +1,7 @@
 import React, { useState } from 'react';
 import {
   Brain,
-  Plus,
   Trash2,
-  CheckCircle2,
-  Clock,
-  Sparkles,
   Edit2,
   Check,
   X,
@@ -18,14 +14,11 @@ import {
 import {
   MemoryItem,
   MemoryType,
-  MemorySource,
-  MemoryConfidence,
   Realm,
 } from '../../types';
 import {
   createMemory,
   confirmLearnedMemory,
-  dismissLearnedMemory,
   updateMemoryContent,
   parseExplicitMemoryStatement,
 } from '../../lib/brain/memoryEngine';
@@ -89,9 +82,6 @@ export const MemoryManagerView: React.FC<MemoryManagerViewProps> = ({
     onUpdateMemories((prev) => confirmLearnedMemory(prev, id));
   };
 
-  const handleDismiss = (id: string) => {
-    onUpdateMemories((prev) => dismissLearnedMemory(prev, id));
-  };
 
   const handleArchive = (id: string) => {
     onUpdateMemories((prev) => prev.map((memory) => memory.id === id

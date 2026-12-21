@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { CalendarEvent, LifeProfile, Task } from '../../types';
+import type { CalendarEvent, Task } from '../../types';
 import { assessCapacity, evaluateTaskFit, generateTaskSplits } from './capacityEngine';
 
 const event = (id: string, startTime: string, endTime: string): CalendarEvent => ({
@@ -14,15 +14,6 @@ const task = (overrides: Partial<Task> = {}): Task => ({
   createdAt: '2026-11-01', ...overrides,
 });
 
-const profile: LifeProfile = {
-  workingDays: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'],
-  workingHoursStart: '09:00', workingHoursEnd: '17:00', commuteTimeMinutes: 0,
-  routines: [], commitments: [],
-  preferences: {
-    energyPeak: 'morning', protectEvenings: true, maxHighPriorityTasksPerDay: 2,
-    bufferTimeBetweenTasksMinutes: 15, unhurriedMorningRitual: true,
-  },
-};
 
 test('Jarvis capacity counts overlapping calendar events only once', () => {
   const result = assessCapacity([
