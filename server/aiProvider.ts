@@ -1,4 +1,4 @@
-import { GoogleGenAI } from '@google/genai';
+import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 import { requestOpenAIResponse } from './openaiProvider';
 import { requestAnthropicResponse, type AnthropicImage, type AnthropicOptions } from './anthropicProvider';
 
@@ -22,6 +22,7 @@ export interface GeminiClientLike {
         temperature?: number;
         maxOutputTokens?: number;
         responseMimeType?: string;
+        thinkingConfig?: { thinkingLevel?: ThinkingLevel };
         abortSignal?: AbortSignal;
       };
     }) => Promise<{ text?: string }>;
@@ -385,101 +386,144 @@ async function runWithTimeout<T>(
   }
 }
 
+// Lichter Gemini-model voor de tweede kans: eigen gratis limiet, minder vaak overbelast.
+export const DEFAULT_GEMINI_FALLBACK_MODEL = 'gemini-3.5-flash-lite';
+// Gemini 3 denkt standaard lang na; "low" is sneller en voorkomt lege antwoorden.
+export const DEFAULT_GEMINI_THINKING_LEVEL = 'LOW';
+let geminiThinkingRejected = false;
+/** Alleen voor tests. */
+export function resetGeminiThinkingState() { geminiThinkingRejected = false; }
+
+export function resolveGeminiFallbackModel(primary: string, override?: string | null, env: NodeJS.ProcessEnv = process.env): string | null {
+  if (override === null) return null;
+  const raw = (override ?? env.GEMINI_FALLBACK_MODEL ?? DEFAULT_GEMINI_FALLBACK_MODEL).trim();
+  if (!raw || raw.toLowerCase() === 'off' || raw === primary || !/^[a-zA-Z0-9._-]{1,128}$/.test(raw)) return null;
+  return raw;
+}
+
+const THINKING_LEVELS: Record<string, ThinkingLevel> = {
+  MINIMAL: ThinkingLevel.MINIMAL, LOW: ThinkingLevel.LOW, MEDIUM: ThinkingLevel.MEDIUM, HIGH: ThinkingLevel.HIGH,
+};
+
+function thinkingConfigFor(model: string, env: NodeJS.ProcessEnv = process.env): { thinkingLevel: ThinkingLevel } | undefined {
+  if (geminiThinkingRejected || !/^gemini-3/.test(model)) return undefined;
+  const level = THINKING_LEVELS[(env.GEMINI_THINKING_LEVEL?.trim() || DEFAULT_GEMINI_THINKING_LEVEL).toUpperCase()];
+  return level ? { thinkingLevel: level } : undefined;
+}
+
+type GeminiRequest = Parameters<GeminiClientLike['models']['generateContent']>[0];
+
 async function executeGeminiWithResilience(
   client: GeminiClientLike,
   model: string,
-  buildRequest: (abortSignal: AbortSignal) => Parameters<GeminiClientLike['models']['generateContent']>[0],
+  buildRequest: (abortSignal: AbortSignal, model: string) => GeminiRequest,
   options: {
     timeoutMs?: number;
     maxTotalMs?: number;
     maxRetries?: number;
     retryBaseDelayMs?: number;
     sleep?: (ms: number) => Promise<void>;
+    geminiFallbackModel?: string | null;
   },
 ): Promise<ConfiguredAiResult> {
   const timeoutMs = resolveTimeoutMs(options.timeoutMs);
   const maxRetries = resolveMaxRetries(options.maxRetries);
   const baseDelayMs = resolveRetryBaseDelayMs(options.retryBaseDelayMs);
   const sleep = options.sleep || defaultSleep;
+  const fallback = resolveGeminiFallbackModel(model, options.geminiFallbackModel);
+  const models = fallback ? [model, fallback] : [model];
+  const totalMs = options.maxTotalMs && options.maxTotalMs > 0 ? options.maxTotalMs : Math.max(timeoutMs, MAX_TOTAL_AI_DURATION_MS);
+  // Met een tweede model: de eerste poging mag niet het hele budget opeten.
+  const firstTimeoutMs = fallback ? Math.min(timeoutMs, Math.floor(totalMs * 0.55)) : timeoutMs;
 
   let lastReason: AiFailureReason = 'provider_error';
-  const deadline = Date.now() + (options.maxTotalMs && options.maxTotalMs > 0 ? options.maxTotalMs : Math.max(timeoutMs, MAX_TOTAL_AI_DURATION_MS));
+  let lastModel = model;
+  const deadline = Date.now() + totalMs;
 
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    const attemptModel = models[attempt % models.length];
+    const nextModel = models[(attempt + 1) % models.length];
+    lastModel = attemptModel;
     const attemptStartedAt = Date.now();
     const remainingMs = deadline - attemptStartedAt;
     if (remainingMs < 1) break;
+    const usedThinking = !!thinkingConfigFor(attemptModel);
+    let reason: AiFailureReason;
+    let retryable: boolean;
+    let statusCode: number | undefined;
     try {
+      const request = buildRequest(new AbortController().signal, attemptModel);
       const response = await runWithTimeout(
-        (signal) => client.models.generateContent(buildRequest(signal)),
-        Math.min(timeoutMs, remainingMs),
+        (signal) => {
+          const thinkingConfig = thinkingConfigFor(attemptModel);
+          return client.models.generateContent({
+            ...request,
+            config: { ...(request.config || {}), ...(thinkingConfig ? { thinkingConfig } : {}), abortSignal: signal },
+          });
+        },
+        Math.min(attempt === 0 ? firstTimeoutMs : timeoutMs, remainingMs),
       );
 
       const text = typeof response?.text === 'string' ? response.text.trim() : '';
-      if (!text || text.length > 50000) {
-        return {
-          available: false,
-          text: null,
-          provider: 'gemini-server',
-          model,
-          reason: 'invalid_response',
-        };
+      if (text && text.length <= 50000) {
+        if (attempt > 0) console.info('[Alchemy AI] Gemini lukte bij poging', { attempt: attempt + 1, model: attemptModel });
+        return { available: true, text, provider: 'gemini-server', model: attemptModel };
       }
-
-      return {
-        available: true,
-        text,
-        provider: 'gemini-server',
-        model,
-      };
+      reason = 'invalid_response';
+      retryable = false;
+      console.warn('[Alchemy AI] Gemini gaf een leeg antwoord', { model: attemptModel, attempt: attempt + 1 });
     } catch (error) {
-      const elapsedMs = Date.now() - attemptStartedAt;
       const classified = classifyGeminiError(error);
-      lastReason = classified.reason;
-
+      reason = classified.reason;
+      retryable = classified.retryable;
+      statusCode = classified.statusCode;
       // Safe diagnostics only: never log prompts, response bodies, API keys or raw SDK errors.
       console.warn('[Alchemy AI] Gemini request failed', {
-        model,
+        model: attemptModel,
         attempt: attempt + 1,
-        elapsedMs,
+        elapsedMs: Date.now() - attemptStartedAt,
         reason: classified.reason,
         upstreamStatus: classified.statusCode ?? null,
         retryable: classified.retryable,
       });
-
-      if (!classified.retryable || attempt >= maxRetries) {
-        return {
-          available: false,
-          text: null,
-          provider: 'gemini-server',
-          model,
-          reason: lastReason,
-        };
-      }
-
-      const backoffMs = baseDelayMs * Math.pow(2, attempt);
-      // Jitter prevents multiple Alchemy sessions from retrying in lockstep.
-      // Keep injected test sleeps deterministic.
-      const retryDelayMs = options.sleep
-        ? backoffMs
-        : Math.round(backoffMs * (0.8 + Math.random() * 0.4));
-      // Do not start a retry that cannot finish within the total budget.
-      if (Date.now() + retryDelayMs + 5_000 > deadline) break;
-      console.info('[Alchemy AI] Retrying Gemini request', {
-        model,
-        nextAttempt: attempt + 2,
-        delayMs: retryDelayMs,
-        previousReason: classified.reason,
-      });
-      await sleep(retryDelayMs);
     }
+    lastReason = reason;
+
+    // Kent Google de denk-instelling niet (400), dan zetten we die uit en proberen opnieuw.
+    const thinkingRejected = usedThinking && statusCode === 400 && reason === 'provider_error';
+    if (thinkingRejected) {
+      geminiThinkingRejected = true;
+      console.warn('[Alchemy AI] Gemini weigerde thinkingLevel; verder zonder');
+    }
+    const switchesModel = nextModel !== attemptModel;
+    const worthAnotherTry = retryable || thinkingRejected
+      || (switchesModel && ['timeout', 'quota_exceeded', 'rate_limited', 'invalid_response', 'provider_error', 'provider_unavailable'].includes(reason));
+    if (!worthAnotherTry || attempt >= maxRetries) {
+      return { available: false, text: null, provider: 'gemini-server', model: attemptModel, reason };
+    }
+
+    const backoffMs = switchesModel || thinkingRejected ? Math.min(baseDelayMs, 300) : baseDelayMs * Math.pow(2, attempt);
+    // Jitter prevents multiple Alchemy sessions from retrying in lockstep.
+    // Keep injected test sleeps deterministic.
+    const retryDelayMs = options.sleep
+      ? backoffMs
+      : Math.round(backoffMs * (0.8 + Math.random() * 0.4));
+    // Do not start a retry that cannot finish within the total budget.
+    if (Date.now() + retryDelayMs + 3_000 > deadline) break;
+    console.info('[Alchemy AI] Retrying Gemini request', {
+      model: nextModel,
+      nextAttempt: attempt + 2,
+      delayMs: retryDelayMs,
+      previousReason: reason,
+    });
+    await sleep(retryDelayMs);
   }
 
   return {
     available: false,
     text: null,
     provider: 'gemini-server',
-    model,
+    model: lastModel,
     reason: lastReason,
   };
 }
@@ -689,15 +733,14 @@ async function requestGeminiText(messages: AiTextMessage[], options: ConfiguredA
   return executeGeminiWithResilience(
     client,
     model,
-    (abortSignal) => ({
-      model,
+    (_signal, attemptModel) => ({
+      model: attemptModel,
       contents,
       config: {
         ...(systemInstruction ? { systemInstruction } : {}),
         temperature: options.temperature ?? 0.3,
         maxOutputTokens: options.maxOutputTokens ?? 4096,
         ...(options.responseFormat === 'json' ? { responseMimeType: 'application/json' } : {}),
-        abortSignal,
       },
     }),
     options,
@@ -801,8 +844,8 @@ export async function requestGeminiVisionResponse(
   return executeGeminiWithResilience(
     client,
     model,
-    (abortSignal) => ({
-      model,
+    (_signal, attemptModel) => ({
+      model: attemptModel,
       contents: [
         {
           inlineData: {
@@ -819,7 +862,6 @@ export async function requestGeminiVisionResponse(
         temperature: options.temperature ?? 0.2,
         maxOutputTokens: options.maxOutputTokens ?? 4096,
         ...(options.responseFormat === 'json' ? { responseMimeType: 'application/json' } : {}),
-        abortSignal,
       },
     }),
     options,

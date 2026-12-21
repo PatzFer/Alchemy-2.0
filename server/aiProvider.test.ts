@@ -11,6 +11,9 @@ import {
   type GeminiClientLike,
 } from './aiProvider';
 
+// Deze tests gaan over één Gemini-model; het tweede model staat in geminiFallback.test.ts.
+process.env.GEMINI_FALLBACK_MODEL = 'off';
+
 test('local-rules mode never invokes an external AI provider', async () => {
   let called = false;
   const mockClient: GeminiClientLike = {
