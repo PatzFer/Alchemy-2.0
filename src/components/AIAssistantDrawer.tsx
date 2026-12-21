@@ -1,5 +1,6 @@
 import { tasteRulesFromProfile } from '../lib/foodTaste';
 import { totalsForDay } from '../lib/nutritionTargets';
+import { summarizeWeek } from '../lib/movementPlanner';
 import React, { useState, useRef, useEffect } from 'react';
 import { getIsoWeekKey, isOpenIdea } from '../lib/weekFocus';
 import { WAT_NU_PROMPT } from '../lib/jarvisPrompts';
@@ -233,6 +234,15 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
             focusTheme: wellbeing.currentWeeklyMovement?.focusTheme,
             todaySession: wellbeing.currentWeeklyMovement?.sessions?.[0]?.title,
             dietaryStyle: wellbeing.preferences?.foodPreferences?.dietaryStyle,
+            movementThisWeek: (() => {
+              const week = summarizeWeek(wellbeing.movementHistory, todayStr);
+              return {
+                minutes: week.minutes,
+                strengthSessions: week.strengthCount,
+                goalMinutes: wellbeing.preferences?.movementPreferences?.weeklyMinutesGoal ?? 150,
+                goalStrength: wellbeing.preferences?.movementPreferences?.weeklyStrengthGoal ?? 2,
+              };
+            })(),
             allowedToAI: true,
           }
         : undefined,

@@ -799,7 +799,7 @@ export function generateHomeWorkoutSuggestion(options: {
 
   // Cycle context observation
   let cycleObservation = 'Afgestemd op een natuurlijk evenwicht van kracht en mobiliteit.';
-  if (cycleProfile?.trackingEnabled) {
+  if (cycleProfile?.trackingEnabled && cycleProfile.bleedingType === 'natural') {
     const status = calculateCycleStatus(cycleProfile);
     if (status.activePhase === 'menstrual') {
       cycleObservation = 'Menstruele fase: focus op ontspannen bekkenbodem en zachte spiertonus.';

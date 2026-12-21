@@ -29,6 +29,8 @@ import {
 } from '../../types';
 import { adaptMovementSession } from '../../lib/wellbeingData';
 import { HomeWorkoutGenerator } from '../health/HomeWorkoutGenerator';
+import { MovementWeekPanel } from './MovementWeekPanel';
+import { movementLabel } from '../../lib/movementPlanner';
 
 interface WellbeingMovementSectionProps {
   wellbeing: WellbeingState;
@@ -190,49 +192,26 @@ export const WellbeingMovementSection: React.FC<WellbeingMovementSectionProps> =
   return (
     <div className="space-y-8">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#E8E2D6] pb-6">
-        <div>
-          <span className="text-[11px] uppercase tracking-[0.2em] text-[#8C7654] font-serif font-medium">
-            Intelligente Lichaamsflow
-          </span>
-          <h2 className="text-2xl font-serif text-[#2C2825] mt-1">
-            Beweging & Thuis Workouts
-          </h2>
-          <p className="text-xs text-[#7A7167] mt-1 max-w-2xl font-light leading-relaxed">
-            Beweging afgestemd op je werkelijke belastbaarheid, energie en cyclusritme. Nooit straffend, altijd opbouwend en grondend.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setIsManualLogModalOpen(true)}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#DCD3C4] bg-[#FFFFFF] text-xs font-medium text-[#4A433A] hover:border-[#8C7654] transition cursor-pointer min-h-[44px]"
-          >
-            <Plus className="w-3.5 h-3.5 text-[#8C7654]" />
-            <span>+ Activiteit Loggen</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() =>
-              onOpenAssistantWithPrompt(
-                'Welke beweging past vandaag het beste bij mijn cyclusfase en huidige energieniveau?'
-              )
-            }
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#2C2825] text-[#FAF8F3] text-xs font-medium hover:bg-[#1A1816] transition cursor-pointer shadow-xs min-h-[44px]"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-[#C5A880]" />
-            <span>Vraag Alchemy om Advies</span>
-          </button>
-        </div>
+      <div className="border-b border-[#E8E2D6] pb-4">
+        <h2 className="text-2xl font-serif text-[#2C2825]">Beweging</h2>
+        <p className="text-xs text-[#7A7167] mt-1 max-w-2xl font-light leading-relaxed">
+          Bewegen om je goed te voelen, niet om iets goed te maken. Elk kwartiertje telt.
+        </p>
       </div>
+
+      <MovementWeekPanel
+        wellbeing={wellbeing}
+        onUpdateWellbeing={onUpdateWellbeing}
+        todayCheckIn={todayCheckIn}
+        cycleProfile={cycleProfile}
+        onOpenAssistantWithPrompt={onOpenAssistantWithPrompt}
+      />
 
       {/* Non-Medical Guidance Disclaimer */}
       <div className="p-3.5 rounded-xl border border-[#E3D9C9] bg-[#FAF8F4] flex items-center gap-3 text-xs text-[#6A6054]">
         <Info className="w-4 h-4 text-[#8C8377] shrink-0" />
         <span className="font-light">
-          <strong className="font-medium text-[#2C2825]">Leefstijl & Welzijn:</strong> Beweegsuggesties zijn bedoeld voor vitaliteit, ontspanning en houding. Ze vervangen geen fysiotherapeutische of medische begeleiding.
+          <strong className="font-medium text-[#2C2825]">Goed om te weten:</strong> Beweegsuggesties zijn bedoeld voor vitaliteit, ontspanning en houding. Ze vervangen geen fysiotherapeutische of medische begeleiding.
         </span>
       </div>
 
@@ -401,12 +380,12 @@ export const WellbeingMovementSection: React.FC<WellbeingMovementSectionProps> =
             <Activity className="w-6 h-6 text-[#A89E92] mx-auto" />
             <div className="text-sm font-serif text-[#2C2825]">Nog geen beweging geregistreerd.</div>
             <p className="text-xs text-[#7A7167] max-w-sm mx-auto font-light">
-              Gebruik de knop &apos;Wat kan ik vandaag thuis doen?&apos; of voeg handmatig een wandeling of sessie toe.
+              Noteer hierboven wat je deed, of maak een thuisflow hieronder.
             </p>
           </div>
         ) : (
           <div className="space-y-2.5">
-            {wellbeing.movementHistory.map((item) => (
+            {[...wellbeing.movementHistory].sort((x, y) => y.date.localeCompare(x.date)).slice(0, 20).map((item) => (
               <div
                 key={item.id}
                 className="p-3.5 rounded-2xl bg-[#FAF8F4] border border-[#ECE5D8] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs"
@@ -417,28 +396,33 @@ export const WellbeingMovementSection: React.FC<WellbeingMovementSectionProps> =
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <h4 className="font-medium text-[#2C2825]">{item.title}</h4>
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#E5DDCF] text-[#4A433A] font-medium">
-                        {item.activityType || 'Home workout'}
-                      </span>
+                      <h4 className="font-medium text-[#2C2825]">{movementLabel(item)}</h4>
                     </div>
                     <div className="flex items-center gap-2 mt-0.5 text-[11px] text-[#7A7167]">
                       <span>{item.date}</span>
                       <span>•</span>
                       <span>{item.actualDurationMins || item.plannedDurationMins} min</span>
-                      {item.intensity && (
+                      {item.perceivedExertion && (
                         <>
                           <span>•</span>
-                          <span className="capitalize">{item.intensity}</span>
+                          <span>{item.perceivedExertion === 'effortless' ? 'licht' : item.perceivedExertion === 'pleasantly_challenged' ? 'lekker' : 'zwaar'}</span>
                         </>
                       )}
                     </div>
                   </div>
                 </div>
 
-                {item.notes && (
-                  <p className="text-[11px] text-[#8C8377] italic max-w-sm">{item.notes}</p>
-                )}
+                <div className="flex items-center gap-3">
+                  {item.notes && <p className="text-[11px] text-[#8C8377] italic max-w-sm">{item.notes}</p>}
+                  <button
+                    type="button"
+                    aria-label={`Verwijder ${movementLabel(item)}`}
+                    onClick={() => onUpdateWellbeing((prev) => ({ ...prev, movementHistory: prev.movementHistory.filter((entry) => entry.id !== item.id) }))}
+                    className="text-[#8C8377] hover:text-red-700 font-semibold"
+                  >
+                    ×
+                  </button>
+                </div>
               </div>
             ))}
           </div>

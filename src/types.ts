@@ -1017,6 +1017,10 @@ export interface WellbeingPreferences {
     typicalSessionMinutes: number;
     preferredTimeOfDay: 'morning' | 'lunch' | 'afternoon' | 'evening';
     listenToCycleEnergy: boolean;
+    /** Soft weekly guide, default 150 minutes. */
+    weeklyMinutesGoal?: number;
+    /** Strength or pilates sessions per week, default 2. */
+    weeklyStrengthGoal?: number;
   };
 }
 

@@ -41,7 +41,7 @@ export const HomeWorkoutGenerator: React.FC<HomeWorkoutGeneratorProps> = ({
   const isNl = lang === 'nl';
   const todayStr = new Date().toISOString().split('T')[0];
 
-  const cycleStatus = cycleProfile
+  const cycleStatus = cycleProfile && cycleProfile.bleedingType === 'natural'
     ? calculateCycleStatus(cycleProfile, todayStr)
     : undefined;
 
@@ -167,7 +167,7 @@ export const HomeWorkoutGenerator: React.FC<HomeWorkoutGeneratorProps> = ({
             </span>
             <span className="w-1 h-1 rounded-full bg-[#C5A880]" />
             <span className="text-[10px] text-[#7A7167]">
-              {isNl ? 'Gevoelig voor Energie & Cyclus' : 'Energy & Cycle Aware'}
+              {isNl ? 'Afgestemd op je energie' : 'Energy aware'}
             </span>
           </div>
           <h3 className="text-xl font-serif text-[#2C2825] mt-1">

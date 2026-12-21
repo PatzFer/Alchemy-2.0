@@ -83,12 +83,12 @@ export const WellbeingView: React.FC<WellbeingViewProps> = ({
   const todayCheckIn = dailyCheckIns?.find((c) => c.date === todayStr);
 
   const tabs: { id: WellbeingSubTab; label: string; icon: React.FC<{ className?: string }> }[] = [
-    { id: 'progress', label: 'Progress & Metingen', icon: TrendingUp },
+    { id: 'progress', label: 'Voortgang', icon: TrendingUp },
     { id: 'movement', label: 'Beweging', icon: Activity },
     { id: 'water', label: 'Water (750ml)', icon: Droplet },
     { id: 'checkins', label: 'Check-Ins', icon: Clock },
     { id: 'nutrition', label: 'Voeding', icon: Utensils },
-    { id: 'ai', label: 'Wellbeing AI', icon: Sparkles },
+    { id: 'ai', label: 'Jarvis', icon: Sparkles },
   ];
 
   return (
@@ -98,16 +98,16 @@ export const WellbeingView: React.FC<WellbeingViewProps> = ({
         <div>
           <div className="flex items-center gap-2 mb-1.5">
             <span className="text-[11px] uppercase tracking-[0.25em] text-[var(--text-muted)] font-serif">
-              Personal Sovereign Domain
+              Privé
             </span>
             <span className="w-1 h-1 rounded-full bg-[#C5A880]" />
-            <span className="text-[11px] text-[var(--text-secondary)] font-light">Confidential</span>
+            <span className="text-[11px] text-[var(--text-secondary)] font-light">alleen voor jou</span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-serif text-[var(--text-primary)] tracking-tight">
-            WELLBEING
+            Gezondheid
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1 font-light max-w-2xl leading-relaxed">
-            A calm, intelligent sanctuary for physical flow, unhurried nourishment, and longitudinal progress without guilt or punishment.
+            Bewegen, eten en je lijf volgen, op jouw tempo. Zonder schuldgevoel.
           </p>
         </div>
 
@@ -117,22 +117,22 @@ export const WellbeingView: React.FC<WellbeingViewProps> = ({
             {wellbeing.preferences.allowWellbeingDataToAI ? (
               <>
                 <ShieldCheck className="w-3.5 h-3.5 text-[var(--accent-secondary)]" />
-                <span>AI Access: Authorized</span>
+                <span>Jarvis mag meekijken</span>
               </>
             ) : (
               <>
                 <Shield className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-                <span>AI Access: Quarantined</span>
+                <span>Jarvis kijkt niet mee</span>
               </>
             )}
           </div>
 
           <button
-            onClick={() => onOpenAssistantWithPrompt('What movement and nourishment should I prioritize today?')}
+            onClick={() => onOpenAssistantWithPrompt('Wat is vandaag een goed idee qua bewegen en eten, gezien hoe ik me voel?')}
             className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[var(--text-primary)] text-[var(--surface-1)] text-xs font-medium hover:bg-[#1A1816] transition cursor-pointer shadow-xs"
           >
             <Sparkles className="w-3.5 h-3.5 text-[#C5A880]" />
-            <span>Ask Alchemy</span>
+            <span>Vraag Jarvis</span>
           </button>
         </div>
       </div>
