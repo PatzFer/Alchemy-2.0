@@ -28,9 +28,6 @@ import { WellbeingProgressSection } from '../wellbeing/WellbeingProgressSection'
 import { WellbeingCheckInsSection } from '../wellbeing/WellbeingCheckInsSection';
 import { WellbeingMovementSection } from '../wellbeing/WellbeingMovementSection';
 import type { MealsPersonalContext } from '../meals/FoodDayPanel';
-import { WellbeingNutritionSection } from '../wellbeing/WellbeingNutritionSection';
-import { WellbeingShoppingSection } from '../wellbeing/WellbeingShoppingSection';
-import { WellbeingAiPromptsSection } from '../wellbeing/WellbeingAiPromptsSection';
 import { WaterTrackerSection } from '../health/WaterTrackerSection';
 
 export type WellbeingSubTab =
@@ -77,7 +74,9 @@ export const WellbeingView: React.FC<WellbeingViewProps> = ({
   calendarEvents = [],
   integrations,
 }) => {
-  const [activeSubTab, setActiveSubTab] = useHistoryState<WellbeingSubTab>('wellbeing', 'progress');
+  const [storedSubTab, setActiveSubTab] = useHistoryState<WellbeingSubTab>('wellbeing', 'progress');
+  // Voeding en boodschappen staan nu op één plek: Privé → Voeding.
+  const activeSubTab: WellbeingSubTab = ['progress', 'movement', 'water', 'checkins'].includes(storedSubTab) ? storedSubTab : 'progress';
 
   const todayStr = new Date().toISOString().split('T')[0];
   const todayCheckIn = dailyCheckIns?.find((c) => c.date === todayStr);
@@ -85,10 +84,8 @@ export const WellbeingView: React.FC<WellbeingViewProps> = ({
   const tabs: { id: WellbeingSubTab; label: string; icon: React.FC<{ className?: string }> }[] = [
     { id: 'progress', label: 'Voortgang', icon: TrendingUp },
     { id: 'movement', label: 'Beweging', icon: Activity },
-    { id: 'water', label: 'Water (750ml)', icon: Droplet },
-    { id: 'checkins', label: 'Check-Ins', icon: Clock },
-    { id: 'nutrition', label: 'Voeding', icon: Utensils },
-    { id: 'ai', label: 'Jarvis', icon: Sparkles },
+    { id: 'water', label: 'Water', icon: Droplet },
+    { id: 'checkins', label: 'Check-ins', icon: Clock },
   ];
 
   return (
@@ -211,36 +208,6 @@ export const WellbeingView: React.FC<WellbeingViewProps> = ({
           />
         )}
 
-        {activeSubTab === 'nutrition' && (
-          <WellbeingNutritionSection
-            wellbeing={wellbeing}
-            onUpdateWellbeing={onUpdateWellbeing}
-            onNavigateToShopping={() => setActiveSubTab('shopping')}
-            onOpenAssistantWithPrompt={onOpenAssistantWithPrompt}
-            nutrition={nutrition}
-            onUpdateNutrition={onUpdateNutrition}
-            foodProfile={foodProfile}
-            onUpdateFoodProfile={onUpdateFoodProfile}
-            mealsPersonal={mealsPersonal}
-            calendarEvents={calendarEvents}
-          />
-        )}
-
-        {activeSubTab === 'shopping' && (
-          <WellbeingShoppingSection
-            wellbeing={wellbeing}
-            onUpdateWellbeing={onUpdateWellbeing}
-            onOpenAssistantWithPrompt={onOpenAssistantWithPrompt}
-          />
-        )}
-
-        {activeSubTab === 'ai' && (
-          <WellbeingAiPromptsSection
-            wellbeing={wellbeing}
-            onUpdateWellbeing={onUpdateWellbeing}
-            onOpenAssistantWithPrompt={onOpenAssistantWithPrompt}
-          />
-        )}
       </div>
     </div>
   );

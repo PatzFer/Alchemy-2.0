@@ -278,7 +278,7 @@ export function calculateEstimatedBodyShape(
       category: 'Onvoldoende metingen',
       categoryEn: 'Insufficient measurements',
       shapeCode: 'unknown',
-      estimatedShapeLabel: 'Onvoldoende meetgegevens',
+      estimatedShapeLabel: 'Nog te weinig metingen',
       description: 'Voer minimaal je taille- en heupomtrek in om een betrouwbare lichaamsvormindicatie te berekenen.',
       disclaimer: standardDisclaimer,
       isReliable: false,
@@ -578,7 +578,7 @@ export const AVAILABLE_HOME_EQUIPMENT: EquipmentOption[] = [
   { id: 'pilates_ring', name: 'Pilates ring', nameNl: 'Pilates ring', iconName: 'Circle' },
   { id: 'resistance_bands', name: 'Resistance bands', nameNl: 'Weerstandsbanden', iconName: 'Activity' },
   { id: 'light_dumbbells', name: 'Dumbbells (1-3 kg)', nameNl: 'Gewichten 1–3 kg', iconName: 'Dumbbell' },
-  { id: 'bodyweight', name: 'Bodyweight / Mat', nameNl: 'Lichaamsgewicht / Mat', iconName: 'User' },
+  { id: 'bodyweight', name: 'Bodyweight / Mat', nameNl: 'Lichaamsgewicht / mat', iconName: 'User' },
 ];
 
 export interface SuggestedExercise {

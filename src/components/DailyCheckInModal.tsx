@@ -162,7 +162,7 @@ export const DailyCheckInModal: React.FC<DailyCheckInModalProps> = ({
                 { id: 'calm', nl: 'Rustig & gegrond', en: 'Calm' },
                 { id: 'focused', nl: 'Gefocust', en: 'Focused' },
                 { id: 'reflective', nl: 'Reflectief', en: 'Reflective' },
-                { id: 'sensitive', nl: 'Gevoelig / Zacht', en: 'Sensitive' },
+                { id: 'sensitive', nl: 'Gevoelig / zacht', en: 'Sensitive' },
                 { id: 'expansive', nl: 'Expansief', en: 'Expansive' },
                 { id: 'overstimulated', nl: 'Overprikkeld', en: 'Overstimulated' },
               ] as const

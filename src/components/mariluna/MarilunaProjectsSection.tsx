@@ -310,7 +310,7 @@ export const MarilunaProjectsSection: React.FC<MarilunaProjectsSectionProps> = (
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-[#EFE9DF] text-[#8C7654] uppercase tracking-wider">
             <Pause className="w-2.5 h-2.5" />
-            {isNl ? 'On Hold' : 'On Hold'}
+            {isNl ? 'On hold' : 'On hold'}
           </span>
         );
       case 'completed':
@@ -367,18 +367,18 @@ export const MarilunaProjectsSection: React.FC<MarilunaProjectsSectionProps> = (
           className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-[#2C2825] text-[#FAF8F3] text-xs font-medium hover:bg-[#433D37] transition shadow-xs cursor-pointer self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" />
-          <span>{isNl ? 'Nieuw Project' : 'New Project'}</span>
+          <span>{isNl ? 'Nieuw project' : 'New Project'}</span>
         </button>
       </div>
 
       {/* Filter Tabs */}
       <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs border-b border-[#E8E0D1]">
         {[
-          { id: 'all', label: isNl ? 'Alle Actieve' : 'All Active' },
+          { id: 'all', label: isNl ? 'Alle actieve' : 'All Active' },
           { id: 'active', label: isNl ? 'Actief' : 'Active' },
           { id: 'planning', label: isNl ? 'Planning' : 'Planning' },
           { id: 'idea', label: isNl ? 'Idee' : 'Idea' },
-          { id: 'on_hold', label: isNl ? 'On Hold' : 'On Hold' },
+          { id: 'on_hold', label: isNl ? 'On hold' : 'On hold' },
           { id: 'completed', label: isNl ? 'Afgerond' : 'Completed' },
           { id: 'archived', label: isNl ? 'Archief' : 'Archived' },
         ].map((tab) => {
@@ -1071,7 +1071,7 @@ export const MarilunaProjectsSection: React.FC<MarilunaProjectsSectionProps> = (
                     <option value="idea">{isNl ? 'Idee' : 'Idea'}</option>
                     <option value="planning">{isNl ? 'Planning' : 'Planning'}</option>
                     <option value="active">{isNl ? 'Actief' : 'Active'}</option>
-                    <option value="on_hold">{isNl ? 'On Hold' : 'On Hold'}</option>
+                    <option value="on_hold">{isNl ? 'On hold' : 'On hold'}</option>
                     <option value="completed">{isNl ? 'Afgerond' : 'Completed'}</option>
                     <option value="archived">{isNl ? 'Gearchiveerd' : 'Archived'}</option>
                   </select>

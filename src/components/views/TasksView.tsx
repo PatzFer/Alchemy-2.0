@@ -229,7 +229,7 @@ export const TasksView: React.FC<TasksViewProps> = ({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--border-subtle)] pb-5">
         <div>
-          <h1 className="font-serif text-3xl font-normal text-[var(--text-primary)]">Focus & Taken</h1>
+          <h1 className="font-serif text-3xl font-normal text-[var(--text-primary)]">Focus & taken</h1>
           <p className="text-xs text-[var(--text-secondary)] mt-1 font-light">
             {activeWorld === 'mariluna' ? 'Je Mariluna-taken.' : activeWorld === 'personal' ? 'Je privétaken.' : 'Je taken uit Privé en Mariluna.'}
           </p>
@@ -238,7 +238,7 @@ export const TasksView: React.FC<TasksViewProps> = ({
         <button
           onClick={openNewTaskModal}
           id="new-task-btn"
-          className="flex items-center gap-2 px-4 py-2 rounded-full bg-[var(--accent-primary)] text-[#171916] text-xs font-medium hover:bg-[var(--surface-raised)] transition shadow-xs cursor-pointer w-fit"
+          className="flex items-center gap-2 px-4 py-2 rounded-full bg-[var(--accent-primary)] text-white text-xs font-medium hover:bg-[var(--surface-raised)] transition shadow-xs cursor-pointer w-fit"
         >
           <Plus className="w-4 h-4" />
           <span>Nieuwe taak</span>
@@ -692,7 +692,7 @@ export const TasksView: React.FC<TasksViewProps> = ({
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-[var(--accent-primary)] text-[#171916] text-xs font-medium hover:bg-[var(--surface-raised)] transition cursor-pointer"
+                  className="px-5 py-2 rounded-xl bg-[var(--accent-primary)] text-white text-xs font-medium hover:bg-[var(--surface-raised)] transition cursor-pointer"
                 >
                   Taak opslaan
                 </button>

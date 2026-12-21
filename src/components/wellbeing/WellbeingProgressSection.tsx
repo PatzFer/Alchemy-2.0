@@ -265,10 +265,10 @@ export const WellbeingProgressSection: React.FC<WellbeingProgressSectionProps> =
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#E8E2D6] pb-6">
         <div>
           <span className="text-[11px] uppercase tracking-[0.2em] text-[#8C7654] font-serif font-medium">
-            Gezondheid & Rustige Progressie
+            Gezondheid & rustige vooruitgang
           </span>
           <h2 className="text-2xl font-serif text-[#2C2825] mt-1">
-            Voortgang, Gewicht & Lichaamsmetingen
+            Voortgang, gewicht & metingen
           </h2>
           <p className="text-xs text-[#7A7167] mt-1 max-w-2xl font-light leading-relaxed">
             Langdurige observaties zonder oordeel. Schommelingen binnen de cyclus zijn natuurlijk. Cijfers zijn feitelijke registraties, nooit een evaluatie van goed of slecht.
@@ -405,7 +405,7 @@ export const WellbeingProgressSection: React.FC<WellbeingProgressSectionProps> =
               <TrendingUp className="w-4 h-4 text-[#8C7654]" />
             </div>
             <div>
-              <h3 className="text-sm font-medium text-[#2C2825]">Trendgrafiek over Tijd</h3>
+              <h3 className="text-sm font-medium text-[#2C2825]">Verloop in de tijd</h3>
               <p className="text-[11px] text-[#7A7167] font-light">
                 Rustige meerweeks-curve binnen natuurlijke cyclusfasen
               </p>
@@ -435,7 +435,7 @@ export const WellbeingProgressSection: React.FC<WellbeingProgressSectionProps> =
                     : 'text-[#7A7167] hover:text-[#2C2825]'
                 }`}
               >
-                Taille & Heup (cm)
+                Taille & heup (cm)
               </button>
               <button
                 type="button"
@@ -635,7 +635,7 @@ export const WellbeingProgressSection: React.FC<WellbeingProgressSectionProps> =
               <span className="text-[10px] text-[#7A7167]">11 Meetpunten</span>
             </div>
             <h3 className="text-lg font-serif text-[#2C2825] mt-0.5">
-              Overzicht & Vergelijking per Meetpunt
+              Overzicht per meetpunt
             </h3>
             <p className="text-xs text-[#7A7167] font-light">
               Feitelijke vergelijking: actueel versus vorige meting en startpunt.
@@ -670,7 +670,6 @@ export const WellbeingProgressSection: React.FC<WellbeingProgressSectionProps> =
                   <tr key={f.key} className="hover:bg-[#FAF8F4] transition">
                     <td className="py-3 pr-4 font-medium text-[#2C2825]">
                       <div>{f.labelNl}</div>
-                      <div className="text-[10px] text-[#8C8377] font-light">{f.labelEn}</div>
                     </td>
                     <td className="py-3 px-3 text-right font-mono text-[#2C2825]">
                       {item?.current !== undefined ? `${item.current.toFixed(1)} cm` : '—'}
@@ -787,7 +786,7 @@ export const WellbeingProgressSection: React.FC<WellbeingProgressSectionProps> =
         <div className="bg-[#FFFFFF] border border-[#E8E2D6] rounded-2xl p-6 shadow-xs space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-sm font-medium text-[#2C2825]">Persoonlijke Intenties</h3>
+              <h3 className="text-sm font-medium text-[#2C2825]">Persoonlijke intenties</h3>
               <p className="text-[11px] text-[#7A7167] font-light">Gegrond in vitaliteit en duurzaamheid</p>
             </div>
             <button
@@ -825,7 +824,7 @@ export const WellbeingProgressSection: React.FC<WellbeingProgressSectionProps> =
         <div className="bg-[#FFFFFF] border border-[#E8E2D6] rounded-2xl p-6 shadow-xs space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-sm font-medium text-[#2C2825]">Rustige Mijlpalen</h3>
+              <h3 className="text-sm font-medium text-[#2C2825]">Rustige mijlpalen</h3>
               <p className="text-[11px] text-[#7A7167] font-light">Waardering voor consistentie en zorg voor jezelf</p>
             </div>
             <button
@@ -885,7 +884,7 @@ export const WellbeingProgressSection: React.FC<WellbeingProgressSectionProps> =
           }
           className="text-xs text-[#7E694E] font-medium hover:underline shrink-0 cursor-pointer"
         >
-          Vraag Alchemy om rustig voortgangsoverzicht →
+          Vraag Jarvis om een rustig overzicht →
         </button>
       </div>
 

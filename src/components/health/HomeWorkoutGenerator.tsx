@@ -163,7 +163,7 @@ export const HomeWorkoutGenerator: React.FC<HomeWorkoutGeneratorProps> = ({
         <div>
           <div className="flex items-center gap-2">
             <span className="text-[10px] uppercase tracking-widest text-[#8C7654] font-medium font-serif">
-              {isNl ? 'Thuisbeweging op Maat' : 'Home Movement'}
+              {isNl ? 'Thuisbeweging op maat' : 'Home Movement'}
             </span>
             <span className="w-1 h-1 rounded-full bg-[#C5A880]" />
             <span className="text-[10px] text-[#7A7167]">
@@ -182,7 +182,7 @@ export const HomeWorkoutGenerator: React.FC<HomeWorkoutGeneratorProps> = ({
           className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-[#2C2825] text-[#FAF8F3] text-xs font-medium hover:bg-[#1A1816] transition cursor-pointer shadow-xs min-h-[44px]"
         >
           <Sparkles className="w-3.5 h-3.5 text-[#C5A880]" />
-          <span>{isNl ? 'Genereer Thuisflow' : 'Generate Home Flow'}</span>
+          <span>{isNl ? 'Maak een thuisflow' : 'Generate Home Flow'}</span>
         </button>
       </div>
 
@@ -246,7 +246,7 @@ export const HomeWorkoutGenerator: React.FC<HomeWorkoutGeneratorProps> = ({
         {/* Duration selector */}
         <div className="space-y-2">
           <label className="block text-xs font-semibold uppercase tracking-wider text-[#6A6054]">
-            {isNl ? 'Beschikbare Tijd' : 'Available Duration'}
+            {isNl ? 'Hoeveel tijd heb je?' : 'Available Duration'}
           </label>
           <div className="grid grid-cols-5 gap-1.5">
             {([5, 10, 15, 20, 30] as WorkoutDuration[]).map((m) => (
@@ -270,7 +270,7 @@ export const HomeWorkoutGenerator: React.FC<HomeWorkoutGeneratorProps> = ({
         {/* Equipment Selector */}
         <div className="space-y-2">
           <label className="block text-xs font-semibold uppercase tracking-wider text-[#6A6054]">
-            {isNl ? 'Beschikbare Hulpmiddelen' : 'Available Equipment'}
+            {isNl ? 'Wat heb je bij de hand?' : 'Available Equipment'}
           </label>
           <div className="grid grid-cols-2 gap-2">
             {AVAILABLE_HOME_EQUIPMENT.map((eq) => {

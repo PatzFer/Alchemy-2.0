@@ -359,10 +359,10 @@ export const WellbeingMovementSection: React.FC<WellbeingMovementSectionProps> =
           <div>
             <div className="flex items-center gap-2">
               <span className="text-[10px] uppercase tracking-widest text-[#8C7654] font-medium font-serif">
-                Historie & Consistentie
+                Wat je deed
               </span>
               <span className="w-1 h-1 rounded-full bg-[#C5A880]" />
-              <span className="text-[10px] text-[#7A7167]">Geregistreerde Sessies</span>
+              <span className="text-[10px] text-[#7A7167]">Genoteerde sessies</span>
             </div>
             <h3 className="text-lg font-serif text-[#2C2825] mt-0.5">
               Bewegingslogboek
@@ -553,7 +553,7 @@ export const WellbeingMovementSection: React.FC<WellbeingMovementSectionProps> =
 
             <div className="space-y-4 text-xs">
               <div>
-                <label className="block text-[#6A6054] font-medium mb-1">Beschikbare Tijd Vandaag</label>
+                <label className="block text-[#6A6054] font-medium mb-1">Hoeveel tijd heb je? Vandaag</label>
                 <div className="grid grid-cols-4 gap-2">
                   {[15, 25, 35, 45].map((m) => (
                     <button

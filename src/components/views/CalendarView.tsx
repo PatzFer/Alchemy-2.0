@@ -158,9 +158,12 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
       const sunday = new Date(monday);
       sunday.setDate(monday.getDate() + 6);
 
-      const startFmt = monday.toLocaleDateString('nl-NL', { month: 'short', day: 'numeric' });
-      const endFmt = sunday.toLocaleDateString('nl-NL', { month: 'short', day: 'numeric', year: 'numeric' });
-      return `Week: ${startFmt} — ${endFmt}`;
+      const months = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+      const startFmt = monday.getMonth() === sunday.getMonth()
+        ? `${monday.getDate()}`
+        : `${monday.getDate()} ${months[monday.getMonth()]}`;
+      const endFmt = `${sunday.getDate()} ${months[sunday.getMonth()]} ${sunday.getFullYear()}`;
+      return `Week van ${startFmt} tot ${endFmt}`;
     } else {
       return dateObj.toLocaleDateString('nl-NL', {
         month: 'long',
@@ -243,7 +246,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--border-subtle)] pb-5">
         <div>
           <h1 className="font-serif text-3xl font-normal text-[var(--text-primary)]">
-            Agenda & Ritme
+            Agenda & ritme
           </h1>
           <p className="text-xs text-[var(--text-secondary)] mt-1 font-light">
             {activeWorld === 'mariluna' ? 'Je Mariluna-agenda' : activeWorld === 'personal' ? 'Je privé-agenda' : 'Je agenda'} binnen je ingestelde werkuren ({lifeProfile.workingHoursStart} –{' '}
@@ -261,7 +264,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           ) : (
             <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#DCD3C4] bg-[var(--surface-2)] text-[11px] text-[var(--text-secondary)]">
               <ShieldCheck className="w-3.5 h-3.5 text-[var(--accent-secondary)]" />
-              <span>Lokale Agenda • Directe opslag</span>
+              <span>Lokale agenda • Directe opslag</span>
             </div>
           )}
 

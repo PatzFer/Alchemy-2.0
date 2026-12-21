@@ -421,12 +421,12 @@ export const MarilunaIdeaSanctuary: React.FC<MarilunaIdeaSanctuaryProps> = ({
             className="px-2.5 py-1.5 rounded-xl bg-[#FFFFFF] border border-[#DDD4C5] text-xs text-[#2C2825]"
           >
             <option value="all">{isNl ? 'Alle statussen' : 'All statuses'}</option>
-            <option value="new">NEW / Nieuw</option>
+            <option value="new">Nieuw</option>
             <option value="exploring">EXPLORING</option>
-            <option value="developing">DEVELOPING / In Uitwerking</option>
-            <option value="ready_to_use">READY TO USE / Klaar</option>
-            <option value="parked">PARKED / Geparkeerd</option>
-            <option value="converted">CONVERTED / Omgezet</option>
+            <option value="developing">In uitwerking</option>
+            <option value="ready_to_use">Klaar</option>
+            <option value="parked">Geparkeerd</option>
+            <option value="converted">Omgezet</option>
             <option value="archived">{isNl ? 'Gearchiveerd' : 'Archived'}</option>
           </select>
 

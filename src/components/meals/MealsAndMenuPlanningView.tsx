@@ -387,14 +387,14 @@ export const MealsAndMenuPlanningView: React.FC<MealsAndMenuPlanningViewProps> =
             <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-[#8C7654] font-medium">
               <span>Privé</span>
               <span>•</span>
-              <span>Maaltijden & Menuplanning</span>
+              <span>Eten</span>
             </div>
             <h1 className="font-serif text-3xl sm:text-4xl font-normal text-[#2C2825] tracking-tight mt-1">
-              Maaltijden & Weekplanning
+              Voeding & weekmenu
             </h1>
             <p className="text-xs sm:text-sm text-[#7A7167] mt-2 max-w-2xl font-light leading-relaxed">
-              Jouw persoonlijke culinaire assistent: geworteld in de Portugese eetcultuur, verrijkt met Belgische en Italiaanse klassiekers.
-              Doelgericht ~80–100g eiwit per dag, ontspannen koken, géén crashdiëten en géén schuldgevoel.
+              Portugees thuisgevoel, met wat Belgische en Italiaanse klassiekers erbij.
+              Genoeg eiwit, ontspannen koken, geen crashdieet en geen schuldgevoel.
             </p>
           </div>
 
@@ -405,7 +405,7 @@ export const MealsAndMenuPlanningView: React.FC<MealsAndMenuPlanningViewProps> =
               className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#2C2825] text-[#FAF8F5] text-xs font-medium hover:bg-[#433D38] transition shadow-xs cursor-pointer"
             >
               <Calendar className="w-3.5 h-3.5 text-[#E6D7BD]" />
-              <span>Wekelijks Menu Plannen</span>
+              <span>Weekmenu plannen</span>
             </button>
           </div>
         </div>
@@ -453,7 +453,7 @@ export const MealsAndMenuPlanningView: React.FC<MealsAndMenuPlanningViewProps> =
             onClick={() => setIsThursdayModalOpen(true)}
             className="px-5 py-2.5 rounded-full border border-[#8C7654] bg-[#FFFFFF] text-[#2C2825] text-xs font-medium hover:bg-[#8C7654] hover:text-[#FFFFFF] transition cursor-pointer shadow-2xs whitespace-nowrap"
           >
-            Start Menuplanner →
+            Weekmenu maken →
           </button>
         </div>
       </div>
@@ -525,7 +525,7 @@ export const MealsAndMenuPlanningView: React.FC<MealsAndMenuPlanningViewProps> =
                 className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#2C2825] text-[#FAF8F5] text-xs font-medium hover:bg-[#433D38] transition cursor-pointer shadow-xs"
               >
                 <Sparkles className="w-3.5 h-3.5 text-[#E6D7BD]" />
-                <span>Genereer Weekmenu voor Volgende Week</span>
+                <span>Maak het weekmenu voor volgende week</span>
               </button>
             </div>
           ) : (
@@ -766,7 +766,7 @@ export const MealsAndMenuPlanningView: React.FC<MealsAndMenuPlanningViewProps> =
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h3 className="font-serif text-xl font-normal text-[#2C2825]">
-                Curated Receptenboek
+                Je recepten
               </h3>
               <p className="text-xs text-[#7A7167] font-light">
                 Gefilterd op Patricia’s brede Zuid-Europese & Europese profiel (Portugees, Italiaans, Spaans, Grieks, Frans, Belgisch) en afgestemd op jouw rijst- en eiwitvoorkeuren.
@@ -790,7 +790,7 @@ export const MealsAndMenuPlanningView: React.FC<MealsAndMenuPlanningViewProps> =
           {/* Cuisine Filter Pills */}
           <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none text-xs">
             {[
-              { id: 'all', label: 'Alle Recepten' },
+              { id: 'all', label: 'Alle recepten' },
               { id: 'portuguese', label: '🇵🇹 Portugees' },
               { id: 'italian', label: '🇮🇹 Italiaans' },
               { id: 'spanish', label: '🇪🇸 Spaans' },
@@ -890,7 +890,7 @@ export const MealsAndMenuPlanningView: React.FC<MealsAndMenuPlanningViewProps> =
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h3 className="font-serif text-xl font-normal text-[#2C2825]">
-                Ingrediënten Thuis
+                Wat je in huis hebt
               </h3>
               <p className="text-xs text-[#7A7167] font-light">
                 Houd bij wat je in voorraad hebt. De menuplanner gebruikt deze ingrediënten bij voorkeur om onnodige boodschappen te vermijden.
@@ -904,7 +904,7 @@ export const MealsAndMenuPlanningView: React.FC<MealsAndMenuPlanningViewProps> =
                   onClick={handleLoadDefaultPantry}
                   className="px-3.5 py-1.5 rounded-full border border-[#D5CCBE] bg-[#FFFFFF] text-[#2C2825] text-xs font-medium hover:border-[#8C7654] transition cursor-pointer"
                 >
-                  Laad Basisvoorraad
+                  Basisvoorraad laden
                 </button>
               )}
               <button
@@ -913,7 +913,7 @@ export const MealsAndMenuPlanningView: React.FC<MealsAndMenuPlanningViewProps> =
                 className="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#2C2825] text-[#FAF8F5] text-xs font-medium hover:bg-[#433D38] transition cursor-pointer shadow-xs"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Ingrediënt Toevoegen</span>
+                <span>Ingrediënt toevoegen</span>
               </button>
             </div>
           </div>
@@ -1010,7 +1010,7 @@ export const MealsAndMenuPlanningView: React.FC<MealsAndMenuPlanningViewProps> =
             <div className="p-4 sm:p-5 rounded-2xl bg-[#FAF7F0] border border-[#E8E1D2] space-y-3">
               <div className="flex items-center justify-between">
                 <h4 className="font-serif text-sm font-medium text-[#2C2825]">
-                  Nieuw Ingrediënt Toevoegen
+                  Nieuw Ingrediënt toevoegen
                 </h4>
                 <button
                   type="button"
@@ -1065,7 +1065,7 @@ export const MealsAndMenuPlanningView: React.FC<MealsAndMenuPlanningViewProps> =
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h3 className="font-serif text-xl font-normal text-[#2C2825]">
-                Wekelijkse Boodschappenlijst
+                Boodschappenlijst
               </h3>
               <p className="text-xs text-[#7A7167] font-light">
                 Automatisch gegenereerd uit je geselecteerde weekmenu. Dubbele ingrediënten zijn samengevoegd en reeds aanwezige voorraad is gemarkeerd.
@@ -1079,7 +1079,7 @@ export const MealsAndMenuPlanningView: React.FC<MealsAndMenuPlanningViewProps> =
                 className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[#D5CCBE] bg-[#FFFFFF] text-[#2C2825] text-xs font-medium hover:border-[#8C7654] transition cursor-pointer"
               >
                 <Copy className="w-3.5 h-3.5 text-[#8C7654]" />
-                <span>{copiedNotification ? 'Gekopieerd!' : 'Kopieer Lijst'}</span>
+                <span>{copiedNotification ? 'Gekopieerd!' : 'Kopieer lijst'}</span>
               </button>
               <button
                 type="button"
@@ -1087,7 +1087,7 @@ export const MealsAndMenuPlanningView: React.FC<MealsAndMenuPlanningViewProps> =
                 className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#2C2825] text-[#FAF8F5] text-xs font-medium hover:bg-[#433D38] transition cursor-pointer shadow-xs"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Item Toevoegen</span>
+                <span>Iets toevoegen</span>
               </button>
             </div>
           </div>

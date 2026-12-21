@@ -417,7 +417,7 @@ export const MarilunaStrategySection: React.FC<MarilunaStrategySectionProps> = (
           className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-[#2C2825] text-[#FAF8F3] text-xs font-medium hover:bg-[#433D37] transition shadow-xs cursor-pointer self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" />
-          <span>{isNl ? 'Nieuw Doel' : 'New Goal'}</span>
+          <span>{isNl ? 'Nieuw doel' : 'New Goal'}</span>
         </button>
       </div>
 

@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./styles/darkLegibility.css";
 
 @layer base {
   :root {
@@ -12,7 +13,7 @@
     --surface-raised: #3D303C;
     --text-primary: #F0E5E5;
     --text-secondary: #C2B4BC;
-    --text-muted: #968A93;
+    --text-muted: #A3979F;
     --border-subtle: rgba(190, 157, 174, 0.14);
     --border-strong: rgba(190, 157, 174, 0.27);
     --focus-ring: #C98568;
@@ -354,5 +355,12 @@
     background-color: var(--surface-2) !important;
     color: var(--text-primary) !important;
     border-color: var(--border-strong) !important;
+  }
+}
+
+/* Selected gold chips: slightly deeper gold so the light text stays readable. */
+@layer utilities {
+  [class*="bg-[#8C7654]"] {
+    background-color: #6F5C3E !important;
   }
 }

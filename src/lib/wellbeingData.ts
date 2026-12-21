@@ -778,9 +778,9 @@ export function interpretProgressTrends(logs: ProgressLog[]): {
 } {
   if (!logs || logs.length === 0) {
     return {
-      recordedFacts: ['No progress measurements logged yet.'],
-      patterns: ['Begin with an unhurried baseline log when ready.'],
-      guidance: 'All measurements are strictly confidential and stored on your local device.',
+      recordedFacts: ['Nog geen metingen genoteerd.'],
+      patterns: ['Begin met een eerste meting wanneer je er klaar voor bent.'],
+      guidance: 'Je metingen blijven privé, alleen voor jou.',
     };
   }
 

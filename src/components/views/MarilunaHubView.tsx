@@ -705,7 +705,7 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-[var(--accent-secondary)]" />
                   <h3 className="font-serif text-base text-[var(--text-primary)] font-medium">
-                    {isNl ? 'Mariluna Taken voor Vandaag' : "Today's Mariluna Tasks"}
+                    {isNl ? 'Mariluna-taken voor vandaag' : "Today's Mariluna Tasks"}
                   </h3>
                 </div>
                 <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#D1A9B9] text-[#321F32] font-medium">
@@ -751,7 +751,7 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
                 <div className="flex items-center gap-2">
                   <Clock className="w-4 h-4 text-[var(--accent-secondary)]" />
                   <h3 className="font-serif text-base text-[var(--text-primary)] font-medium">
-                    {isNl ? 'Aankomende Projectdeadlines' : 'Upcoming Project Deadlines'}
+                    {isNl ? 'Deadlines die eraan komen' : 'Upcoming Project Deadlines'}
                   </h3>
                 </div>
               </div>
@@ -786,7 +786,7 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
               <div className="flex items-center gap-2">
                 <Lightbulb className="w-4 h-4 text-[var(--accent-secondary)]" />
                 <h3 className="font-serif text-base text-[var(--text-primary)] font-medium">
-                  {isNl ? 'Ideeën Wachtend op Aandacht' : 'Ideas Awaiting Sparring'}
+                  {isNl ? 'Ideeën die nog wachten' : 'Ideas Awaiting Sparring'}
                 </h3>
               </div>
               <div className="flex items-center gap-2">
@@ -956,7 +956,7 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
               className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[var(--text-primary)] text-[var(--surface-1)] text-xs font-medium hover:bg-[#433D37] transition shadow-xs cursor-pointer self-start sm:self-auto"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>{isNl ? 'Aanbod Toevoegen' : 'Add Offering'}</span>
+              <span>{isNl ? 'Aanbod toevoegen' : 'Add Offering'}</span>
             </button>
           </div>
 

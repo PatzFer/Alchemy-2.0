@@ -193,7 +193,7 @@ export const WellbeingCheckInsSection: React.FC<WellbeingCheckInsSectionProps> =
       case 'reflective':
         return 'Reflectief';
       case 'sensitive':
-        return 'Gevoelig / Zacht';
+        return 'Gevoelig / zacht';
       case 'expansive':
         return 'Expansief';
       case 'overstimulated':
@@ -211,10 +211,10 @@ export const WellbeingCheckInsSection: React.FC<WellbeingCheckInsSectionProps> =
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#E8E2D6] pb-6">
         <div>
           <span className="text-[11px] uppercase tracking-[0.2em] text-[#8C8377] font-serif">
-            Gentle Somatic Cadence
+            Hoe gaat het met je?
           </span>
           <h2 className="text-2xl font-serif text-[#2C2825] mt-1">
-            Mijn Check-Ins & Persoonlijke Trends
+            Mijn check-ins
           </h2>
           <p className="text-xs text-[#7A7167] mt-1 max-w-2xl font-light leading-relaxed">
             Houd je dagelijkse energie, nachtrust en gemoed op een zachte manier bij. Alle gegevens blijven strikt privé binnen je Persoonlijk domein.
@@ -226,7 +226,7 @@ export const WellbeingCheckInsSection: React.FC<WellbeingCheckInsSectionProps> =
           className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#2C2825] text-[#FAF8F3] text-xs font-medium hover:bg-[#1A1816] transition cursor-pointer shadow-xs"
         >
           <Plus className="w-3.5 h-3.5 text-[#C5A880]" />
-          <span>{todayCheckIn ? 'Bewerk Check-in van Vandaag' : 'Vul Check-In in'}</span>
+          <span>{todayCheckIn ? 'Bewerk Check-in van Vandaag' : 'Check-in invullen'}</span>
         </button>
       </div>
 
@@ -236,7 +236,7 @@ export const WellbeingCheckInsSection: React.FC<WellbeingCheckInsSectionProps> =
           <div className="flex items-center gap-2">
             <Clock className="w-4 h-4 text-[#7E694E]" />
             <h3 className="font-serif text-base text-[#2C2825] font-semibold">
-              Check-In voor Vandaag ({todayStr})
+              Check-in van vandaag
             </h3>
           </div>
           {todayCheckIn ? (
@@ -304,7 +304,7 @@ export const WellbeingCheckInsSection: React.FC<WellbeingCheckInsSectionProps> =
               onClick={openNewDailyCheckIn}
               className="px-4 py-2 rounded-xl bg-[#2C2825] text-[#FAF8F3] text-xs font-medium hover:bg-[#1A1816] transition cursor-pointer self-start sm:self-auto shrink-0"
             >
-              Start Check-In
+              Check-in starten
             </button>
           </div>
         )}
@@ -315,11 +315,11 @@ export const WellbeingCheckInsSection: React.FC<WellbeingCheckInsSectionProps> =
         <div className="flex items-center justify-between border-b border-[#F2ECE1] pb-3">
           <div className="flex items-center gap-2">
             <TrendingUp className="w-4 h-4 text-[#7E694E]" />
-            <h3 className="font-serif text-base text-[#2C2825]">Persoonlijke Energietrends</h3>
+            <h3 className="font-serif text-base text-[#2C2825]">Hoe je energie verloopt</h3>
           </div>
           <div className="flex items-center gap-1.5 text-[11px] text-[#8C8377]">
             <Shield className="w-3.5 h-3.5 text-[#8C7654]" />
-            <span>Retentiebeleid: 2 maanden bewaard</span>
+            <span>Bewaard voor 2 maanden</span>
           </div>
         </div>
 
@@ -371,10 +371,10 @@ export const WellbeingCheckInsSection: React.FC<WellbeingCheckInsSectionProps> =
         ) : (
           <div className="p-4 rounded-xl bg-[#FAF8F3] border border-[#E8E2D6] text-xs text-[#7A7167] leading-relaxed">
             <p className="font-medium text-[#5C5245] mb-1">
-              Onvoldoende historische gegevens voor trendanalyse
+              Nog te weinig check-ins voor een patroon
             </p>
             <p className="font-light">
-              Vul gedurende minimaal 3 dagen check-ins in om je energie- en rustpatronen inzichtelijk te maken. Alchemy genereert geen fictieve trends als er geen echte data is.
+              Na een paar dagen check-ins zie je hier hoe je energie en slaap verlopen. Geen verzonnen grafiekjes: alleen wat jij echt invult.
             </p>
           </div>
         )}
@@ -383,7 +383,7 @@ export const WellbeingCheckInsSection: React.FC<WellbeingCheckInsSectionProps> =
       {/* Historical Daily Check-Ins List ("Mijn check-ins") */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-medium text-[#2C2825]">Mijn Check-Ins</h3>
+          <h3 className="text-sm font-medium text-[#2C2825]">Eerdere check-ins</h3>
           <span className="text-xs text-[#8C8377]">{dailyCheckIns.length} check-ins opgeslagen</span>
         </div>
 
@@ -392,13 +392,13 @@ export const WellbeingCheckInsSection: React.FC<WellbeingCheckInsSectionProps> =
             <Clock className="w-8 h-8 text-[#8C8377] mx-auto opacity-60" />
             <h4 className="font-serif text-base text-[#2C2825]">Je hebt nog geen eerdere check-ins.</h4>
             <p className="text-xs text-[#7A7167] max-w-md mx-auto font-light">
-              Begin vandaag om een waardevolle, besloten historiek op te bouwen.
+              Vul er vandaag eentje in, dan begint je eigen overzicht hier.
             </p>
             <button
               onClick={openNewDailyCheckIn}
               className="px-4 py-2 rounded-xl bg-[#2C2825] text-[#FAF8F3] text-xs font-medium hover:bg-[#1A1816] transition cursor-pointer"
             >
-              Eerste Check-In Invullen
+              Eerste check-in invullen
             </button>
           </div>
         ) : (
@@ -454,19 +454,19 @@ export const WellbeingCheckInsSection: React.FC<WellbeingCheckInsSectionProps> =
         )}
       </div>
 
-      {/* Configured Recurring Cadences (Optional body measurements) */}
+      {/* Vaste herinneringen (Optional body measurements) */}
       <div className="pt-6 border-t border-[#E8E2D6] space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h3 className="text-sm font-medium text-[#2C2825]">Configured Recurring Cadences</h3>
-            <p className="text-xs text-[#7A7167]">Optional recurring prompts for body measurements and reflections.</p>
+            <h3 className="text-sm font-medium text-[#2C2825]">Vaste herinneringen</h3>
+            <p className="text-xs text-[#7A7167]">Herinneringen voor metingen of een korte reflectie, als je dat wilt.</p>
           </div>
           <button
             onClick={() => setIsConfiguring(true)}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FAF8F3] border border-[#DED6C7] text-[#2C2825] text-xs font-medium hover:bg-[#F2ECE1] transition cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>New Cadence</span>
+            <span>Nieuwe herinnering</span>
           </button>
         </div>
 
@@ -628,12 +628,12 @@ export const WellbeingCheckInsSection: React.FC<WellbeingCheckInsSectionProps> =
         </div>
       )}
 
-      {/* New Cadence Modal */}
+      {/* Nieuwe herinnering Modal */}
       {isConfiguring && (
         <div className="fixed inset-0 z-50 bg-[#1A1816]/40 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-[#FAF8F3] border border-[#DED6C7] rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
             <div className="flex items-center justify-between border-b border-[#E8E2D6] pb-3">
-              <h3 className="text-base font-serif text-[#2C2825]">Configure New Cadence</h3>
+              <h3 className="text-base font-serif text-[#2C2825]">Configure Nieuwe herinnering</h3>
               <button
                 onClick={() => setIsConfiguring(false)}
                 className="text-xs text-[#8C8377] hover:text-[#2C2825]"

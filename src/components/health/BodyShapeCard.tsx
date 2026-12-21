@@ -55,11 +55,11 @@ export const BodyShapeCard: React.FC<BodyShapeCardProps> = ({
             </span>
             <span className="w-1 h-1 rounded-full bg-[#C5A880]" />
             <span className="text-[10px] text-[#8C8377] font-light">
-              {isNl ? 'Styling Inzicht' : 'Styling Insight'}
+              {isNl ? 'Styling-inzicht' : 'Styling Insight'}
             </span>
           </div>
           <h3 className="text-lg font-serif text-[#2C2825] mt-1">
-            {isNl ? 'Berekende Lichaamsvorm' : 'Calculated Body Shape'}
+            {isNl ? 'Berekende lichaamsvorm' : 'Calculated Body Shape'}
           </h3>
           <p className="text-xs text-[#7A7167] mt-0.5 font-light max-w-xl">
             {isNl
@@ -79,7 +79,7 @@ export const BodyShapeCard: React.FC<BodyShapeCardProps> = ({
       {/* Ratios and description */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="p-3.5 rounded-2xl bg-[#FFFFFF] border border-[#ECE5D8] space-y-1">
-          <div className="text-[11px] text-[#8C8377]">{isNl ? 'Taille-Heup Ratio' : 'Waist-to-Hip Ratio'}</div>
+          <div className="text-[11px] text-[#8C8377]">{isNl ? 'Taille-heupverhouding' : 'Waist-to-Hip Ratio'}</div>
           <div className="text-base font-mono font-medium text-[#2C2825]">
             {shapeResult.ratios.waistToHip ? shapeResult.ratios.waistToHip.toFixed(2) : '—'}
           </div>
@@ -89,7 +89,7 @@ export const BodyShapeCard: React.FC<BodyShapeCardProps> = ({
         </div>
 
         <div className="p-3.5 rounded-2xl bg-[#FFFFFF] border border-[#ECE5D8] space-y-1">
-          <div className="text-[11px] text-[#8C8377]">{isNl ? 'Schouder-Heup Ratio' : 'Shoulder-to-Hip Ratio'}</div>
+          <div className="text-[11px] text-[#8C8377]">{isNl ? 'Schouder-heupverhouding' : 'Shoulder-to-Hip Ratio'}</div>
           <div className="text-base font-mono font-medium text-[#2C2825]">
             {shapeResult.ratios.shoulderToHip ? shapeResult.ratios.shoulderToHip.toFixed(2) : '—'}
           </div>
@@ -99,12 +99,12 @@ export const BodyShapeCard: React.FC<BodyShapeCardProps> = ({
         </div>
 
         <div className="p-3.5 rounded-2xl bg-[#FFFFFF] border border-[#ECE5D8] space-y-1">
-          <div className="text-[11px] text-[#8C8377]">{isNl ? 'Opgeslagen Styling Profiel' : 'Saved Styling Profile'}</div>
-          <div className="text-base font-serif font-medium text-[#8C7654] capitalize">
-            {savedShape ? savedShape.replace('_', ' ') : isNl ? 'Nog niet ingesteld' : 'Not set'}
+          <div className="text-[11px] text-[#8C8377]">{isNl ? 'Opgeslagen stylingprofiel' : 'Saved Styling Profile'}</div>
+          <div className="text-base font-serif font-medium text-[#8C7654]">
+            {savedShape ? savedShape.replace('_', ' ').replace(/^./, (c) => c.toUpperCase()) : isNl ? 'Nog niet ingesteld' : 'Not set'}
           </div>
           <div className="text-[10px] text-[#7A7167]">
-            {isNl ? 'In Privé → Styling' : 'In Private → Styling'}
+            {isNl ? 'Komt bij Styling (binnenkort)' : 'In Private → Styling'}
           </div>
         </div>
       </div>

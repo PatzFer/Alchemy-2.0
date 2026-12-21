@@ -512,7 +512,7 @@ export default function App() {
       }
       const newGoal: Goal = {
         id: goalPayload.id || 'g-' + Date.now(),
-        title: goalPayload.title || 'Nieuw Doel',
+        title: goalPayload.title || 'Nieuw doel',
         description: goalPayload.description || '',
         realm: goalPayload.realm || 'mariluna',
         timeframe: goalPayload.timeframe || 'quarter',
@@ -1248,7 +1248,7 @@ export default function App() {
             className="px-4 py-2 rounded-full bg-[var(--surface-1)] border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--surface-2)] transition shadow-xs cursor-pointer flex items-center gap-1.5"
           >
             <span>✕</span>
-            <span>{state.foundation?.aboutYou?.preferredLanguage === 'nl' ? 'Terug naar Dashboard' : 'Back to Dashboard'}</span>
+            <span>{state.foundation?.aboutYou?.preferredLanguage === 'nl' ? 'Terug naar het begin' : 'Back to Dashboard'}</span>
           </button>
         </div>
         <FirstTimeSetup

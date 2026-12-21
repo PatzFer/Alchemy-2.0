@@ -45,7 +45,8 @@ import { CycleView } from './CycleView';
 import { getLocalCalendarDateString } from '../../lib/calendarDate';
 import { WellbeingView } from './WellbeingView';
 import { MealsAndMenuPlanningView } from '../meals/MealsAndMenuPlanningView';
-import type { MealsPersonalContext } from '../meals/FoodDayPanel';
+import { localDateKey, type MealsPersonalContext } from '../meals/FoodDayPanel';
+import { totalsForDay } from '../../lib/nutritionTargets';
 import { PersonalStylingView } from '../styling/PersonalStylingView';
 import { calculateCycleStatus, PHASE_DETAILS } from '../../lib/cycleUtils';
 import { usesCyclePhases } from '../../lib/cycleInsights';
@@ -180,7 +181,7 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
     { id: 'overview', label: isNl ? 'Overzicht' : 'Overview', icon: User },
     { id: 'cycle', label: isNl ? 'Cyclus' : 'Cycle', icon: Activity },
     { id: 'wellbeing', label: isNl ? 'Gezondheid' : 'Health & Body', icon: Heart },
-    { id: 'nutrition', label: isNl ? 'Maaltijden' : 'Nutrition', icon: Utensils },
+    { id: 'nutrition', label: isNl ? 'Voeding' : 'Nutrition', icon: Utensils },
     { id: 'goals', label: isNl ? 'Doelen' : 'Goals', icon: Target },
   ];
 
@@ -261,7 +262,7 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
               className="flex items-center gap-2 px-4 py-2 rounded-full border border-[#39776D] bg-[#245047] text-[#F0EBDD] text-xs font-medium hover:border-[var(--accent-secondary)] transition shadow-xs cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5 text-[var(--accent-secondary)]" />
-              <span>{isNl ? 'Persoonlijke Reflectie' : 'Personal Reflection'}</span>
+              <span>{isNl ? 'Persoonlijke reflectie' : 'Personal Reflection'}</span>
             </button>
           </div>
         </div>
@@ -309,7 +310,7 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
                 <span>{isNl ? 'Cyclusstatus' : 'Cycle Status'}</span>
                 <Activity className="w-3.5 h-3.5" />
               </div>
-              <div className="font-serif text-lg text-[var(--text-primary)] capitalize">
+              <div className="font-serif text-lg text-[var(--text-primary)]">
                 {cycleProfile.trackingEnabled ? (!usesCyclePhases(cycleProfile) ? 'Geen vaste fases' : PHASE_DETAILS[cycleStatus.activePhase].title) : 'Niet geactiveerd'}
               </div>
               <p className="text-[11px] text-[var(--text-secondary)]">
@@ -328,14 +329,14 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
                 <span>{isNl ? 'Dagelijkse Energie' : 'Daily Energy'}</span>
                 <Smile className="w-3.5 h-3.5" />
               </div>
-              <div className="font-serif text-lg text-[var(--text-primary)] capitalize">
+              <div className="font-serif text-lg text-[var(--text-primary)]">
                 {todayCheckIn?.feeling
                   ? todayCheckIn.feeling === 'good'
-                    ? isNl ? 'Goed & Energiek' : 'Good & Energetic'
+                    ? isNl ? 'Goed & energiek' : 'Good & Energetic'
                     : todayCheckIn.feeling === 'lower'
                     ? isNl ? 'Lager dan normaal' : 'Lower energy'
                     : todayCheckIn.feeling === 'sick'
-                    ? isNl ? 'Rust & Herstel' : 'Sick / Rest'
+                    ? isNl ? 'Rust & herstel' : 'Sick / Rest'
                     : isNl ? 'Mentaal zwaar' : 'Mentally heavy'
                   : isNl ? 'Nog niet ingevuld' : 'Not recorded yet'}
               </div>
@@ -350,14 +351,14 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
               className="p-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-1)] hover:border-[var(--accent-secondary)] transition cursor-pointer space-y-1 shadow-xs"
             >
               <div className="flex items-center justify-between text-[11px] text-[var(--accent-secondary)] font-medium uppercase tracking-wider">
-                <span>{isNl ? 'Water (750ml)' : 'Water (750ml)'}</span>
+                <span>Water</span>
                 <Droplet className="w-3.5 h-3.5 text-[#3B82F6]" />
               </div>
               <div className="font-serif text-lg text-[var(--text-primary)]">
-                {waterStats.todayVolumeL} L
+                {String(Number(waterStats.todayVolumeL).toFixed(1)).replace('.', ',')} L
               </div>
               <p className="text-[11px] text-[var(--text-secondary)]">
-                {waterStats.todayBottles} / {waterStats.targetBottles} {isNl ? 'flessen' : 'bottles'} ({waterStats.percentOfTarget}%)
+                {waterStats.todayBottles} / {waterStats.targetBottles} {isNl ? 'flessen van 750 ml' : 'bottles'} ({waterStats.percentOfTarget}%)
               </p>
             </div>
 
@@ -371,7 +372,7 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-[var(--accent-secondary)]" />
                   <h3 className="font-serif text-base text-[var(--text-primary)] font-medium">
-                    {isNl ? 'Persoonlijke Taken' : 'Personal Tasks'}
+                    {isNl ? 'Persoonlijke taken' : 'Personal Tasks'}
                   </h3>
                 </div>
                 <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#A2A36B] text-[#172F2B] font-medium">
@@ -417,7 +418,7 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
                 <div className="flex items-center gap-2">
                   <Calendar className="w-4 h-4 text-[var(--accent-secondary)]" />
                   <h3 className="font-serif text-base text-[var(--text-primary)] font-medium">
-                    {isNl ? 'Persoonlijke Agenda' : 'Personal Calendar'}
+                    {isNl ? 'Persoonlijke agenda' : 'Personal Calendar'}
                   </h3>
                 </div>
                 <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#A2A36B] text-[#172F2B] font-medium">
@@ -539,14 +540,18 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
             >
               <div className="flex items-center gap-2 text-xs font-medium text-[var(--text-primary)]">
                 <Utensils className="w-4 h-4 text-[var(--accent-secondary)]" />
-                <span>{isNl ? 'Voeding & Maaltijden' : 'Nutrition & Meals'}</span>
+                <span>{isNl ? 'Voeding' : 'Nutrition'}</span>
               </div>
               <p className="text-xs text-[var(--text-secondary)]">
-                {nutrition.dietaryNotes ||
-                  (isNl ? 'Nog geen dieetvoorkeuren genoteerd.' : 'No dietary notes recorded.')}
+                {(() => {
+                  const eaten = totalsForDay(nutrition.foodLog, localDateKey());
+                  return eaten.kcal > 0
+                    ? `Vandaag gegeten: ±${Math.round(eaten.kcal)} kcal · ${Math.round(eaten.protein)} g eiwit`
+                    : 'Nog niets genoteerd vandaag. Weekmenu, recepten en boodschappen staan hier ook.';
+                })()}
               </p>
               <div className="text-[11px] text-[var(--accent-secondary)] pt-1 flex items-center gap-1 font-medium">
-                <span>{isNl ? 'Bekijk maaltijden' : 'View nutrition'}</span>
+                <span>{isNl ? 'Naar voeding' : 'View nutrition'}</span>
                 <ArrowRight className="w-3 h-3" />
               </div>
             </div>
@@ -632,7 +637,7 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
           <div className="flex items-center justify-between">
             <div>
               <h2 className="font-serif text-xl font-normal text-[var(--text-primary)]">
-                {isNl ? 'Persoonlijke Doelen' : 'Personal Aspirations'}
+                {isNl ? 'Persoonlijke doelen' : 'Personal Aspirations'}
               </h2>
               <p className="text-xs text-[var(--text-secondary)] mt-0.5">
                 {isNl ? 'Rustige, betekenisvolle intenties voor je eigen leven.' : 'Calm, intentional aspirations for your private life.'}
@@ -644,7 +649,7 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
               className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[var(--text-primary)] text-[var(--surface-1)] text-xs font-medium hover:bg-[#433D37] transition shadow-xs cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>{isNl ? 'Nieuw Doel' : 'New Goal'}</span>
+              <span>{isNl ? 'Nieuw doel' : 'New Goal'}</span>
             </button>
           </div>
 

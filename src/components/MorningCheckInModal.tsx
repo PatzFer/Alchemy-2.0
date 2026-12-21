@@ -96,7 +96,7 @@ export const MorningCheckInModal: React.FC<MorningCheckInModalProps> = ({
         {/* Sleep & Wake Times with Calculated Duration */}
         <div className="p-4 rounded-2xl bg-[#FFFFFF] border border-[#E8E2D5] space-y-3 shadow-2xs">
           <div className="text-xs font-serif font-medium text-[#2C2825] flex items-center justify-between">
-            <span>Slaap & Nachtrust</span>
+            <span>Slaap & nachtrust</span>
             {formattedDuration && (
               <span className="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-[#FAF6EE] text-[#8C7654] border border-[#E6DBCE] font-semibold">
                 ⏱ {formattedDuration} slaap
@@ -172,7 +172,7 @@ export const MorningCheckInModal: React.FC<MorningCheckInModalProps> = ({
               { id: 'calm', label: 'Rustig' },
               { id: 'focused', label: 'Gefocust' },
               { id: 'reflective', label: 'Reflectief' },
-              { id: 'sensitive', label: 'Gevoelig / Zacht' },
+              { id: 'sensitive', label: 'Gevoelig / zacht' },
               { id: 'expansive', label: 'Expansief' },
               { id: 'overstimulated', label: 'Overprikkeld' },
             ].map((m) => (

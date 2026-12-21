@@ -1187,7 +1187,7 @@ export const FoundationSettingsView: React.FC<FoundationSettingsViewProps> = ({
                     <div className="text-sm font-mono font-medium text-[var(--text-primary)]">{currentMeasurements.hipsCm} cm</div>
                   </div>
                   <div className="p-3 rounded-xl bg-[var(--surface-1)] border border-[#ECE5D8] text-center">
-                    <div className="text-[10px] text-[#8C8377]">{isNl ? 'Taille-Heup Ratio' : 'Waist-Hip Ratio'}</div>
+                    <div className="text-[10px] text-[#8C8377]">{isNl ? 'Taille-heupverhouding' : 'Waist-Hip Ratio'}</div>
                     <div className="text-sm font-mono font-medium text-[var(--text-primary)]">{waistHipRatio}</div>
                   </div>
                 </div>
