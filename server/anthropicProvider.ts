@@ -54,6 +54,8 @@ const resolveModel = (model?: string) => {
   return m && /^[a-z0-9.\-]{3,80}$/i.test(m) ? m : DEFAULT_ANTHROPIC_MODEL;
 };
 
+const supportsServerFallback = (model: string) => /^claude-(opus-5(-5)?|sonnet-5-5|fable-5-[12])$/.test(model);
+
 const JSON_HINT = '\n\nAntwoord met alleen geldige JSON, zonder uitleg of codeblok eromheen.';
 
 function classify(error: unknown): AnthropicFailureReason {
@@ -117,9 +119,9 @@ export async function requestAnthropicResponse(
       messages: apiMessages,
       // Korte, vlotte antwoorden voor een persoonlijke assistent.
       output_config: { effort: 'low' },
-      // Weigert het model iets uit veiligheid, dan probeert de API het zelf op een ander model.
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
+      // Weigert het model iets uit veiligheid, dan probeert de API het zelf op een ander model
+      // (alleen bij de modellen die dat kennen; Haiku niet).
+      ...(supportsServerFallback(model) ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const } : {}),
     });
     if (response.stop_reason === 'refusal') return { available: false, text: null, model, reason: 'invalid_response' };
     const text = response.content

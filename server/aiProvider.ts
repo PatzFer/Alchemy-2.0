@@ -1,6 +1,8 @@
 import { GoogleGenAI } from '@google/genai';
 import { requestOpenAIResponse } from './openaiProvider';
-import { requestAnthropicResponse, type AnthropicImage } from './anthropicProvider';
+import { requestAnthropicResponse, type AnthropicImage, type AnthropicOptions } from './anthropicProvider';
+
+type AnthropicClientLike = NonNullable<AnthropicOptions['client']>;
 
 export type ConfiguredAiProvider = 'gemini-server' | 'openai-server' | 'anthropic-server';
 export type AiProviderSelection = ConfiguredAiProvider | 'local-rules';
@@ -49,6 +51,10 @@ export interface ConfiguredAiResult {
   provider: AiProviderSelection;
   model?: string;
   reason?: AiFailureReason;
+  /** Gezet als de reserve (Claude Haiku) het antwoord gaf omdat de gekozen AI faalde. */
+  fallbackFrom?: AiProviderSelection;
+  /** Waarom de gekozen AI faalde, als de reserve inviel. */
+  primaryReason?: AiFailureReason;
 }
 
 export interface ConfiguredAiOptions {
@@ -60,10 +66,15 @@ export interface ConfiguredAiOptions {
   /** Standaard uit process.env.ANTHROPIC_API_KEY / ANTHROPIC_MODEL. */
   anthropicApiKey?: string;
   anthropicModel?: string;
+  /** Reserve als Gemini faalt. Standaard aan zodra ANTHROPIC_API_KEY er is; false = uit. */
+  reserve?: boolean;
+  anthropicClient?: AnthropicClientLike;
   responseFormat?: 'text' | 'json';
   temperature?: number;
   maxOutputTokens?: number;
   timeoutMs?: number;
+  /** Totale tijd voor Gemini incl. herhalingen. */
+  maxTotalMs?: number;
   maxRetries?: number;
   retryBaseDelayMs?: number;
   sleep?: (ms: number) => Promise<void>;
@@ -110,6 +121,44 @@ export function providerSupportsVision(provider: AiProviderSelection | string | 
 }
 
 export const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
+export const DEFAULT_RESERVE_MODEL = 'claude-haiku-5-5';
+// Met reserve krijgt Gemini minder tijd, zodat Claude Haiku nog op tijd kan invallen.
+export const RESERVE_GEMINI_BUDGET_MS = 14_000;
+export const RESERVE_GEMINI_TIMEOUT_MS = 10_000;
+export const RESERVE_TIMEOUT_MS = 15_000;
+
+interface ReserveConfig { apiKey: string; model: string }
+
+/** De reserve staat klaar als er een Claude-sleutel is en ze niet is uitgezet (AI_RESERVE=off). */
+export function resolveReserve(
+  options: { reserve?: boolean; anthropicApiKey?: string },
+  env: NodeJS.ProcessEnv = process.env,
+): ReserveConfig | null {
+  if (options.reserve === false || env.AI_RESERVE?.trim().toLowerCase() === 'off') return null;
+  const apiKey = (options.anthropicApiKey ?? env.ANTHROPIC_API_KEY)?.trim();
+  if (!apiKey) return null;
+  return { apiKey, model: env.ANTHROPIC_RESERVE_MODEL?.trim() || DEFAULT_RESERVE_MODEL };
+}
+
+/** Met reserve: Gemini krijgt één herkansing en een korter tijdsbudget. */
+function withReserveBudget<T extends { timeoutMs?: number; maxTotalMs?: number; maxRetries?: number }>(options: T, reserve: ReserveConfig | null): T {
+  if (!reserve) return options;
+  return {
+    ...options,
+    timeoutMs: Math.min(options.timeoutMs ?? RESERVE_GEMINI_TIMEOUT_MS, RESERVE_GEMINI_TIMEOUT_MS),
+    maxTotalMs: Math.min(options.maxTotalMs ?? RESERVE_GEMINI_BUDGET_MS, RESERVE_GEMINI_BUDGET_MS),
+    maxRetries: Math.min(options.maxRetries ?? 1, 1),
+  };
+}
+
+function useReserveResult(primary: ConfiguredAiResult, reserveResult: ConfiguredAiResult, model: string): ConfiguredAiResult {
+  if (!reserveResult.available) {
+    console.warn('[Alchemy AI] Reserve kon ook niet helpen', { primaryReason: primary.reason, reserveReason: reserveResult.reason });
+    return primary;
+  }
+  console.info('[Alchemy AI] Reserve viel in', { primaryReason: primary.reason, model });
+  return { ...reserveResult, provider: 'anthropic-server', model: reserveResult.model || model, fallbackFrom: primary.provider, primaryReason: primary.reason };
+}
 // Gemini sometimes hangs when overloaded: rather a quick honest fallback than a long wait.
 export const DEFAULT_AI_TIMEOUT_MS = 20_000;
 // Upper bound for one Jarvis request including all retries and backoff, so the
@@ -342,6 +391,7 @@ async function executeGeminiWithResilience(
   buildRequest: (abortSignal: AbortSignal) => Parameters<GeminiClientLike['models']['generateContent']>[0],
   options: {
     timeoutMs?: number;
+    maxTotalMs?: number;
     maxRetries?: number;
     retryBaseDelayMs?: number;
     sleep?: (ms: number) => Promise<void>;
@@ -353,7 +403,7 @@ async function executeGeminiWithResilience(
   const sleep = options.sleep || defaultSleep;
 
   let lastReason: AiFailureReason = 'provider_error';
-  const deadline = Date.now() + Math.max(timeoutMs, MAX_TOTAL_AI_DURATION_MS);
+  const deadline = Date.now() + (options.maxTotalMs && options.maxTotalMs > 0 ? options.maxTotalMs : Math.max(timeoutMs, MAX_TOTAL_AI_DURATION_MS));
 
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     const attemptStartedAt = Date.now();
@@ -568,6 +618,7 @@ export async function requestConfiguredAiResponse(
       responseFormat: options.responseFormat,
       maxOutputTokens: options.maxOutputTokens ? Math.max(options.maxOutputTokens, 4096) : undefined,
       timeoutMs: options.timeoutMs,
+      client: options.anthropicClient,
     });
     return { ...result, provider: 'anthropic-server' };
   }
@@ -587,6 +638,21 @@ export async function requestConfiguredAiResponse(
     };
   }
 
+  const reserve = resolveReserve(options);
+  const primary = await requestGeminiText(messages, withReserveBudget(options, reserve));
+  if (primary.available || !reserve) return primary;
+  const backup = await requestAnthropicResponse(messages, {
+    apiKey: reserve.apiKey,
+    model: reserve.model,
+    responseFormat: options.responseFormat,
+    maxOutputTokens: options.maxOutputTokens ? Math.max(options.maxOutputTokens, 4096) : undefined,
+    timeoutMs: RESERVE_TIMEOUT_MS,
+    client: options.anthropicClient,
+  });
+  return useReserveResult(primary, { ...backup, provider: 'anthropic-server' }, reserve.model);
+}
+
+async function requestGeminiText(messages: AiTextMessage[], options: ConfiguredAiOptions): Promise<ConfiguredAiResult> {
   const apiKey = options.geminiApiKey?.trim();
   const model = resolveGeminiModel(options.geminiModel);
   if (!isValidGeminiKey(apiKey) || !model) {
@@ -643,9 +709,17 @@ export async function requestConfiguredAiResponse(
  */
 export async function requestVisionResponse(
   provider: AiProviderSelection,
-  options: GeminiVisionOptions & { anthropicApiKey?: string; anthropicModel?: string },
+  options: GeminiVisionOptions & { anthropicApiKey?: string; anthropicModel?: string; reserve?: boolean; anthropicClient?: AnthropicClientLike },
 ): Promise<ConfiguredAiResult> {
-  if (provider === 'gemini-server') return requestGeminiVisionResponse(options);
+  if (provider === 'gemini-server') {
+    const reserve = resolveReserve(options);
+    const primary = await requestGeminiVisionResponse(withReserveBudget(options, reserve));
+    if (primary.available || !reserve) return primary;
+    const backup = await requestVisionResponse('anthropic-server', {
+      ...options, anthropicApiKey: reserve.apiKey, anthropicModel: reserve.model, timeoutMs: RESERVE_TIMEOUT_MS,
+    });
+    return useReserveResult(primary, backup, reserve.model);
+  }
   if (provider !== 'anthropic-server') {
     return { available: false, text: null, provider, reason: provider === 'local-rules' ? 'local_mode' : 'missing_configuration' };
   }
@@ -664,6 +738,7 @@ export async function requestVisionResponse(
     responseFormat: options.responseFormat,
     timeoutMs: options.timeoutMs,
     image,
+    client: options.anthropicClient,
   });
   return { ...result, provider: 'anthropic-server' };
 }

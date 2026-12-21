@@ -129,6 +129,7 @@ router.get('/status', (req: Request, res: Response) => {
       openAiModel: process.env.OPENAI_MODEL?.trim() || null,
       anthropicConfigured: Boolean(process.env.ANTHROPIC_API_KEY?.trim()),
       anthropicModel: process.env.ANTHROPIC_MODEL?.trim() || 'claude-opus-5-5',
+      reserveReady: Boolean(process.env.ANTHROPIC_API_KEY?.trim()) && process.env.AI_RESERVE?.trim().toLowerCase() !== 'off',
     } : undefined,
   });
 });

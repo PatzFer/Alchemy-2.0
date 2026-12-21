@@ -100,7 +100,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [newMemoryCategory, setNewMemoryCategory] = useState('Lifestyle & Energy');
   const [newMemoryRealm, setNewMemoryRealm] = useState<Realm>('personal');
   const [aiProvider, setAiProvider] = useState<'local-rules' | 'gemini-server' | 'openai-server' | 'anthropic-server'>('local-rules');
-  const [aiProviderReady, setAiProviderReady] = useState<{ gemini: boolean; openai: boolean; anthropic: boolean }>({ gemini: false, openai: false, anthropic: false });
+  const [aiProviderReady, setAiProviderReady] = useState<{ gemini: boolean; openai: boolean; anthropic: boolean; reserve: boolean }>({ gemini: false, openai: false, anthropic: false, reserve: false });
   const [aiProviderBusy, setAiProviderBusy] = useState(false);
   const [aiProviderMessage, setAiProviderMessage] = useState('');
   const [aiDomainConsent, setAiDomainConsent] = useState<{ allowPersonalDataToAI: boolean; allowMarilunaDataToAI: boolean }>({ allowPersonalDataToAI: false, allowMarilunaDataToAI: false });
@@ -119,7 +119,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           allowPersonalDataToAI: Boolean(data.permissions.allowPersonalDataToAI),
           allowMarilunaDataToAI: Boolean(data.permissions.allowMarilunaDataToAI),
         });
-        setAiProviderReady({ gemini: Boolean(data.aiProviderStatus?.geminiConfigured), openai: Boolean(data.aiProviderStatus?.openAiConfigured), anthropic: Boolean(data.aiProviderStatus?.anthropicConfigured) });
+        setAiProviderReady({ gemini: Boolean(data.aiProviderStatus?.geminiConfigured), openai: Boolean(data.aiProviderStatus?.openAiConfigured), anthropic: Boolean(data.aiProviderStatus?.anthropicConfigured), reserve: Boolean(data.aiProviderStatus?.reserveReady) });
       })
       .catch(() => { if (!cancelled) setAiProviderMessage('Jarvis-instellingen zijn momenteel niet bereikbaar.'); });
     return () => { cancelled = true; };
@@ -306,6 +306,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </select>
           {aiProvider !== 'local-rules' && !(aiProvider === 'gemini-server' ? aiProviderReady.gemini : aiProvider === 'openai-server' ? aiProviderReady.openai : aiProviderReady.anthropic) && (
             <p id="jarvis-ai-provider-missing-key" className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-1)] px-3 py-2 text-[11px] text-[var(--text-primary)]">Let op: voor deze AI staat nog geen sleutel op de server. Jarvis kan dan niets vragen. Kies een andere, of laat de sleutel eerst instellen.</p>
+          )}
+          {aiProvider === 'gemini-server' && (
+            <p id="jarvis-ai-reserve" className="text-[11px] text-[var(--text-secondary)]">{aiProviderReady.reserve
+              ? 'Reserve staat klaar: doet Gemini het niet (druk, limiet, te traag), dan neemt Claude Haiku die ene vraag over. Kost een paar cent.'
+              : 'Nog geen reserve: zodra er een Claude-sleutel op de server staat, springt Claude Haiku in als Gemini het niet doet.'}</p>
           )}
           {aiProvider === 'openai-server' && (
             <p className="text-[11px] text-[var(--text-secondary)]">ChatGPT kan nog niet naar foto's kijken (kledingcheck, kleurencheck, weegschaal). Daarvoor heb je Gemini of Claude nodig.</p>

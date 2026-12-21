@@ -106,3 +106,84 @@ test('Schakelaar: labels, sleutelcheck en foto-ondersteuning', async () => {
   const openaiVision = await requestVisionResponse('openai-server', { imageBase64: 'AAAA', promptText: 'x' });
   assert.equal(openaiVision.available, false);
 });
+
+const GEMINI_KEY = 'AIza' + 'x'.repeat(35);
+const busyGemini = (counter: { n: number }) => ({
+  models: {
+    generateContent: async () => {
+      counter.n++;
+      throw Object.assign(new Error('503 UNAVAILABLE'), { status: 503 });
+    },
+  },
+});
+
+test('Reserve: Gemini druk → Claude Haiku antwoordt, met korte wachttijd', async () => {
+  const counter = { n: 0 };
+  const capture: { params?: any } = {};
+  const result = await requestConfiguredAiResponse([{ role: 'user', content: 'Wat nu?' }], {
+    provider: 'gemini-server',
+    geminiApiKey: GEMINI_KEY,
+    geminiClient: busyGemini(counter),
+    anthropicApiKey: KEY,
+    anthropicClient: fakeClient({ model: 'claude-haiku-5-5', stop_reason: 'end_turn', content: [{ type: 'text', text: 'Thee zetten.' }] }, capture),
+    retryBaseDelayMs: 1,
+    sleep: async () => {},
+  });
+  assert.equal(result.available, true);
+  assert.equal(result.text, 'Thee zetten.');
+  assert.equal(result.provider, 'anthropic-server');
+  assert.equal(result.fallbackFrom, 'gemini-server');
+  assert.equal(result.primaryReason, 'provider_unavailable');
+  assert.equal(capture.params.model, 'claude-haiku-5-5');
+  assert.equal(capture.params.betas, undefined, 'Haiku krijgt geen fallback-beta');
+  assert.ok(counter.n <= 2, 'Gemini krijgt hooguit één herkansing');
+});
+
+test('Reserve: zonder Claude-sleutel of uitgezet blijft alles zoals vroeger', async () => {
+  const saved = process.env.ANTHROPIC_API_KEY;
+  delete process.env.ANTHROPIC_API_KEY;
+  try {
+    const counter = { n: 0 };
+    const none = await requestConfiguredAiResponse([{ role: 'user', content: 'x' }], {
+      provider: 'gemini-server', geminiApiKey: GEMINI_KEY, geminiClient: busyGemini(counter), retryBaseDelayMs: 1, sleep: async () => {},
+    });
+    assert.equal(none.provider, 'gemini-server');
+    assert.equal(none.available, false);
+    assert.equal(counter.n, 3, 'zonder reserve de gewone 2 herkansingen');
+    let called = false;
+    const off = await requestConfiguredAiResponse([{ role: 'user', content: 'x' }], {
+      provider: 'gemini-server', geminiApiKey: GEMINI_KEY, geminiClient: busyGemini({ n: 0 }), retryBaseDelayMs: 1, sleep: async () => {},
+      anthropicApiKey: KEY, reserve: false,
+      anthropicClient: { beta: { messages: { create: async () => { called = true; return {}; } } } } as any,
+    });
+    assert.equal(off.provider, 'gemini-server');
+    assert.equal(called, false);
+  } finally {
+    if (saved !== undefined) process.env.ANTHROPIC_API_KEY = saved;
+  }
+});
+
+test('Reserve: als Claude ook faalt, krijg je de gewone Gemini-melding', async () => {
+  const headers = new Headers();
+  const result = await requestConfiguredAiResponse([{ role: 'user', content: 'x' }], {
+    provider: 'gemini-server', geminiApiKey: GEMINI_KEY, geminiClient: busyGemini({ n: 0 }), retryBaseDelayMs: 1, sleep: async () => {},
+    anthropicApiKey: KEY,
+    anthropicClient: fakeClient(new Anthropic.BadRequestError(400, undefined, 'Your credit balance is too low', headers)),
+  });
+  assert.equal(result.available, false);
+  assert.equal(result.provider, 'gemini-server');
+  assert.equal(result.reason, 'provider_unavailable');
+});
+
+test('Reserve werkt ook voor foto\'s', async () => {
+  const capture: { params?: any } = {};
+  const result = await requestVisionResponse('gemini-server', {
+    geminiApiKey: GEMINI_KEY, geminiClient: busyGemini({ n: 0 }) as any, retryBaseDelayMs: 1, sleep: async () => {},
+    imageBase64: 'data:image/jpeg;base64,aGVsbG8=', promptText: 'Past dit?',
+    anthropicApiKey: KEY,
+    anthropicClient: fakeClient({ stop_reason: 'end_turn', content: [{ type: 'text', text: '{"ok":1}' }] }, capture),
+  });
+  assert.equal(result.available, true);
+  assert.equal(result.fallbackFrom, 'gemini-server');
+  assert.equal(capture.params.messages[0].content[0].type, 'image');
+});
