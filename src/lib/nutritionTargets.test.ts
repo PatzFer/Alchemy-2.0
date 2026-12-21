@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { activeMinutesInLastDays, computeDayTargets, dayStatusLine, latestWeightKg, personalFoodTip, totalsForDay } from './nutritionTargets';
+import type { MovementSession } from '../types';
 import { appendFoodLog, makeLogEntry, quickFoodsForTaste } from './quickFoods';
 import { tasteRulesFromProfile } from './foodTaste';
 
@@ -30,11 +31,11 @@ test('without weight: a safe default and a hint', () => {
 test('latest weight and active minutes', () => {
   assert.equal(latestWeightKg([{ id: 'a', date: '2026-12-01', weightKg: 72 }, { id: 'b', date: '2026-12-15', weightKg: 71.2 }, { id: 'c', date: '2026-12-16' }]), 71.2);
   assert.equal(latestWeightKg([], 68), 68);
-  const sessions = [
+  const sessions = ([
     { id: '1', date: '2026-12-20', title: 'x', type: 'walking' as const, plannedDurationMins: 30, actualDurationMins: 40, intensity: 'gentle' as const, completed: true },
     { id: '2', date: '2026-12-01', title: 'x', type: 'walking' as const, plannedDurationMins: 30, intensity: 'gentle' as const, completed: true },
     { id: '3', date: '2026-12-21', title: 'x', type: 'pilates' as const, plannedDurationMins: 30, intensity: 'gentle' as const, completed: false },
-  ];
+  ] as unknown) as MovementSession[];
   assert.equal(activeMinutesInLastDays(sessions, '2026-12-21'), 40);
 });
 
