@@ -1,3 +1,4 @@
+import { upgradeFoodProfileTaste } from './foodTaste';
 import { withMindfulDefaults } from './pushPlanner';
 import {
   Task,
@@ -745,7 +746,10 @@ export function loadState(): AppState {
       communication: { ...DEFAULT_FOUNDATION_DATA.communication, ...(parsed.foundation?.communication || {}) },
       lifeWork: { ...DEFAULT_FOUNDATION_DATA.lifeWork, ...(parsed.foundation?.lifeWork || {}) },
       planning: { ...DEFAULT_FOUNDATION_DATA.planning, ...(parsed.foundation?.planning || {}) },
-      foodProfile: { ...DEFAULT_FOUNDATION_DATA.foodProfile, ...(parsed.foundation?.foodProfile || {}) },
+      foodProfile: upgradeFoodProfileTaste(
+        parsed.foundation?.foodProfile,
+        { ...DEFAULT_FOUNDATION_DATA.foodProfile, ...(parsed.foundation?.foodProfile || {}) }
+      ),
       personalStyling: {
         ...DEFAULT_FOUNDATION_DATA.personalStyling,
         ...(parsed.foundation?.personalStyling || {}),

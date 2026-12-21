@@ -92,6 +92,7 @@ interface PriveDomainViewProps {
   foodProfile?: FoundationFoodProfile;
   foundationStyling?: FoundationPersonalStyling;
   onUpdateFoundationStyling?: (styling: FoundationPersonalStyling) => void;
+  onUpdateFoodProfile?: (profile: FoundationFoodProfile) => void;
   integrations?: IntegrationsState;
 }
 
@@ -127,6 +128,7 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
   foodProfile,
   foundationStyling,
   onUpdateFoundationStyling,
+  onUpdateFoodProfile,
   integrations,
 }) => {
   const isNl = lang === 'nl';
@@ -587,6 +589,7 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
           foodProfile={foodProfile}
           calendarEvents={calendarEvents}
           onOpenAssistantWithPrompt={onOpenAssistantWithPrompt}
+          onUpdateFoodProfile={onUpdateFoodProfile}
           lang={lang}
         />
       )}

@@ -11,6 +11,7 @@ import {
   CuisineType,
   FoundationFoodProfile,
 } from '../types';
+import { isRecipeAllowed, tasteRulesFromProfile } from './foodTaste';
 
 // ============================================================
 // DEFAULT PANTRY STAPLES (Optional quick-start for Patricia)
@@ -925,7 +926,10 @@ export function generateWeeklyPlan(
   foodProfile?: FoundationFoodProfile,
   generationSeed: number = Date.now()
 ): WeeklyMenuPlan {
-  const allRecipes = [...CURATED_RECIPES, ...customRecipes];
+  const tasteRules = tasteRulesFromProfile(foodProfile);
+  const everyRecipe = [...CURATED_RECIPES, ...customRecipes];
+  const tasteSafe = everyRecipe.filter((recipe) => isRecipeAllowed(recipe, tasteRules));
+  const allRecipes = tasteSafe.length > 0 ? tasteSafe : everyRecipe;
 
   const usedRecipeIds = new Set<string>();
   const cuisineCountInWeek: Record<string, number> = {};
@@ -1058,10 +1062,14 @@ export function getSmartReplacementRecipe(
   currentRecipeId: string,
   availableRecipes: Recipe[] = CURATED_RECIPES,
   feedbackHistory: MealFeedbackEntry[] = [],
-  usedRecipeIdsInPlan: string[] = []
+  usedRecipeIdsInPlan: string[] = [],
+  foodProfile?: FoundationFoodProfile
 ): Recipe {
   const current = getRecipeById(currentRecipeId);
   const currentCuisine = current?.cuisine;
+  const tasteRules = tasteRulesFromProfile(foodProfile);
+  const tasteSafe = availableRecipes.filter((recipe) => isRecipeAllowed(recipe, tasteRules));
+  if (tasteSafe.length > 1) availableRecipes = tasteSafe;
 
   const candidates = availableRecipes.filter(
     (r) => r.id !== currentRecipeId && !usedRecipeIdsInPlan.includes(r.id)

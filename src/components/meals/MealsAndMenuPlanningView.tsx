@@ -51,6 +51,8 @@ import {
   getSmartReplacementRecipe,
 } from '../../lib/mealPlanningData';
 import { RecipeDetailModal } from './RecipeDetailModal';
+import { TasteProfileEditor } from './TasteProfileEditor';
+import { checkRecipeAgainstTaste, tasteRulesForPrompt, tasteRulesFromProfile } from '../../lib/foodTaste';
 import { ThursdayPlanningModal } from './ThursdayPlanningModal';
 import { getMissingPantryStaples, hasCookedMealForDate } from '../../lib/mealPlanningSafety';
 
@@ -60,6 +62,7 @@ interface MealsAndMenuPlanningViewProps {
   foodProfile?: FoundationFoodProfile;
   calendarEvents?: CalendarEvent[];
   onOpenAssistantWithPrompt?: (prompt: string) => void;
+  onUpdateFoodProfile?: (profile: FoundationFoodProfile) => void;
   lang?: Language;
 }
 
@@ -71,11 +74,11 @@ export const MealsAndMenuPlanningView: React.FC<MealsAndMenuPlanningViewProps> =
   foodProfile,
   calendarEvents = [],
   onOpenAssistantWithPrompt,
+  onUpdateFoodProfile,
   lang = 'nl',
 }) => {
   const isNl = lang === 'nl';
   const [activeTab, setActiveTab] = useState<MealsSubTab>('recipes');
-  const [dislikeDraft, setDislikeDraft] = useState('');
 
   // Modal States
   const [isThursdayModalOpen, setIsThursdayModalOpen] = useState(false);
@@ -326,9 +329,17 @@ export const MealsAndMenuPlanningView: React.FC<MealsAndMenuPlanningViewProps> =
     });
   };
 
+  const tasteRules = useMemo(() => tasteRulesFromProfile(foodProfile), [foodProfile]);
+  const tasteChecks = useMemo(
+    () => new Map(CURATED_RECIPES.map((recipe) => [recipe.id, checkRecipeAgainstTaste(recipe, tasteRules)])),
+    [tasteRules]
+  );
+  const hiddenByTasteCount = CURATED_RECIPES.filter((recipe) => (tasteChecks.get(recipe.id)?.blocked.length || 0) > 0).length;
+
   // Filtered recipes for Recipe Book
   const filteredRecipes = useMemo(() => {
     return CURATED_RECIPES.filter((r) => {
+      if ((tasteChecks.get(r.id)?.blocked.length || 0) > 0) return false;
       const matchesSearch =
         r.name.toLowerCase().includes(recipeSearch.toLowerCase()) ||
         r.shortDescription.toLowerCase().includes(recipeSearch.toLowerCase()) ||
@@ -339,7 +350,7 @@ export const MealsAndMenuPlanningView: React.FC<MealsAndMenuPlanningViewProps> =
       if (recipeCuisineFilter === 'slowcooker') return r.isSlowcooker;
       return r.cuisine === recipeCuisineFilter;
     });
-  }, [recipeSearch, recipeCuisineFilter]);
+  }, [recipeSearch, recipeCuisineFilter, tasteChecks]);
 
   // Filtered inventory
   const filteredInventory = useMemo(() => {
@@ -719,6 +730,7 @@ export const MealsAndMenuPlanningView: React.FC<MealsAndMenuPlanningViewProps> =
                 'First suggest 3 distinct dishes with a short description so I can choose.',
                 'Only after I choose, ask how many people and provide scaled ingredients, steps and a shopping list for missing items.',
                 'Respect my saved food dislikes and preferences.',
+                tasteRulesForPrompt(tasteRules),
                 dislikes.length ? `Foods I dislike/avoid: ${dislikes.join(', ')}.` : '',
                 nutrition.dietaryNotes ? `Other food preferences: ${nutrition.dietaryNotes}.` : '',
                 'Use cooked vegetables or blended/finely hidden vegetables where possible; avoid suggesting smoothies.',
@@ -749,49 +761,7 @@ export const MealsAndMenuPlanningView: React.FC<MealsAndMenuPlanningViewProps> =
             </div>
           </form>
 
-          <section className="rounded-2xl border border-[#E5DDD0] bg-[#FCFAF6] p-4 space-y-3">
-            <div>
-              <h4 className="text-sm font-medium text-[#2C2825]">{isNl ? 'Waar houden we rekening mee?' : 'Your food preferences'}</h4>
-              <p className="text-xs text-[#7A7167]">{isNl ? 'Beheer zelf ingrediënten die je niet lust of liever vermijdt. Jarvis gebruikt deze lijst bij suggesties.' : 'Manage foods you dislike or avoid. Jarvis will use this list when suggesting recipes.'}</p>
-            </div>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                const value = dislikeDraft.trim();
-                if (!value) return;
-                const current = nutrition.dislikes || [];
-                if (!current.some((item) => item.toLocaleLowerCase() === value.toLocaleLowerCase())) {
-                  onUpdateNutrition({ ...nutrition, dislikes: [...current, value] });
-                }
-                setDislikeDraft('');
-              }}
-              className="flex gap-2"
-            >
-              <input
-                value={dislikeDraft}
-                onChange={(e) => setDislikeDraft(e.target.value)}
-                placeholder={isNl ? 'Bijv. komkommer, yoghurt…' : 'E.g. cucumber, yoghurt…'}
-                className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-white border border-[#DDD4C5] text-xs text-[#2C2825]"
-              />
-              <button type="submit" disabled={!dislikeDraft.trim()} className="px-3 py-2 rounded-xl bg-[#2C2825] text-white text-xs disabled:opacity-40">
-                {isNl ? 'Toevoegen' : 'Add'}
-              </button>
-            </form>
-            <div className="flex flex-wrap gap-2">
-              {(nutrition.dislikes || []).map((item) => (
-                <span key={item} className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#F0EBE1] text-[#554C42] text-xs">
-                  {item}
-                  <button
-                    type="button"
-                    aria-label={`Verwijder ${item}`}
-                    onClick={() => onUpdateNutrition({ ...nutrition, dislikes: (nutrition.dislikes || []).filter((entry) => entry !== item) })}
-                    className="font-semibold hover:text-red-700"
-                  >×</button>
-                </span>
-              ))}
-              {(nutrition.dislikes || []).length === 0 && <span className="text-xs text-[#8A8175] italic">{isNl ? 'Nog geen voorkeuren ingevuld.' : 'No preferences added yet.'}</span>}
-            </div>
-          </section>
+          <TasteProfileEditor foodProfile={foodProfile} onUpdateFoodProfile={onUpdateFoodProfile} isNl={isNl} />
 
           {/* Header & Search */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -845,6 +815,14 @@ export const MealsAndMenuPlanningView: React.FC<MealsAndMenuPlanningViewProps> =
             ))}
           </div>
 
+          {hiddenByTasteCount > 0 && (
+            <p className="text-[11px] text-[#8A8175]">
+              {isNl
+                ? `${hiddenByTasteCount} recept${hiddenByTasteCount === 1 ? '' : 'en'} verborgen, want er zit iets in wat je niet lust.`
+                : `${hiddenByTasteCount} recipe(s) hidden because they contain something you don't eat.`}
+            </p>
+          )}
+
           {/* Recipe Cards Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {filteredRecipes.map((recipe) => (
@@ -882,6 +860,12 @@ export const MealsAndMenuPlanningView: React.FC<MealsAndMenuPlanningViewProps> =
                   <p className="text-xs text-[#70665A] font-light line-clamp-2 leading-relaxed">
                     {recipe.shortDescription}
                   </p>
+                  {(tasteChecks.get(recipe.id)?.hideThese.length || 0) > 0 && (
+                    <p className="text-[11px] text-[#4E5B37] bg-[#EEF1E6] rounded-lg px-2 py-1">
+                      {isNl ? 'Pureer of verwerk onzichtbaar: ' : 'Blend or hide: '}
+                      {tasteChecks.get(recipe.id)?.hideThese.join(', ')}
+                    </p>
+                  )}
                 </div>
 
                 <div className="pt-2 border-t border-[#F0EBE1] flex items-center justify-between text-xs text-[#7A7167]">
@@ -1358,7 +1342,8 @@ export const MealsAndMenuPlanningView: React.FC<MealsAndMenuPlanningViewProps> =
           currentRecipeId,
           CURATED_RECIPES,
           nutrition.feedbackHistory || [],
-          usedRecipeIdsInPlan
+          usedRecipeIdsInPlan,
+          foodProfile
         );
 
         return (

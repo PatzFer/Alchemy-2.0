@@ -1105,6 +1105,15 @@ export interface FoundationFoodProfile {
   allergies: string[];
   intolerances: string[];
   kitchenNotes: string;
+  /** Never in a dish, not even hidden. */
+  neverEat?: string[];
+  /** Fine only when pureed or invisible in a soup or sauce. */
+  onlyHidden?: string[];
+  /** The only fruit she eats. Every other fruit is never. */
+  fruitAllowed?: string[];
+  /** Not sure yet / only homemade. */
+  maybe?: string[];
+  tasteProfileVersion?: number;
 }
 
 export interface StyleLearnedFeedback {

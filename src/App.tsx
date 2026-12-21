@@ -1441,6 +1441,12 @@ export default function App() {
             onSelectTab={setCurrentTab}
             lang={state.foundation?.aboutYou?.preferredLanguage || 'nl'}
             foodProfile={state.foundation?.foodProfile}
+            onUpdateFoodProfile={(foodProfile) =>
+              setState((prev) => ({
+                ...prev,
+                foundation: { ...prev.foundation, foodProfile },
+              }))
+            }
             foundationStyling={state.foundation?.personalStyling}
             onUpdateFoundationStyling={(styling) =>
               setState((prev) => ({
@@ -1485,6 +1491,12 @@ export default function App() {
             onSelectTab={setCurrentTab}
             lang={state.foundation?.aboutYou?.preferredLanguage || 'nl'}
             foodProfile={state.foundation?.foodProfile}
+            onUpdateFoodProfile={(foodProfile) =>
+              setState((prev) => ({
+                ...prev,
+                foundation: { ...prev.foundation, foodProfile },
+              }))
+            }
             foundationStyling={state.foundation?.personalStyling}
             onUpdateFoundationStyling={(styling) =>
               setState((prev) => ({
@@ -1529,6 +1541,12 @@ export default function App() {
             onSelectTab={setCurrentTab}
             lang={state.foundation?.aboutYou?.preferredLanguage || 'nl'}
             foodProfile={state.foundation?.foodProfile}
+            onUpdateFoodProfile={(foodProfile) =>
+              setState((prev) => ({
+                ...prev,
+                foundation: { ...prev.foundation, foodProfile },
+              }))
+            }
             foundationStyling={state.foundation?.personalStyling}
             onUpdateFoundationStyling={(styling) =>
               setState((prev) => ({

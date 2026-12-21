@@ -1,3 +1,4 @@
+import { DEFAULT_FRUIT_ALLOWED, DEFAULT_MAYBE, DEFAULT_NEVER_EAT, DEFAULT_ONLY_HIDDEN, TASTE_PROFILE_VERSION } from './foodTaste';
 import {
   FoundationData,
   WorkContext,
@@ -115,7 +116,7 @@ export const DEFAULT_FOOD_PROFILE: FoundationFoodProfile = {
     'Slowcooker maaltijden',
   ],
   dislikes: [
-    'Geen fruit',
+    'Geen fruit behalve appel of sinaasappel',
     'Geen rauwe groenten',
     'Groenten bij voorkeur gestoofd, gepureerd of fijngesneden',
     'Geen yoghurt',
@@ -126,9 +127,14 @@ export const DEFAULT_FOOD_PROFILE: FoundationFoodProfile = {
     'Geen linzen als voorkeursvoedsel',
     'Vermijd andere rijstsoorten (basmati/jasmijn) - uitsluitend arroz carolino of risotto',
   ],
-  noCouscousRule: false,
-  noQuinoaRule: false,
+  noCouscousRule: true,
+  noQuinoaRule: true,
   noRawVegetablesRule: true,
+  neverEat: DEFAULT_NEVER_EAT,
+  onlyHidden: DEFAULT_ONLY_HIDDEN,
+  fruitAllowed: DEFAULT_FRUIT_ALLOWED,
+  maybe: DEFAULT_MAYBE,
+  tasteProfileVersion: TASTE_PROFILE_VERSION,
   allergies: [],
   intolerances: ['Kabeljauw (vermijden/niet geliefd)'],
   kitchenNotes:

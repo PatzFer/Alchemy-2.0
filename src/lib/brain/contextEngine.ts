@@ -54,6 +54,9 @@ export function buildBrainContext(
   const foodProfile = foundation?.foodProfile;
   const foodDislikesList = [
     ...(foodProfile?.dislikes || []),
+    ...(foodProfile?.neverEat || []).map((item) => `Nooit: ${item}`),
+    ...(foodProfile?.onlyHidden || []).map((item) => `Alleen gepureerd/onzichtbaar in soep of saus: ${item}`),
+    ...(foodProfile?.fruitAllowed ? [`Fruit alleen: ${foodProfile.fruitAllowed.join(' of ')}`] : []),
     ...(foodProfile?.noCouscousRule ? ['Couscous'] : []),
     ...(foodProfile?.noQuinoaRule ? ['Quinoa'] : []),
     ...(foodProfile?.noRawVegetablesRule ? ['Rauwe groenten'] : []),
