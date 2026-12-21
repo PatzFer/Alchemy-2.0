@@ -65,6 +65,8 @@ import { getMarilunaCycleHint } from './lib/cycleUtils';
 import { addWaterBottles, bodyToday } from './lib/todayDashboard';
 import { garmentJob, gotoPrivate } from './lib/garmentCheckJob';
 import { GarmentCheckToast } from './components/styling/GarmentCheckToast';
+import { currentWeekChoices, reviewInviteDue, reviewWeekFor, type WeekRange, type WeekReview } from './lib/weekReview';
+import { WeekReviewSheet } from './components/review/WeekReviewSheet';
 import { useHealthConnectInbox } from './lib/useHealthConnectInbox';
 import { useCloudSync } from './lib/useCloudSync';
 import { CloudConflictDialog } from './components/CloudConflictDialog';
@@ -1166,6 +1168,23 @@ export default function App() {
       evaluations: [evaluation, ...(prev.personalStyle?.evaluations || []).filter((e) => e.id !== evaluation.id)].slice(0, 40),
     },
   }))), []);
+  // Zondagse terugblik.
+  const [reviewSheet, setReviewSheet] = useState<{ range: WeekRange; existing?: WeekReview } | null>(null);
+  const weekReviews = state.weekReviews || [];
+  const reviewInvite = reviewInviteDue(getLocalDateString(), new Date().getHours(), weekReviews);
+  const weekChoices = currentWeekChoices(getLocalDateString(), weekReviews);
+  const openWeekReview = (range?: WeekRange, existing?: WeekReview) => {
+    const r = range ?? reviewWeekFor(getLocalDateString());
+    setReviewSheet({ range: r, existing: existing ?? weekReviews.find((w) => w.weekKey === r.weekKey) });
+  };
+  const saveWeekReview = (review: WeekReview) => setState((prev) => ({
+    ...prev,
+    weekReviews: [review, ...(prev.weekReviews || []).filter((w) => w.weekKey !== review.weekKey)].slice(0, 30),
+  }));
+  const toggleWeekChoice = (weekKey: string, index: number) => setState((prev) => ({
+    ...prev,
+    weekReviews: (prev.weekReviews || []).map((w) => w.weekKey !== weekKey ? w : { ...w, chosen: w.chosen.map((c, i) => i === index ? { ...c, done: !c.done } : c) }),
+  }));
   const openStylingCheck = () => {
     gotoPrivate({ prive: 'style', styling: 'check' });
     setActiveWorld('personal');
@@ -1400,6 +1419,10 @@ export default function App() {
             onAskWatNu={(world) => openAssistantWithPrompt(watNuPromptWithEnergy(world === 'personal' ? energyLabel(todayCheckInForView?.energy) : undefined), undefined, world)}
             todayCheckIn={todayCheckInForView}
             body={bodyForToday}
+            reviewInvite={reviewInvite}
+            onOpenReview={() => openWeekReview(reviewInvite ?? undefined)}
+            weekChoices={weekChoices}
+            onToggleChoice={(i) => weekChoices && toggleWeekChoice(weekChoices.weekKey, i)}
             onAddWater={() => setState((prev) => ({ ...prev, wellbeing: { ...prev.wellbeing, waterTracker: addWaterBottles(prev.wellbeing.waterTracker, getLocalDateString(), 1) } }))}
             onOpenWater={() => openPrivate('wellbeing', 'water')}
             onOpenMovement={() => openPrivate('wellbeing', 'movement')}
@@ -1469,6 +1492,8 @@ export default function App() {
         {(currentTab === 'prive' || currentTab === 'mylife' || currentTab === 'meals' || currentTab === 'nutrition') && (
           <PriveDomainView
             onOpenCheckIn={() => setIsMorningModalOpen(true)}
+            weekReviews={weekReviews}
+            onOpenWeekReview={openWeekReview}
             initialSubTab={currentTab === 'meals' || currentTab === 'nutrition' ? 'nutrition' : launchTarget === 'weegschaal' ? 'wellbeing' : 'overview'}
             lifeProfile={state.lifeProfile}
             onUpdateProfile={handleUpdateProfile}
@@ -1526,6 +1551,8 @@ export default function App() {
         {currentTab === 'cycle' && (
           <PriveDomainView
             onOpenCheckIn={() => setIsMorningModalOpen(true)}
+            weekReviews={weekReviews}
+            onOpenWeekReview={openWeekReview}
             initialSubTab="rhythm"
             lifeProfile={state.lifeProfile}
             onUpdateProfile={handleUpdateProfile}
@@ -1583,6 +1610,8 @@ export default function App() {
         {currentTab === 'wellbeing' && (
           <PriveDomainView
             onOpenCheckIn={() => setIsMorningModalOpen(true)}
+            weekReviews={weekReviews}
+            onOpenWeekReview={openWeekReview}
             initialSubTab="wellbeing"
             lifeProfile={state.lifeProfile}
             onUpdateProfile={handleUpdateProfile}
@@ -1873,6 +1902,26 @@ foodProfile={state.foundation?.foodProfile}
       )}
 
       <GarmentCheckToast onOpen={openStylingCheck} />
+      {reviewSheet && (
+        <WeekReviewSheet
+          range={reviewSheet.range}
+          today={getLocalDateString()}
+          existing={reviewSheet.existing}
+          previous={weekReviews.filter((w) => w.weekKey < reviewSheet.range.weekKey).sort((a, b) => b.weekKey.localeCompare(a.weekKey))[0]}
+          data={{
+            checkIns: state.dailyCheckIns || [],
+            water: state.wellbeing.waterTracker,
+            foodLog: state.nutrition?.foodLog,
+            movement: state.wellbeing.movementHistory || [],
+            progressLogs: state.wellbeing.progressLogs || [],
+            tasks: state.tasks,
+            goals: state.goals,
+            ideas: state.ideas,
+          }}
+          onSave={saveWeekReview}
+          onClose={() => setReviewSheet(null)}
+        />
+      )}
 
       {/* Morning Check-In Modal on first daily app launch */}
       {isMorningModalOpen && (

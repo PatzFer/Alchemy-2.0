@@ -12,8 +12,9 @@
 import type { CalendarEvent, Idea, NotificationSettings, Task } from '../types';
 import { getUpcomingMoonEvents } from './moonPhase';
 import { getIsoWeekKey, getWeekFocusIdeas } from './weekFocus';
+import { weekOf, type WeekReview } from './weekReview';
 
-export type PushKind = 'morning' | 'calendar' | 'week_choice' | 'moon' | 'ideas' | 'from_earlier';
+export type PushKind = 'morning' | 'calendar' | 'week_choice' | 'moon' | 'ideas' | 'from_earlier' | 'week_review';
 
 export const PUSH_KIND_OPTIONS: { id: PushKind; label: string; hint: string }[] = [
   { id: 'morning', label: 'Je dag in het kort', hint: "'s Ochtends, na je stille uren: het ene ding van vandaag." },
@@ -22,6 +23,7 @@ export const PUSH_KIND_OPTIONS: { id: PushKind; label: string; hint: string }[] 
   { id: 'moon', label: 'Nieuwe en volle maan', hint: 'Eén seintje op de dag zelf, vóór je stille uren.' },
   { id: 'ideas', label: 'Er ligt nog een idee', hint: 'Hooguit één keer per week.' },
   { id: 'from_earlier', label: 'Iets van eerder', hint: 'Hooguit om de paar dagen, zonder lijstje of oordeel.' },
+  { id: 'week_review', label: 'Terugblik op zondag', hint: 'Zondag eind van de middag, als je je week nog niet terugblikte.' },
 ];
 
 export const DEFAULT_PUSH_KINDS: Record<PushKind, boolean> = {
@@ -31,6 +33,7 @@ export const DEFAULT_PUSH_KINDS: Record<PushKind, boolean> = {
   moon: true,
   ideas: true,
   from_earlier: false,
+  week_review: true,
 };
 
 export const DEFAULT_PUSH_MAX_PER_DAY = 2;
@@ -114,6 +117,7 @@ export interface PlanPushInput {
   tasks?: Task[];
   calendarEvents?: CalendarEvent[];
   ideas?: Idea[];
+  weekReviews?: WeekReview[];
   /** Recent deliveries (at least the last 8 days). */
   deliveries?: PushDeliveryRecord[];
 }
@@ -220,7 +224,20 @@ export function planPushMessage(input: PlanPushInput): PushMessage | null {
         url: spark.realm === 'mariluna' ? '/?open=braindump' : '/?open=vandaag',
       });
     },
-    // 6. Things from earlier: opt-in, never a count, at most every 4 days.
+    // 6. Sunday afternoon: look back on the week with Jarvis, if not done yet.
+    () => {
+      if (!kinds.week_review || clock.weekday !== 0 || clock.minutes < 17 * 60) return null;
+      const week = weekOf(clock.date);
+      if ((input.weekReviews || []).some((r) => r && r.weekKey === week.weekKey)) return null;
+      return fresh({
+        kind: 'week_review',
+        dedupeKey: `week_review:${week.weekKey}`,
+        title: 'Je week in een notendop',
+        body: 'Twee minuutjes terugblikken met Jarvis? Thee erbij mag.',
+        url: '/?open=vandaag',
+      });
+    },
+    // 7. Things from earlier: opt-in, never a count, at most every 4 days.
     () => {
       if (!kinds.from_earlier || clock.minutes < 13 * 60) return null;
       const last = lastOf('from_earlier');

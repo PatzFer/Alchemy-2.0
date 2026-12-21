@@ -491,6 +491,97 @@ STRIKT JSON:
   }
 });
 
+const num = (v: unknown, min: number, max: number) => (typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max ? Math.round(v * 10) / 10 : undefined);
+const shortText = (v: unknown, max = 80) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : undefined);
+const textList = (v: unknown, n: number, max = 120) => (Array.isArray(v) ? v.map((x) => shortText(x, max)).filter((x): x is string => Boolean(x)).slice(0, n) : []);
+
+/** Alleen de bekende cijfers en korte titels gaan naar de AI: geen notities, geen ruwe logs. */
+export function sanitizeWeekFacts(raw: any) {
+  const f = raw && typeof raw === 'object' ? raw : {};
+  return {
+    dagen: num(f.days, 1, 7),
+    checkIns: num(f.checkIns, 0, 7),
+    gemiddeldeSlaapMinuten: num(f.avgSleepMins, 0, 900),
+    gemiddeldeEnergie1tot5: num(f.avgEnergy, 1, 5),
+    dagenWeinigEnergie: num(f.lowEnergyDays, 0, 7),
+    vaaksteStemming: shortText(f.topMood, 30),
+    waterDagenGenoteerd: num(f.waterDays, 0, 7),
+    waterDagenDoelGehaald: num(f.waterOnTargetDays, 0, 7),
+    gemiddeldeFlessen: num(f.avgWaterBottles, 0, 20),
+    waterDoelFlessen: num(f.waterTarget, 1, 20),
+    etenDagenGenoteerd: num(f.foodDays, 0, 7),
+    gemiddeldKcal: num(f.avgKcal, 0, 6000),
+    gemiddeldEiwitGram: num(f.avgProtein, 0, 400),
+    bewegingKeer: num(f.movementSessions, 0, 50),
+    bewegingMinuten: num(f.movementMinutes, 0, 5000),
+    bewegingSoorten: textList(f.movementTypes, 5, 40),
+    wegingen: num(f.weighIns, 0, 14),
+    gewichtVerschilKg: num(f.weightChangeKg, -10, 10),
+    persoonlijkeTakenAf: num(f.tasksDone, 0, 200),
+    doelen: Array.isArray(f.goals) ? f.goals.slice(0, 5).map((g: any) => ({ titel: shortText(g?.title), stappenGedaan: num(g?.stepsDone, 0, 100), stappen: num(g?.steps, 0, 100) })).filter((g: any) => g.titel) : [],
+    keuzesVorigeWeek: Array.isArray(f.lastWeekChosen) ? f.lastWeekChosen.slice(0, 3).map((c: any) => ({ wat: shortText(c?.text), gedaan: c?.done === true })).filter((c: any) => c.wat) : [],
+  };
+}
+
+/**
+ * POST /api/brain/week-review
+ * Zondagse terugblik (Privé). Krijgt alleen samengevatte cijfers, geen notities of Mariluna.
+ */
+router.post("/week-review", requireAppAuth, requireAiRateLimit, async (req: Request, res: Response) => {
+  try {
+    const permissions = securityVault.getPermissions();
+    if (!permissions.allowPersonalDataToAI || !permissions.allowWellbeingDataToAI) {
+      return res.status(403).json({ error: 'Jarvis mag je welzijnscijfers nog niet bekijken. Je krijgt de terugblik zonder AI.' });
+    }
+    if (permissions.activeAiProvider === 'local-rules') {
+      return res.status(503).json({ error: 'Jarvis staat op lokaal. Je krijgt de terugblik zonder AI.' });
+    }
+    const facts = sanitizeWeekFacts(req.body?.facts);
+    const WEEK_PROMPT = `Je bent Jarvis, de nuchtere, goede vriendin van Patricia ("Patz"). Het is zondag en jullie blikken samen terug op haar week.
+
+TOON
+- Gewone, nuchtere vriendin. Je/jij, korte zinnen, warm en echt, mag een droge grap. Spiritueel waar het past (ze werkt met rituelen, kruiden, maan), maar niet zweverig.
+- Niet zakelijk, niet betuttelend, geen vleierij, geen "wat ontzettend goed!". Eerlijk als iets niet lukte, zonder schuldgevoel.
+- Geen medische conclusies. Ze heeft een hormonaal spiraaltje: NOOIT over cyclusfases.
+- Gebruik ALLEEN de cijfers hieronder. Ontbreekt iets, zeg dat niet als falen: dan staat het gewoon niet in de app.
+
+OPDRACHT
+- story: 2 tot 3 zinnen over hoe haar week was, met 1 verband als dat in de cijfers zit (bv. slaap en energie).
+- wentWell: 2 tot 4 dingen die goed gingen (concreet, met cijfers).
+- couldBetter: 1 tot 3 dingen die beter kunnen, vriendelijk en eerlijk.
+- suggestions: precies 5 kleine, haalbare dingen voor volgende week, elk max 8 woorden, beginnend met een werkwoord of een tijdstip (bv. "Twee keer 20 minuten wandelen"). Ze kiest er zelf 3.
+
+STRIKT JSON: {"story":"...","wentWell":["..."],"couldBetter":["..."],"suggestions":["...","...","...","...","..."]}`;
+
+    const result = await requestConfiguredAiResponse([
+      { role: 'system', content: WEEK_PROMPT },
+      { role: 'user', content: `Cijfers van deze week:\n${JSON.stringify(facts)}` },
+    ], {
+      provider: permissions.activeAiProvider,
+      geminiApiKey: process.env.GEMINI_API_KEY,
+      geminiModel: process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL,
+      openAiApiKey: process.env.OPENAI_API_KEY,
+      openAiModel: process.env.OPENAI_MODEL,
+      temperature: 0.5,
+      responseFormat: 'json',
+    });
+    if (!result.available || !result.text) {
+      const failure = formatAiFailureResponse(result.reason, { providerLabel: permissions.activeAiProvider === 'openai-server' ? 'OpenAI' : 'Gemini', language: 'nl', target: 'query' });
+      return res.status(failure.statusCode).json({ error: failure.message, providerStatus: result.reason });
+    }
+    const parsed = parseAiJsonResponse<Record<string, unknown>>(result.text);
+    const story = shortText(parsed?.story, 600);
+    const suggestions = textList(parsed?.suggestions, 6, 80);
+    if (!story || suggestions.length < 3) {
+      return res.status(502).json({ error: 'Jarvis gaf een onvolledig antwoord. Je krijgt de terugblik zonder AI.' });
+    }
+    return res.json({ story, wentWell: textList(parsed?.wentWell, 4), couldBetter: textList(parsed?.couldBetter, 3), suggestions, provider: result.provider });
+  } catch (err: unknown) {
+    console.error("Week review error:", err instanceof Error ? err.name : "UnknownError");
+    return res.status(502).json({ error: 'De terugblik met Jarvis lukte niet. Je krijgt hem zonder AI.' });
+  }
+});
+
 /**
  * POST /api/brain/scale-reading
  * Screenshot van de Renpho-app → leesbare cijfers. Niets wordt bewaard: de app toont eerst een voorstel.

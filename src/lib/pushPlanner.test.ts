@@ -104,3 +104,15 @@ test('mindful defaults are applied once, then her own choice is kept', () => {
   const own = withMindfulDefaults({ ...migrated, maxDailyFrequency: 1 });
   assert.equal(own.maxDailyFrequency, 1);
 });
+
+test('sunday review nudge: late afternoon, only once, not when done', () => {
+  const sun = clock('2026-12-20', '17:30', 0);
+  const m = planPushMessage({ clock: sun });
+  assert.equal(m?.kind, 'week_review');
+  assert.equal(m?.dedupeKey, 'week_review:2026-12-14');
+  assert.doesNotMatch(m!.title + m!.body, /slaap|gewicht|stappen|cyclus/i);
+  assert.equal(planPushMessage({ clock: clock('2026-12-20', '15:00', 0) })?.kind, undefined);
+  assert.equal(planPushMessage({ clock: sun, weekReviews: [{ weekKey: '2026-12-14' } as any] }), null);
+  assert.equal(planPushMessage({ clock: sun, deliveries: [{ kind: 'week_review', dedupe_key: 'week_review:2026-12-14', local_date: '2026-12-20', sent_at: '' }] }), null);
+  assert.equal(planPushMessage({ clock: sun, settings: { pushKinds: { week_review: false } } as any }), null);
+});

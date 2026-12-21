@@ -1,3 +1,4 @@
+import type { WeekReview } from './weekReview';
 import { upgradeFoodProfileTaste } from './foodTaste';
 import { withMindfulDefaults } from './pushPlanner';
 import {
@@ -87,6 +88,8 @@ export interface AppState {
   cycleProfile: CycleProfile;
   dailyCheckIns: DailyCheckIn[];
   intentions?: DailyIntention[];
+  /** Zondagse terugblikken (Privé), nieuwste eerst. */
+  weekReviews?: WeekReview[];
   wellbeing: WellbeingState;
   notificationSettings: NotificationSettings;
   notifications: SmartNotification[];
@@ -938,6 +941,7 @@ export function loadState(): AppState {
       },
       marilunaOfferings: deduplicatedOfferings,
       brain: parsed.brain ? { ...DEFAULT_BRAIN_STATE, ...parsed.brain } : DEFAULT_BRAIN_STATE,
+      weekReviews: Array.isArray(parsed.weekReviews) ? parsed.weekReviews : [],
     };
   } catch (err) {
     // Preserve the original payload before the app's autosave can replace it with defaults.

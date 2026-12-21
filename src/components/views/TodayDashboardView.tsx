@@ -3,6 +3,7 @@ import { CalendarDays, CheckCircle2, Circle, Clock, ArrowRight, Sparkles, Target
 import { Task, CalendarEvent, ActiveWorldFilter, Idea, DailyCheckIn } from '../../types';
 import { CheckInCard } from '../CheckInModal';
 import { todayFocus, type BodyToday } from '../../lib/todayDashboard';
+import type { WeekRange, WeekReview } from '../../lib/weekReview';
 import { getMoonPhase } from '../../lib/moonPhase';
 import { getIsoWeekKey, getWeekFocusIdeas, getWeekNumber } from '../../lib/weekFocus';
 import { groupTasksForToday } from '../../lib/todayDashboardModel';
@@ -25,6 +26,12 @@ interface TodayDashboardViewProps {
   /** De ene check-in van vandaag (Privé). */
   todayCheckIn?: DailyCheckIn;
   onOpenCheckIn?: () => void;
+  /** Zondag (of maandag/dinsdag als gemist): uitnodiging voor de terugblik. */
+  reviewInvite?: WeekRange | null;
+  onOpenReview?: () => void;
+  /** De 3 keuzes van de laatste terugblik. */
+  weekChoices?: WeekReview | null;
+  onToggleChoice?: (index: number) => void;
   /** Privé-cijfers van vandaag; leeg in de Mariluna-wereld. */
   body?: BodyToday;
   onAddWater?: () => void;
@@ -42,7 +49,7 @@ const localDate = () => {
 };
 
 export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
-  tasks, events, activeWorld, onToggleTask, onOpenTasks, onOpenCalendar, onOpenJarvis, ideas = [], onOpenMariluna, onOpenRhythm, onAskWatNu, todayCheckIn, onOpenCheckIn, body, onAddWater, onOpenFood, onOpenMovement, onOpenWater, onPostponeTasks, lang = 'nl'
+  tasks, events, activeWorld, onToggleTask, onOpenTasks, onOpenCalendar, onOpenJarvis, ideas = [], onOpenMariluna, onOpenRhythm, onAskWatNu, todayCheckIn, onOpenCheckIn, reviewInvite, onOpenReview, weekChoices, onToggleChoice, body, onAddWater, onOpenFood, onOpenMovement, onOpenWater, onPostponeTasks, lang = 'nl'
 }) => {
   const moon = getMoonPhase();
   const todayStr = localDate();
@@ -109,6 +116,24 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
     </section>
 
 
+
+    {privateAllowed && reviewInvite && onOpenReview && <button type="button" id="today-review-invite" onClick={onOpenReview}
+      className="w-full rounded-3xl border border-[var(--accent-primary)] bg-[var(--surface-1)] p-5 text-left hover:bg-[var(--surface-2)]">
+      <div className="flex items-center gap-2 text-sm font-semibold text-[var(--accent-secondary)]"><Sparkles size={17}/>Terugblik op je week</div>
+      <p className="mt-1 text-sm text-[var(--text-primary)]">Hoe was je week, en wat neem je mee? Twee minuutjes, met Jarvis.</p>
+    </button>}
+
+    {privateAllowed && weekChoices && <section id="today-week-choices" className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-5">
+      <div className="text-sm font-semibold text-[var(--accent-secondary)]">Jouw {weekChoices.chosen.length === 1 ? 'keuze' : weekChoices.chosen.length} voor deze week</div>
+      <ul className="mt-2 space-y-1">
+        {weekChoices.chosen.map((c, i) => <li key={c.text}>
+          <button type="button" onClick={() => onToggleChoice?.(i)} aria-pressed={c.done} className="flex w-full items-center gap-2 rounded-xl px-1 py-1.5 text-left text-sm hover:bg-[var(--surface-2)]">
+            {c.done ? <CheckCircle2 size={17} className="shrink-0 text-emerald-300"/> : <Circle size={17} className="shrink-0 text-[var(--text-muted)]"/>}
+            <span className={c.done ? 'text-[var(--text-muted)] line-through' : ''}>{c.text}</span>
+          </button>
+        </li>)}
+      </ul>
+    </section>}
 
     {activeWorld !== 'mariluna' && onOpenCheckIn && <CheckInCard id="today-energy" checkIn={todayCheckIn} onOpen={onOpenCheckIn} showTip={false} />}
 

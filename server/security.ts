@@ -878,10 +878,12 @@ class SecurityVault {
       delete sanitized.symptoms;
       delete sanitized.cycleDay;
       delete sanitized.cyclePhaseConfidence;
+      delete sanitized.weekReviews;
     }
 
     // Firewall Rule 2: Personal data isolation
     if (!this.permissions.allowPersonalDataToAI) {
+      delete sanitized.weekReviews;
       delete sanitized.workingHours;
       delete sanitized.preferences;
       delete sanitized.lifeProfile;

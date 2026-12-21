@@ -6,11 +6,14 @@ import { CheckInCard } from '../CheckInModal';
 import { checkInSummary, localDateKey, moodLabel, rhythmOverview } from '../../lib/checkIn';
 import { formatSleepDuration } from '../../lib/healthUtils';
 import { formatDateNl } from '../../lib/styleGuide';
+import type { WeekRange, WeekReview } from '../../lib/weekReview';
 
 interface Props {
   dailyCheckIns: DailyCheckIn[];
   onOpenCheckIn?: () => void;
   onOpenAssistantWithPrompt?: (prompt: string) => void;
+  weekReviews?: WeekReview[];
+  onOpenWeekReview?: (range?: WeekRange, existing?: WeekReview) => void;
 }
 
 const ENERGY_COLOUR = ['', '#7C5A6B', '#9A6B6F', '#A3979F', '#BDA078', '#D9B86A'];
@@ -20,7 +23,7 @@ const weekday = (date: string) => {
 };
 
 /** Ritme: de maan, en hoe je je de laatste weken voelde. Geen cyclusfases. */
-export const RhythmView: React.FC<Props> = ({ dailyCheckIns, onOpenCheckIn, onOpenAssistantWithPrompt }) => {
+export const RhythmView: React.FC<Props> = ({ dailyCheckIns, onOpenCheckIn, onOpenAssistantWithPrompt, weekReviews = [], onOpenWeekReview }) => {
   const today = localDateKey();
   const r = rhythmOverview(dailyCheckIns, today, 14);
   const todayCheckIn = dailyCheckIns.find((c) => c.date === today);
@@ -91,6 +94,28 @@ export const RhythmView: React.FC<Props> = ({ dailyCheckIns, onOpenCheckIn, onOp
           </button>
         )}
       </section>
+
+      {onOpenWeekReview && (
+        <section id="rhythm-reviews" className="space-y-3 rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-5">
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="font-serif text-lg text-[var(--text-primary)]">Weekterugblikken</h3>
+            <button type="button" onClick={() => onOpenWeekReview()} className="rounded-full border border-[var(--border-strong)] px-3 py-1.5 text-xs text-[var(--text-primary)] hover:bg-[var(--surface-2)]">Terugblik maken</button>
+          </div>
+          {weekReviews.length === 0
+            ? <p className="text-xs text-[var(--text-secondary)]">Elke zondag kijk je samen met Jarvis terug op je week. Ze verschijnen hier.</p>
+            : <ul className="divide-y divide-[var(--border-subtle)]">
+                {[...weekReviews].sort((a, b) => b.weekKey.localeCompare(a.weekKey)).slice(0, 8).map((w) => (
+                  <li key={w.weekKey}>
+                    <button type="button" onClick={() => onOpenWeekReview({ weekKey: w.weekKey, start: w.start, end: w.end }, w)} className="w-full py-2 text-left">
+                      <p className="text-xs text-[var(--text-muted)]">Week van {formatDateNl(w.start)}</p>
+                      <p className="text-sm text-[var(--text-primary)] line-clamp-2">{w.story}</p>
+                      {w.chosen.length > 0 && <p className="text-[11px] text-[var(--text-secondary)]">{w.chosen.filter((c) => c.done).length} van {w.chosen.length} keuzes gedaan</p>}
+                    </button>
+                  </li>
+                ))}
+              </ul>}
+        </section>
+      )}
 
       <MoonRhythmStrip title="De maan" />
 

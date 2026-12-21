@@ -255,3 +255,23 @@ export async function requestScaleReading(imageBase64: string, today: string): P
   if (!payload || typeof payload !== 'object') throw new Error('Geen bruikbaar antwoord gekregen.');
   return payload as Record<string, unknown>;
 }
+
+/** Zondagse terugblik door Jarvis. Krijgt alleen samengevatte cijfers (Privé). */
+export async function requestWeekReview(facts: unknown): Promise<{ story: string; wentWell: string[]; couldBetter: string[]; suggestions: string[] }> {
+  let res: Response;
+  try {
+    res = await fetch('/api/brain/week-review', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ facts }),
+    });
+  } catch {
+    throw Object.assign(new Error('Geen verbinding.'), { status: 0 });
+  }
+  const payload = await res.json().catch(() => null);
+  if (!res.ok || !payload || typeof payload.story !== 'string') {
+    throw Object.assign(new Error(payload?.error || 'Jarvis kon je week nu niet bekijken.'), { status: res.status });
+  }
+  const list = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+  return { story: payload.story, wentWell: list(payload.wentWell), couldBetter: list(payload.couldBetter), suggestions: list(payload.suggestions) };
+}

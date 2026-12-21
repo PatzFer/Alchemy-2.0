@@ -43,6 +43,7 @@ import {
   Idea,
 } from '../../types';
 import { RhythmView } from './RhythmView';
+import type { WeekRange, WeekReview } from '../../lib/weekReview';
 import { PersonalGoalsPanel } from '../goals/PersonalGoalsPanel';
 import { addWaterBottles } from '../../lib/todayDashboard';
 import { checkInSummary, rhythmOverview } from '../../lib/checkIn';
@@ -105,6 +106,8 @@ interface PriveDomainViewProps {
   integrations?: IntegrationsState;
   /** Opent de ene dagelijkse check-in. */
   onOpenCheckIn?: () => void;
+  weekReviews?: WeekReview[];
+  onOpenWeekReview?: (range?: WeekRange, existing?: WeekReview) => void;
 }
 
 export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
@@ -144,6 +147,8 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
   personalBasics,
   integrations,
   onOpenCheckIn,
+  weekReviews,
+  onOpenWeekReview,
 }) => {
   const isNl = lang === 'nl';
   const [storedSubTab, setActiveSubTab] = useHistoryState<string>('prive', initialSubTab);
@@ -587,6 +592,8 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
       {/* ============================================================ */}
       {activeSubTab === 'rhythm' && (
         <RhythmView
+          weekReviews={weekReviews}
+          onOpenWeekReview={onOpenWeekReview}
           dailyCheckIns={dailyCheckIns}
           onOpenCheckIn={onOpenCheckIn}
           onOpenAssistantWithPrompt={onOpenAssistantWithPrompt}
