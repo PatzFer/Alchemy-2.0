@@ -59,7 +59,7 @@ export const CURATED_RECIPES: Recipe[] = [
     proteinGramsPerPerson: 38,
     ingredients: [
       { id: 'i-1', name: 'Kippendijen (zonder bot & vel)', amountPerPerson: 200, unit: 'g', category: 'meat_fish' },
-      { id: 'i-2', name: 'Witte rijst', amountPerPerson: 75, unit: 'g', category: 'pantry' },
+      { id: 'i-2', name: 'Witte rondkorrelige rijst (Carolino)', amountPerPerson: 75, unit: 'g', category: 'pantry' },
       { id: 'i-3', name: 'Wortelen (in schijfjes, gegaard)', amountPerPerson: 150, unit: 'g', category: 'vegetables', isCookedOrPureed: true },
       { id: 'i-4', name: 'Knoflook', amountPerPerson: 2, unit: 'tenen', category: 'vegetables' },
       { id: 'i-5', name: 'Witte wijn (droog)', amountPerPerson: 50, unit: 'ml', category: 'pantry' },
@@ -478,7 +478,7 @@ export const CURATED_RECIPES: Recipe[] = [
     proteinGramsPerPerson: 38,
     ingredients: [
       { id: 'i-130', name: 'Kippendijen zonder vel', amountPerPerson: 200, unit: 'g', category: 'meat_fish' },
-      { id: 'i-131', name: 'Witte rijst', amountPerPerson: 75, unit: 'g', category: 'pantry' },
+      { id: 'i-131', name: 'Witte rondkorrelige rijst (Carolino)', amountPerPerson: 75, unit: 'g', category: 'pantry' },
       { id: 'i-132', name: 'Zoete rode paprika (zacht gestoofd)', amountPerPerson: 100, unit: 'g', category: 'vegetables', isCookedOrPureed: true },
       { id: 'i-133', name: 'Passata di pomodoro', amountPerPerson: 150, unit: 'ml', category: 'pantry' },
       { id: 'i-134', name: 'Witte wijn', amountPerPerson: 50, unit: 'ml', category: 'pantry' },
@@ -542,7 +542,7 @@ export const CURATED_RECIPES: Recipe[] = [
     proteinGramsPerPerson: 38,
     ingredients: [
       { id: 'i-es-1', name: 'Kippendijen (zonder vel)', amountPerPerson: 200, unit: 'g', category: 'meat_fish' },
-      { id: 'i-es-2', name: 'Witte basmati rijst', amountPerPerson: 75, unit: 'g', category: 'pantry' },
+      { id: 'i-es-2', name: 'Witte rondkorrelige rijst (Carolino)', amountPerPerson: 75, unit: 'g', category: 'pantry' },
       { id: 'i-es-3', name: 'Courgette (zacht gestoofd in schijfjes)', amountPerPerson: 120, unit: 'g', category: 'vegetables', isCookedOrPureed: true },
       { id: 'i-es-4', name: 'Verse knoflook (in dunne plakjes)', amountPerPerson: 3, unit: 'tenen', category: 'vegetables' },
       { id: 'i-es-5', name: 'Witte wijn & pimentón dulce', amountPerPerson: 50, unit: 'ml', category: 'pantry' },
@@ -791,7 +791,7 @@ export const CURATED_RECIPES: Recipe[] = [
     proteinGramsPerPerson: 37,
     ingredients: [
       { id: 'i-it-20', name: 'Kipfilet of kalfslapje (zeer dun gesneden)', amountPerPerson: 180, unit: 'g', category: 'meat_fish' },
-      { id: 'i-it-21', name: 'Witte basmati rijst', amountPerPerson: 75, unit: 'g', category: 'pantry' },
+      { id: 'i-it-21', name: 'Witte rondkorrelige rijst (Carolino)', amountPerPerson: 75, unit: 'g', category: 'pantry' },
       { id: 'i-it-22', name: 'Courgette (in schijfjes, gegaard)', amountPerPerson: 120, unit: 'g', category: 'vegetables', isCookedOrPureed: true },
       { id: 'i-it-23', name: 'Vers citroensap & rasp', amountPerPerson: 2, unit: 'el', category: 'pantry' },
       { id: 'i-it-24', name: 'Roomboter & scheutje witte wijn', amountPerPerson: 15, unit: 'g', category: 'dairy_chilled' },

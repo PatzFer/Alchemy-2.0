@@ -1,3 +1,4 @@
+import { estimateRecipePerPortion } from '../../lib/nutritionEstimate';
 import React, { useState } from 'react';
 import {
   X,
@@ -40,7 +41,8 @@ export const RecipeDetailModal: React.FC<RecipeDetailModalProps> = ({
   if (!recipe) return null;
 
   const scaledIngredients = scaleRecipeIngredients(recipe.ingredients, portions);
-  const totalProtein = Math.round(recipe.proteinGramsPerPerson * portions);
+  const perPortion = estimateRecipePerPortion(recipe);
+  const totalProtein = Math.round(perPortion.protein * portions);
 
   const handleFeedback = (rating: MealFeedbackRating) => {
     setActiveFeedback(rating);
@@ -127,8 +129,9 @@ export const RecipeDetailModal: React.FC<RecipeDetailModalProps> = ({
               </div>
               <div className="h-7 w-px bg-[#E0D8CA]" />
               <div>
-                <div className="text-[10px] uppercase text-[#8C7654] font-medium tracking-wider">Eiwit / Portie</div>
-                <div className="font-semibold text-[#2C2825]">~{recipe.proteinGramsPerPerson}g eiwit</div>
+                <div className="text-[10px] uppercase text-[#8C7654] font-medium tracking-wider">{isNl ? 'Per portie' : 'Per portion'}</div>
+                <div className="font-semibold text-[#2C2825]">~{perPortion.kcal} kcal</div>
+                <div className="text-[11px] text-[#7A7167]">{perPortion.protein} g eiwit · {perPortion.carbs} g koolh. · {perPortion.fat} g vet</div>
               </div>
               <div className="h-7 w-px bg-[#E0D8CA]" />
               <div>

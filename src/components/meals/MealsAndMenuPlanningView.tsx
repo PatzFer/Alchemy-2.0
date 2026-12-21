@@ -52,6 +52,7 @@ import {
 } from '../../lib/mealPlanningData';
 import { RecipeDetailModal } from './RecipeDetailModal';
 import { TasteProfileEditor } from './TasteProfileEditor';
+import { estimateRecipePerPortion, formatMacrosShort } from '../../lib/nutritionEstimate';
 import { checkRecipeAgainstTaste, tasteRulesForPrompt, tasteRulesFromProfile } from '../../lib/foodTaste';
 import { ThursdayPlanningModal } from './ThursdayPlanningModal';
 import { getMissingPantryStaples, hasCookedMealForDate } from '../../lib/mealPlanningSafety';
@@ -622,7 +623,7 @@ export const MealsAndMenuPlanningView: React.FC<MealsAndMenuPlanningViewProps> =
                                 </span>
                                 <span>•</span>
                                 <span className="text-[#2C2825] font-medium">
-                                  ~{recipe.proteinGramsPerPerson}g eiwit p.p.
+                                  {formatMacrosShort(estimateRecipePerPortion(recipe))} p.p.
                                 </span>
                                 {day.dayContextNote && (
                                   <>
@@ -874,7 +875,7 @@ export const MealsAndMenuPlanningView: React.FC<MealsAndMenuPlanningViewProps> =
                     <span>{recipe.totalMinutes} min</span>
                   </span>
                   <span className="font-medium text-[#2C2825]">
-                    ~{recipe.proteinGramsPerPerson}g eiwit
+                    {formatMacrosShort(estimateRecipePerPortion(recipe))}
                   </span>
                 </div>
               </div>
@@ -1390,7 +1391,7 @@ export const MealsAndMenuPlanningView: React.FC<MealsAndMenuPlanningViewProps> =
                       {smartSuggestion.name}
                     </div>
                     <div className="text-[11px] text-[#7A7167]">
-                      ⏱ {smartSuggestion.totalMinutes} min • ~{smartSuggestion.proteinGramsPerPerson}g eiwit
+                      ⏱ {smartSuggestion.totalMinutes} min • {formatMacrosShort(estimateRecipePerPortion(smartSuggestion))}
                     </div>
                   </div>
 
@@ -1428,7 +1429,7 @@ export const MealsAndMenuPlanningView: React.FC<MealsAndMenuPlanningViewProps> =
                       <div className="text-[11px] text-[#7A7167] flex items-center gap-2">
                         <span>⏱ {r.totalMinutes} min</span>
                         <span>•</span>
-                        <span>~{r.proteinGramsPerPerson}g eiwit</span>
+                        <span>{formatMacrosShort(estimateRecipePerPortion(r))}</span>
                       </div>
                     </div>
 
