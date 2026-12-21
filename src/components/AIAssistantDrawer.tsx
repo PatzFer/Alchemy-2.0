@@ -1,6 +1,7 @@
 import { tasteRulesFromProfile } from '../lib/foodTaste';
 import { totalsForDay } from '../lib/nutritionTargets';
 import { summarizeWeek } from '../lib/movementPlanner';
+import { FACE_GUIDES, SHAPE_GUIDES, SILHOUETTES, latestMeasurementOf, resolveShape } from '../lib/styleGuide';
 import React, { useState, useRef, useEffect } from 'react';
 import { getIsoWeekKey, isOpenIdea } from '../lib/weekFocus';
 import { WAT_NU_PROMPT } from '../lib/jarvisPrompts';
@@ -17,7 +18,7 @@ import {
   MessageSquare,
   ShieldCheck,
 } from 'lucide-react';
-import { AssistantMessage, Task, Goal, Idea, LifeProfile, MemoryItem, Realm, WellbeingState, Project, CalendarEvent, ContentPlan, MarilunaOffering, DailyCheckIn, DailyIntention, CycleProfile, FoundationFoodProfile, NutritionState } from '../types';
+import { AssistantMessage, Task, Goal, Idea, LifeProfile, MemoryItem, Realm, WellbeingState, Project, CalendarEvent, ContentPlan, MarilunaOffering, DailyCheckIn, DailyIntention, CycleProfile, FoundationFoodProfile, NutritionState, PersonalStyleState } from '../types';
 import { sendChatMessage } from '../lib/aiService';
 import { calculateCycleStatus, hasValidCycleAnchor } from '../lib/cycleUtils';
 import { usesCyclePhases } from '../lib/cycleInsights';
@@ -48,6 +49,7 @@ interface AIAssistantDrawerProps {
   intentions?: DailyIntention[];
   activeContextItem?: any;
   foodProfile?: FoundationFoodProfile;
+  personalStyle?: PersonalStyleState;
   nutrition?: NutritionState;
 }
 
@@ -72,6 +74,7 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
   dailyCheckIns = [],
   cycleProfile,
   foodProfile,
+  personalStyle,
   nutrition,
   allowCycleDataToAI = false,
   intentions = [],
@@ -260,6 +263,24 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
               eatenToday: wellbeing?.preferences?.allowWellbeingDataToAI && eaten.kcal > 0
                 ? { kcal: Math.round(eaten.kcal), proteinGrams: Math.round(eaten.protein) }
                 : undefined,
+            };
+          })()
+        : undefined,
+      // Stijl-spiekbrief alleen in Privé (wordt in Mariluna ook server-side weggefilterd).
+      stylePreferences: isPersonal && personalStyle
+        ? (() => {
+            const shape = resolveShape(personalStyle, latestMeasurementOf(wellbeing?.bodyMeasurementHistory), wellbeing?.progressLogs);
+            const guide = SHAPE_GUIDES[shape.code];
+            const colours = personalStyle.colourAnalysis;
+            return {
+              bodyShape: guide.name,
+              bodyShapeConfirmed: shape.source === 'saved',
+              worksWell: guide.good.map((id) => SILHOUETTES[id].name),
+              lessGood: guide.lessGood.map((id) => SILHOUETTES[id].name),
+              colourType: colours?.season,
+              bestColours: colours?.bestColours.map((c) => c.name),
+              avoidNearFace: colours?.avoidColours.map((c) => c.name),
+              faceShape: personalStyle.faceShape ? FACE_GUIDES[personalStyle.faceShape].name : undefined,
             };
           })()
         : undefined,

@@ -481,6 +481,29 @@ export interface PersonalStyleState {
   learnedFeedback?: StyleLearnedFeedback[];
   activeMood?: string;
   selectedOccasion?: string;
+  /** YYYY-MM-DD: wanneer jij je vorm bevestigde. */
+  bodyShapeConfirmedAt?: string;
+  /** Gewicht op het moment van bevestigen, om een flinke verandering op te merken. */
+  bodyShapeBasisWeightKg?: number;
+  /** Meetdatum (of "weight:<kg>") waarvoor je de melding wegklikte. */
+  shapeNoticeDismissedFor?: string;
+  /** Gezichtsvorm voor schmink-tips: door Jarvis geschat (selfie) of zelf gekozen. */
+  faceShape?: 'oval' | 'round' | 'square' | 'heart' | 'long' | 'diamond';
+  faceShapeSource?: 'ai' | 'self';
+  /** Kleurencheck uit een selfie, pas bewaard na jouw akkoord. De foto zelf wordt nooit bewaard. */
+  colourAnalysis?: {
+    date: string;
+    season: string;
+    undertone: 'warm' | 'koel' | 'neutraal';
+    contrast: 'laag' | 'midden' | 'hoog';
+    confidence: 'laag' | 'midden' | 'hoog';
+    summary: string;
+    bestColours: { name: string; hex: string; note?: string }[];
+    neutrals: { name: string; hex: string; note?: string }[];
+    avoidColours: { name: string; hex: string; note?: string }[];
+    metals: string;
+    photoTips: string[];
+  };
 }
 
 export type CuisineType = 'portuguese' | 'belgian' | 'italian' | 'spanish' | 'greek' | 'french' | 'european' | 'other';
@@ -1165,6 +1188,10 @@ export interface GarmentEvaluation {
   mood?: string;
   verdict?: 'JA' | 'TWIJFEL' | 'NEE';
   verdictLabel?: string;
+  shapeNote?: string;
+  colourNote?: string;
+  lengthNote?: string;
+  unsure?: string;
   whyReasons?: string[];
   combos?: string[];
   fitAdvice?: string;

@@ -46,8 +46,9 @@ import { getLocalCalendarDateString } from '../../lib/calendarDate';
 import { WellbeingView } from './WellbeingView';
 import { MealsAndMenuPlanningView } from '../meals/MealsAndMenuPlanningView';
 import { localDateKey, type MealsPersonalContext } from '../meals/FoodDayPanel';
-import { totalsForDay } from '../../lib/nutritionTargets';
-import { PersonalStylingView } from '../styling/PersonalStylingView';
+import { totalsForDay, latestWeightKg } from '../../lib/nutritionTargets';
+import { latestMeasurementOf, shapeNotice } from '../../lib/styleGuide';
+import { StylingView } from '../styling/StylingView';
 import { calculateCycleStatus, PHASE_DETAILS } from '../../lib/cycleUtils';
 import { usesCyclePhases } from '../../lib/cycleInsights';
 import { getMoonPhase } from '../../lib/moonPhase';
@@ -58,6 +59,7 @@ export type PriveSubTab =
   | 'cycle'
   | 'wellbeing'
   | 'nutrition'
+  | 'style'
   | 'goals'
 ;
 
@@ -182,6 +184,7 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
     { id: 'cycle', label: isNl ? 'Cyclus' : 'Cycle', icon: Activity },
     { id: 'wellbeing', label: isNl ? 'Gezondheid' : 'Health & Body', icon: Heart },
     { id: 'nutrition', label: isNl ? 'Voeding' : 'Nutrition', icon: Utensils },
+    { id: 'style', label: 'Styling', icon: Shirt },
     { id: 'goals', label: isNl ? 'Doelen' : 'Goals', icon: Target },
   ];
 
@@ -532,6 +535,28 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
             );
           })()}
 
+          {(() => {
+            const notice = shapeNotice(
+              personalStyle,
+              latestMeasurementOf(wellbeing.bodyMeasurementHistory),
+              latestWeightKg(wellbeing.progressLogs, personalBasics?.weightKg),
+              wellbeing.progressLogs,
+            );
+            if (!notice) return null;
+            return (
+              <div
+                onClick={() => setActiveSubTab('style')}
+                className="p-4 rounded-2xl border border-[var(--accent-secondary)] bg-[var(--surface-2)] cursor-pointer space-y-1"
+              >
+                <div className="flex items-center gap-2 text-xs font-medium text-[var(--text-primary)]">
+                  <Shirt className="w-4 h-4 text-[var(--accent-secondary)]" />
+                  <span>Styling</span>
+                </div>
+                <p className="text-xs text-[var(--text-secondary)]">{notice.message}</p>
+              </div>
+            );
+          })()}
+
           {/* Nutrition shortcut */}
           <div className="grid grid-cols-1 gap-4">
             <div
@@ -618,14 +643,13 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
       {/* 5. PERSONAL STYLING 2.0                                       */}
       {/* ============================================================ */}
       {activeSubTab === 'style' && (
-        <PersonalStylingView
+        <StylingView
           personalStyle={personalStyle}
           onUpdateStyle={onUpdateStyle}
           foundationStyling={foundationStyling}
-          onUpdateFoundationStyling={onUpdateFoundationStyling}
           wellbeing={wellbeing}
-          onUpdateWellbeing={onUpdateWellbeing}
-          lang={lang}
+          heightMeters={personalBasics?.heightMeters}
+          fallbackWeightKg={personalBasics?.weightKg}
         />
       )}
 

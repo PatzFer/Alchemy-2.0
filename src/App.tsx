@@ -1711,6 +1711,7 @@ export default function App() {
         wellbeing={state.wellbeing}
 foodProfile={state.foundation?.foodProfile}
         nutrition={state.nutrition}
+        personalStyle={state.personalStyle}
                 dailyCheckIns={state.dailyCheckIns}
         cycleProfile={state.cycleProfile}
         intentions={state.intentions}

@@ -104,7 +104,7 @@ export const BodyShapeCard: React.FC<BodyShapeCardProps> = ({
             {savedShape ? savedShape.replace('_', ' ').replace(/^./, (c) => c.toUpperCase()) : isNl ? 'Nog niet ingesteld' : 'Not set'}
           </div>
           <div className="text-[10px] text-[#7A7167]">
-            {isNl ? 'Komt bij Styling (binnenkort)' : 'In Private → Styling'}
+            {isNl ? 'Zie Privé → Styling' : 'In Private → Styling'}
           </div>
         </div>
       </div>

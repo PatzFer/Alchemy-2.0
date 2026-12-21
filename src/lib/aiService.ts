@@ -220,3 +220,18 @@ export async function requestStylingEvaluationPhoto(
   }
   return payload;
 }
+
+/** Kleurencheck uit een selfie. De foto wordt niet bewaard, alleen doorgegeven aan Gemini. */
+export async function requestColourCheck(imageBase64: string, hairNote?: string): Promise<Record<string, unknown>> {
+  const res = await fetch('/api/brain/colour-check', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ imageBase64, mimeType: 'image/jpeg', hairNote }),
+  });
+  const payload = await res.json().catch(() => null);
+  if (!res.ok) {
+    throw new Error(payload && typeof payload.error === 'string' ? payload.error : 'De kleurencheck lukt nu niet. Probeer het later opnieuw.');
+  }
+  if (!payload || typeof payload !== 'object') throw new Error('De kleurencheck gaf geen bruikbaar antwoord.');
+  return payload as Record<string, unknown>;
+}

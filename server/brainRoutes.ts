@@ -307,7 +307,7 @@ router.post("/evaluate-styling", requireAppAuth, requireAiRateLimit, async (req:
     const { imageBase64, mimeType = "image/jpeg", profileContext = {}, optionalNotes = "", optionalUrl = "" } = req.body;
     const permissions = securityVault.getPermissions();
     if (!permissions.allowPersonalDataToAI) {
-      return res.status(403).json({ error: 'Personal AI access is disabled. Enable personal data sharing in Security & Privacy to use image-based styling analysis.' });
+      return res.status(403).json({ error: 'Jarvis mag nog niet meekijken in Privé. Zet dat aan bij Instellingen → Privacy (AI-toegang persoonlijk).' });
     }
     if (typeof imageBase64 !== 'string' || !imageBase64.trim()) {
       return res.status(400).json({ error: 'Voeg eerst een foto toe voor een visuele kledingbeoordeling.' });
@@ -320,48 +320,41 @@ router.post("/evaluate-styling", requireAppAuth, requireAiRateLimit, async (req:
 
     const safeProfileContext = securityVault.sanitizeContextForAi(profileContext, 'personal');
 
-    const STYLING_SYSTEM_PROMPT = `Je bent ALCHEMY PERSONAL STYLING PARTNER voor Patricia ("Patz").
+    const STYLING_SYSTEM_PROMPT = `Je bent Jarvis, de eerlijke stylingvriendin van Patricia ("Patz"). Je praat zoals een gewone, nuchtere vriendin: warm, eerlijk, met een vleugje humor. Geen verkooppraat, geen vleierij, geen modejargon zonder uitleg.
 
-JOUW OPDRACHT:
-Beoordeel het kledingstuk op de geüploade foto voor Patricia.
+OPDRACHT
+Bekijk de foto en zeg realistisch of dit kledingstuk Patricia goed zal staan.
 
-CRITIALE REGELS EN CATEGORIE-DISCIPLINE:
-1. BEKIJK DE FOTO ZORGVULDIG EN IDENTIFICEER EERST HET EXACTE TYPE KLEDINGSTUK (bijv. "Jurk", "Top / Blouse", "Broek", "Rok", "Jas / Blazer", "Schoenen / Laarzen", "Accessoire").
-2. GEEN GENERIEKE OF FYSIEK ONMOGELIJKE ADVIEZEN!
-   - Een JURK mag NOOIT advies krijgen om hem ingestopt te dragen in een broek/rok!
-   - Een JASJE of BLAZER mag NOOIT advies krijgen om ingestopt te worden.
-   - Adviezen moeten fysiek 100% logisch zijn voor dat specifieke type kledingstuk.
-3. GEEN NUMERIEKE MATCHPERCENTAGES! Verwijder alle percentages (zoals 72%, 89%, Fit Confidence 58%). Gebruik uitsluitend het kwalitatieve oordeel: JA, TWIJFEL, of NEE.
-4. VERZIN NOOIT NEPPRIJZEN, NEKMERKEN OF NEPLINKS.
-5. PATRICIA'S STIJLPROFIEL (1.57m, taillefocus, romantisch/boho/dark feminine/western/vintage, suède/leer/kant/vloeiende stoffen):
-   - Bepaal of het kledingstuk haar 1.57m verhoudingen en taillebalans versterkt.
-   - Geef 2-4 concrete, eerlijke 'Waarom' punten.
-   - Geef 1-2 aandachtspunten ('Let op') bijv. qua lengte, volume op 1.57m of stugheid van stof.
-   - Geef 1-3 concrete combinatietips ('Zo zou ik hem dragen') die LOGISCH ZIJN voor DIT kledingstuk.
+REGELS
+1. Bepaal eerst wat er écht op de foto staat (soort kledingstuk, snit, lengte, stof, kleur). Zie je iets niet goed (bv. de lengte of de stof), zeg dat eerlijk en schat voorzichtig.
+2. Beoordeel op vier dingen: past de snit bij haar lichaamsvorm, past de kleur bij haar kleuren, past het bij haar stijl, en werkt de lengte op haar lengte (profiel: heightCm).
+3. Gebruik het profiel dat je krijgt: bodyShape (met doel en snitten die wel/niet werken), colours (beste kleuren en kleuren om te vermijden), style (haar stijl). Verzin niets wat niet in het profiel of op de foto staat.
+4. Geen fysiek onlogisch advies (een jurk stop je niet in een broek, een jas stop je niet in).
+5. Geen percentages, geen prijzen, geen merken of links verzinnen.
+6. Twijfel mag: "TWIJFEL" betekent "kan, als je dit of dat doet".
+7. Schrijf in kort, simpel Nederlands. Leg vaktermen meteen uit tussen haakjes.
 
-STRIKT JSON FORMAT:
+STRIKT JSON:
 {
   "verdict": "JA" | "TWIJFEL" | "NEE",
-  "verdictLabel": "JA — dit past goed bij jouw stijl." | "TWIJFEL — mogelijk, met voorwaarden" | "NEE — niet mijn eerste keuze voor jou",
+  "verdictLabel": "Korte eerlijke zin, bv. 'Ja, die gaat je mooi staan.'",
   "garmentType": "Jurk" | "Top / Blouse" | "Broek" | "Rok" | "Jas" | "Vest" | "Schoenen" | "Accessoire",
-  "descriptiveTitle": "Korte heldere beschrijving van wat er daadwerkelijk op de foto staat",
-  "whyReasons": [
-    "2 tot 4 concrete redenen waarom"
-  ],
-  "considerations": [
-    "1 tot 2 aandachtspunten ('Let op') bijv. over lengte op 1.57m of volume"
-  ],
-  "combos": [
-    "1 tot 3 concrete combinatietips speciaal voor DIT type kledingstuk"
-  ],
-  "fitAdvice": "Kort pasvormadvies voor 1.57m en taillebalans"
+  "descriptiveTitle": "Wat er op de foto staat, in een paar woorden",
+  "shapeNote": "1 zin: werkt de snit voor haar vorm, en waarom",
+  "colourNote": "1 zin: werkt de kleur bij haar kleuren",
+  "lengthNote": "1 zin: werkt de lengte op haar lengte",
+  "whyReasons": ["2 tot 4 concrete redenen"],
+  "considerations": ["0 tot 2 aandachtspunten"],
+  "combos": ["1 tot 3 combinatietips die logisch zijn voor dit kledingstuk"],
+  "fitAdvice": "Kort pasvormadvies (bv. welke maat/lengte checken in de paskamer)",
+  "unsure": "Wat je op de foto niet goed kon zien, of een lege string"
 }`;
 
     const safeNotes = typeof optionalNotes === 'string' ? optionalNotes.trim().slice(0, 1000) : '';
     const safeUrl = typeof optionalUrl === 'string' ? optionalUrl.trim().slice(0, 500) : '';
 
     let userPromptText = `Beoordeel dit kledingstuk op de foto voor Patricia.
-Opgeslagen profielcontext: ${JSON.stringify(safeProfileContext)}`;
+Profiel: ${JSON.stringify(safeProfileContext)}`;
 
     if (safeNotes) {
       userPromptText += `\nExtra opmerking: "${safeNotes}"`;
@@ -423,6 +416,78 @@ Opgeslagen profielcontext: ${JSON.stringify(safeProfileContext)}`;
     return res.status(502).json({
       error: 'De visuele analyse is niet gelukt. Er is geen kledingadvies gegenereerd.',
     });
+  }
+});
+
+/**
+ * POST /api/brain/colour-check
+ * Selfie → geschatte ondertoon, contrast, kleurtype, beste kleuren en gezichtsvorm.
+ * De foto wordt niet bewaard; het resultaat wordt pas opgeslagen na akkoord in de app.
+ */
+router.post("/colour-check", requireAppAuth, requireAiRateLimit, async (req: Request, res: Response) => {
+  try {
+    const { imageBase64, mimeType = "image/jpeg", hairNote = "" } = req.body;
+    const permissions = securityVault.getPermissions();
+    if (!permissions.allowPersonalDataToAI) {
+      return res.status(403).json({ error: 'Jarvis mag nog niet meekijken in Privé. Zet dat aan bij Instellingen → Privacy (AI-toegang persoonlijk).' });
+    }
+    if (typeof imageBase64 !== 'string' || !imageBase64.trim()) {
+      return res.status(400).json({ error: 'Voeg eerst een selfie toe.' });
+    }
+    if (permissions.activeAiProvider !== 'gemini-server' || !process.env.GEMINI_API_KEY?.trim()) {
+      return res.status(503).json({ error: 'De kleurencheck heeft Gemini nodig. Er is niets geschat.' });
+    }
+
+    const COLOUR_PROMPT = `Je bent Jarvis, een nuchtere vriendin die veel weet van kleuranalyse en make-up. Je bekijkt een selfie van Patricia.
+
+OPDRACHT
+1. Schat haar ondertoon (warm, koel of neutraal), contrast (laag, midden, hoog: verschil tussen haar, huid en ogen) en kleurtype in het 12-seizoenensysteem, in het Nederlands (bv. "Warme herfst", "Zachte zomer", "Diepe winter", "Lichte lente").
+2. Geef 8 tot 12 kleuren die haar het best staan, 3 tot 6 basiskleuren (neutrals) en 3 tot 5 kleuren om niet dicht bij haar gezicht te dragen. Elke kleur met een korte Nederlandse naam en een hexcode (#RRGGBB).
+3. Welk metaal voor sieraden (goud, zilver, rosé, of beide).
+4. Schat haar gezichtsvorm: oval, round, square, heart, long of diamond.
+5. Wees eerlijk over de foto: kunstlicht, filters, make-up of geverfd haar maken het minder zeker. Zet dan confidence lager en geef 1 tot 3 tips voor een betere foto.
+6. Kort, simpel Nederlands. Geen vleierij.
+
+STRIKT JSON:
+{
+  "season": "...",
+  "undertone": "warm" | "koel" | "neutraal",
+  "contrast": "laag" | "midden" | "hoog",
+  "confidence": "laag" | "midden" | "hoog",
+  "summary": "2 zinnen in gewone taal: wat je ziet en waarom deze kleuren",
+  "bestColours": [{ "name": "...", "hex": "#RRGGBB", "note": "waarvoor, optioneel" }],
+  "neutrals": [{ "name": "...", "hex": "#RRGGBB" }],
+  "avoidColours": [{ "name": "...", "hex": "#RRGGBB", "note": "waarom" }],
+  "metals": "...",
+  "faceShape": "oval" | "round" | "square" | "heart" | "long" | "diamond",
+  "faceShapeConfidence": "laag" | "midden" | "hoog",
+  "photoTips": ["..."]
+}`;
+
+    const safeHair = typeof hairNote === 'string' ? hairNote.trim().slice(0, 200) : '';
+    const result = await requestGeminiVisionResponse({
+      geminiApiKey: process.env.GEMINI_API_KEY,
+      geminiModel: process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL,
+      imageBase64,
+      mimeType,
+      promptText: `Doe de kleurencheck voor deze selfie.${safeHair ? ` Extra info van Patricia: "${safeHair}"` : ''}`,
+      systemInstruction: COLOUR_PROMPT,
+      responseFormat: 'json',
+      temperature: 0.2,
+    });
+
+    if (!result.available || !result.text) {
+      const failure = formatAiFailureResponse(result.reason, { providerLabel: 'Gemini', language: 'nl', target: 'vision' });
+      return res.status(failure.statusCode).json({ error: failure.message, providerStatus: result.reason });
+    }
+    const parsed = parseAiJsonResponse<Record<string, unknown>>(result.text);
+    if (!parsed || typeof parsed.season !== 'string' || !Array.isArray(parsed.bestColours)) {
+      return res.status(502).json({ error: 'De kleurencheck gaf een onvolledig antwoord. Er is niets bewaard; probeer het opnieuw.' });
+    }
+    return res.json({ ...parsed, provider: result.provider, model: result.model });
+  } catch (err: unknown) {
+    console.error("Colour check error:", err instanceof Error ? err.name : "UnknownError");
+    return res.status(502).json({ error: 'De kleurencheck is niet gelukt. Er is niets bewaard.' });
   }
 });
 
