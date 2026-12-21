@@ -18,6 +18,28 @@ interface NotificationCenterModalProps {
   onOpenAssistantWithPrompt?: (prompt: string) => void;
 }
 
+const CATEGORY_LABELS: Record<string, string> = {
+  upcoming_task: 'Je dag',
+  forgotten_idea: 'Idee',
+  rescheduling_suggestion: 'Van eerder',
+  weekly_planning: 'Week',
+  important_deadline: 'Deadline',
+  calendar_reminder: 'Agenda',
+  calendar_notifications: 'Agenda',
+  mariluna_followup: 'Mariluna',
+  goal_checkin: 'Doel',
+  reminder_notifications: 'Herinnering',
+  meal_planning_notifications: 'Eten',
+};
+
+const TAB_LABELS: Record<string, string> = {
+  today: 'Vandaag',
+  tasks: 'Taken',
+  prive: 'Privé',
+  mariluna: 'Mariluna',
+  calendar: 'Agenda',
+};
+
 export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = ({
   isOpen,
   onClose,
@@ -68,8 +90,8 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
             {
               id: 'test-' + Date.now(),
               category: 'weekly_planning',
-              title: 'P & M Alchemy Notifications Active',
-              body: 'Sparse, respectful notifications enabled for your personal OS.',
+              title: 'Meldingen staan aan',
+              body: 'Hooguit een paar seintjes per dag, nooit tijdens je stille uren.',
               timestamp: new Date().toISOString(),
               read: false,
               priority: 'thoughtful',
@@ -95,8 +117,8 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
               <Bell className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="font-serif text-lg font-medium text-[#2C2825]">Notification Center</h3>
-              <p className="text-[11px] text-[#7A7167]">Sparse, thoughtful intelligence digest</p>
+              <h3 className="font-serif text-lg font-medium text-[#2C2825]">Meldingen</h3>
+              <p className="text-[11px] text-[#7A7167]">Wat Alchemy je liet weten. Rustig en kort.</p>
             </div>
           </div>
           <button
@@ -112,7 +134,7 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
           <div className="flex items-center gap-2 text-[#554C42]">
             <Clock className="w-3.5 h-3.5 text-[#8C7654]" />
             <span>
-              Quiet Hours: {safeSettings.quietHoursStart} – {safeSettings.quietHoursEnd}
+              Stille uren: {safeSettings.quietHoursStart} – {safeSettings.quietHoursEnd}
             </span>
           </div>
           <span
@@ -120,14 +142,14 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
               isQuiet ? 'bg-[#E3D9C6] text-[#4A4032]' : 'bg-[#E6EFE4] text-[#3B5B35]'
             }`}
           >
-            {isQuiet ? 'Quiet Mode Active' : 'Normal Hours'}
+            {isQuiet ? 'Nu stil' : 'Nu niet stil'}
           </span>
         </div>
 
         {/* Browser Permission Prompt if not granted */}
         {typeof window !== 'undefined' && 'Notification' in window && Notification.permission !== 'granted' && (
           <div className="mt-2.5 flex items-center justify-between p-3 rounded-xl bg-[#FFFFFF] border border-[#E3DCD0] text-xs">
-            <span className="text-[#554C42]">Receive system notifications on desktop & mobile</span>
+            <span className="text-[#554C42]">Seintjes krijgen op je gsm of computer</span>
             <button
               onClick={requestBrowserPermission}
               className="px-2.5 py-1 rounded-lg bg-[#2C2825] text-[#F9F7F2] text-[11px] font-medium hover:bg-[#433D37] transition cursor-pointer"
@@ -139,7 +161,7 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
 
         {/* Action bar for notifications */}
         <div className="flex items-center justify-between py-2 text-xs border-b border-[#EAE4D8]">
-          <span className="text-[#7A7167] font-medium">{notifications.length} message{notifications.length === 1 ? '' : 's'}</span>
+          <span className="text-[#7A7167] font-medium">{notifications.length} {notifications.length === 1 ? 'melding' : 'meldingen'}</span>
           <div className="flex items-center gap-2">
             {notifications.some((n) => !isReadItem(n)) && (
               <button
@@ -164,7 +186,7 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
         <div className="flex-1 overflow-y-auto space-y-2.5 py-3 pr-1">
           {notifications.length === 0 ? (
             <div className="py-12 text-center text-xs text-[#8C8377] space-y-1">
-              <p>Your notification sanctuary is clear.</p>
+              <p>Niks nieuws. Lekker rustig.</p>
               <p className="text-[11px] text-[#A69D91]">
                 Alchemy beschermt je focus en stuurt geen onnodige meldingen.
               </p>
@@ -187,7 +209,7 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
                       <span className="font-semibold text-xs text-[#2C2825]">{notif.title}</span>
                     </div>
                     <span className="text-[10px] text-[#8C8377]">
-                      {notif.timestamp ? new Date(notif.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
+                      {notif.timestamp ? new Date(notif.timestamp).toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' }) : ''}
                     </span>
                   </div>
 
@@ -195,7 +217,7 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
 
                   <div className="flex items-center justify-between pt-1 pl-4">
                     <span className="text-[10px] uppercase tracking-wider text-[#8C7654]">
-                      {(notif.category || '').replace(/_/g, ' ')}
+                      {CATEGORY_LABELS[notif.category as string] || ''}
                     </span>
                     <div className="flex items-center gap-2">
                       {notif.actionPrompt && onOpenAssistantWithPrompt && (
@@ -220,14 +242,14 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
                           }}
                           className="text-[11px] text-[#2C2825] font-medium hover:underline cursor-pointer"
                         >
-                          View in {notif.targetTab} →
+                          {TAB_LABELS[notif.targetTab as string] ? `Naar ${TAB_LABELS[notif.targetTab as string]} →` : 'Bekijken →'}
                         </button>
                       )}
                       {!read && (
                         <button
                           onClick={() => handleMarkOne(notif.id)}
                           className="p-1 rounded-md text-[#7A7167] hover:text-[#2C2825] cursor-pointer"
-                          title="Mark as read"
+                          title="Gelezen" aria-label="Gelezen"
                         >
                           <Check className="w-3.5 h-3.5" />
                         </button>
@@ -242,7 +264,7 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
 
         {/* Footer */}
         <div className="pt-3 border-t border-[#EAE4D8] flex items-center justify-between text-[11px] text-[#8C8377]">
-          <span>Max {safeSettings.maxDailyFrequency} thoughtful digests per day</span>
+          <span>Hooguit {safeSettings.maxDailyFrequency} per dag. Aanpassen kan bij Instellingen.</span>
           <button
             onClick={onClose}
             className="px-4 py-1.5 rounded-xl bg-[#2C2825] text-[#F9F7F2] font-medium hover:bg-[#433D37] transition cursor-pointer"

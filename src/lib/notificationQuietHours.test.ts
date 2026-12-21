@@ -56,3 +56,10 @@ test('push dispatch is suppressed during configured quiet hours', () => {
   assert.equal(shouldDispatchBrowserPush(settings, true, new Date(2026, 10, 20, 7, 45)), false);
   assert.equal(shouldDispatchBrowserPush(settings, true, new Date(2026, 10, 20, 8, 30)), true);
 });
+
+test('nothing new is generated during quiet hours', () => {
+  const settings = { ...DEFAULT_NOTIFICATION_SETTINGS, enabled: true, maxDailyFrequency: 5, quietHoursStart: '00:00', quietHoursEnd: '23:59' };
+  const now = new Date();
+  if (now.getHours() * 60 + now.getMinutes() >= 23 * 60 + 59) return; // de ene minuut buiten het venster
+  assert.deepEqual(evaluateSmartNotifications({ settings, existingNotifications: [] }), []);
+});

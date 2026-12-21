@@ -142,6 +142,13 @@ export function evaluateSmartNotifications(params: {
     : DEFAULT_NOTIFICATION_SETTINGS.maxDailyFrequency;
   const categories = settings.categories || DEFAULT_NOTIFICATION_SETTINGS.categories;
 
+  // Nooit iets nieuws tijdens je stille uren.
+  const nowDate = new Date();
+  const nowMinutes = nowDate.getHours() * 60 + nowDate.getMinutes();
+  if (isWithinQuietHours(nowMinutes, settings.quietHoursStart || DEFAULT_NOTIFICATION_SETTINGS.quietHoursStart, settings.quietHoursEnd || DEFAULT_NOTIFICATION_SETTINGS.quietHoursEnd)) {
+    return existingNotifications;
+  }
+
   const todayStr = getNotificationLocalDateKey();
   const newItems: SmartNotification[] = [];
 
@@ -160,7 +167,8 @@ export function evaluateSmartNotifications(params: {
     (n) => n.category === 'upcoming_task' && getNotificationTimestampLocalDateKey(n.timestamp) === todayStr
   );
 
-  if (!hasDailyDigest && categories.upcoming_task) {
+  // Je dag in het kort is een ochtendding: na de middag heeft het geen zin meer.
+  if (!hasDailyDigest && categories.upcoming_task && nowMinutes < 14 * 60) {
     const todayTasks = tasks.filter((t) => t.dueDate === todayStr && t.status !== 'completed');
     const highPriority = todayTasks.filter((t) => t.priority === 'high');
     const todayEvents = calendarEvents.filter((e) => e.date === todayStr);

@@ -904,7 +904,10 @@ export function loadState(): AppState {
       }),
       dailyCheckIns: deduplicatedCheckIns,
       intentions: deduplicatedIntentions,
-      notifications: parsed.notifications || [],
+      // Oude Engelse meldingen van een vorige versie en alles ouder dan 2 weken mogen weg.
+      notifications: (Array.isArray(parsed.notifications) ? parsed.notifications : []).filter((n: SmartNotification) =>
+        n && !['Daily Synthesis & Space', 'Thoughtful Rescheduling Opportunity'].includes(n.title) &&
+        !(n.timestamp && Date.now() - new Date(n.timestamp).getTime() > 14 * 86_400_000)),
       proactiveSuggestions: parsed.proactiveSuggestions || [],
       integrations: {
         calendar: {
