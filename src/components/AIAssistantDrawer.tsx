@@ -23,6 +23,7 @@ import { sendChatMessage } from '../lib/aiService';
 import { calculateCycleStatus, hasValidCycleAnchor } from '../lib/cycleUtils';
 import { usesCyclePhases } from '../lib/cycleInsights';
 import { getAstronomicalMoonPhase } from '../lib/celestialUtils';
+import { parseChatText } from '../lib/chatText';
 
 interface AIAssistantDrawerProps {
   isOpen: boolean;
@@ -443,7 +444,10 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
                       : 'bg-[#FFFFFF] text-[#2C2825] border border-[#EAE3D5] rounded-tl-xs shadow-xs'
                   }`}
                 >
-                  <div className="whitespace-pre-wrap">{msg.content}</div>
+                  <div className="whitespace-pre-wrap">{isUser ? msg.content : parseChatText(msg.content).map((seg, i) =>
+                    seg.bold ? <strong key={i} className="font-semibold">{seg.text}</strong>
+                      : seg.italic ? <em key={i}>{seg.text}</em>
+                        : <React.Fragment key={i}>{seg.text}</React.Fragment>)}</div>
 
                   {(msg.content.includes('[Local Privacy Mode Active]') || msg.content.includes('[Lokale modus')) && (
                     <div className="mt-3 pt-3 border-t border-[#EAE3D5]">
