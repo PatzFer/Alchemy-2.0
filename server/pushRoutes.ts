@@ -185,6 +185,7 @@ export async function runPushTick(deps: { store: PushStore; sender: PushSender; 
       workSchedule: resolveWorkSchedule(state.foundation?.lifeWork, state.lifeProfile),
       dailyCheckIns: Array.isArray(state.dailyCheckIns) ? state.dailyCheckIns : [],
       routines: Array.isArray(state.lifeProfile?.routines) ? state.lifeProfile.routines : [],
+      lifeReminders: state.lifeReminders && typeof state.lifeReminders === 'object' ? state.lifeReminders : {},
       deliveries,
     });
     if (!message) { results.skipped++; continue; }

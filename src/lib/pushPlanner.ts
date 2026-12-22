@@ -1,3 +1,4 @@
+import { dueLifeReminders, type LifeReminderState } from './lifeReminders';
 /**
  * Decides which (if any) phone notification to send right now. Pure and testable:
  * the server calls it on every hourly tick with the owner's latest app state.
@@ -16,7 +17,7 @@ import { getIsoWeekKey, getWeekFocusIdeas } from './weekFocus';
 import { weekOf, type WeekReview } from './weekReview';
 import type { DailyRitual } from './dailyRitual';
 
-export type PushKind = 'morning' | 'calendar' | 'week_choice' | 'moon' | 'ideas' | 'from_earlier' | 'week_review' | 'ritual_evening' | 'day_guard' | 'routine';
+export type PushKind = 'morning' | 'calendar' | 'week_choice' | 'moon' | 'ideas' | 'from_earlier' | 'week_review' | 'ritual_evening' | 'day_guard' | 'routine' | 'life';
 
 export const PUSH_KIND_OPTIONS: { id: PushKind; label: string; hint: string }[] = [
   { id: 'morning', label: 'Je dag in het kort', hint: "'s Ochtends, na je stille uren: het ene ding van vandaag." },
@@ -28,6 +29,7 @@ export const PUSH_KIND_OPTIONS: { id: PushKind; label: string; hint: string }[] 
   { id: 'week_review', label: 'Terugblik op zondag', hint: 'Zondag eind van de middag, als je je week nog niet terugblikte.' },
   { id: 'day_guard', label: 'De bewaker', hint: 'Op een werkdag een seintje als je avond te vol staat; op een vrije dag een duwtje als je nog niks deed.' },
   { id: 'routine', label: 'Je routines', hint: "Een zacht seintje voor je vaste momenten. Op een werkdag: 20 minuutjes rond de middag, niet 's ochtends vroeg." },
+  { id: 'life', label: 'Dingen waar je niet aan denkt', hint: 'Belastingaangifte, kwartaalboekhouding, kleerkast wisselen: een seintje als het tijd is, in de voormiddag.' },
   { id: 'ritual_evening', label: 'Avondzin', hint: "'s Avonds, als je die dag je ritueel begon maar je avondzin nog niet schreef." },
 ];
 
@@ -42,6 +44,7 @@ export const DEFAULT_PUSH_KINDS: Record<PushKind, boolean> = {
   ritual_evening: true,
   day_guard: true,
   routine: true,
+  life: true,
 };
 
 export const DEFAULT_PUSH_MAX_PER_DAY = 5;
@@ -133,6 +136,8 @@ export interface PlanPushInput {
   dailyCheckIns?: DailyCheckIn[];
   /** Privé-routines (Privé > Routines). */
   routines?: RoutineItem[];
+  /** Wat je al deed met de slimme herinneringen. */
+  lifeReminders?: LifeReminderState;
   /** Recent deliveries (at least the last 8 days). */
   deliveries?: PushDeliveryRecord[];
 }
@@ -313,6 +318,23 @@ export function planPushMessage(input: PlanPushInput): PushMessage | null {
         body: 'Er ligt nog wat van eerder. Mag gerust naar later, met één tik.',
         url: '/?open=vandaag',
       });
+    },
+    // 0. Iets waar je niet aan denkt (belasting, kwartaal, kleerkast), in de voormiddag.
+    () => {
+      if (!kinds.life) return null;
+      if (clock.minutes < quietEnd + 60 || clock.minutes > 12 * 60) return null;
+      const due = dueLifeReminders(clock.date, input.lifeReminders || {});
+      for (const r of due) {
+        const m = fresh({
+          kind: 'life',
+          dedupeKey: `life:${r.cycleKey}`,
+          title: `${r.title} 🗂️`,
+          body: `${r.line.split('. ')[0]}. Tik, dan zet ik het in je taken.`,
+          url: '/?open=vandaag',
+        });
+        if (m) return m;
+      }
+      return null;
     },
   ];
 

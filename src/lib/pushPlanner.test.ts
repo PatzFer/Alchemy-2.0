@@ -55,7 +55,7 @@ test('never more than the daily maximum (default 5)', () => {
 });
 
 test('only the kinds she switched on', () => {
-  const settings = { pushKinds: { morning: false, calendar: false } } as any;
+  const settings = { pushKinds: { morning: false, calendar: false, life: false } } as any;
   assert.equal(planPushMessage({ clock: clock('2026-12-16', '09:30'), calendarEvents: [event({})], tasks: [task({})], settings }), null);
   assert.equal(planPushMessage({ clock: clock('2026-12-16', '09:30'), settings: { enabled: false } as any, calendarEvents: [event({})] }), null);
 });

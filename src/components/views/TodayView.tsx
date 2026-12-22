@@ -35,6 +35,9 @@ interface Props {
   ritual?: React.ReactNode;
   /** Melding als de app 's ochtends taken van eerder zelf doorschoof. */
   shiftedNote?: string | null;
+  /** Iets waar je niet altijd aan denkt (belasting, kwartaal, kleerkast). */
+  lifeReminder?: import('../../lib/lifeReminders').DueLifeReminder | null;
+  onLifeReminder?: (action: 'plan' | 'done' | 'later' | 'off') => void;
   reviewInvite?: WeekRange | null;
   onOpenReview: () => void;
   onOpenWeek: () => void;
@@ -66,6 +69,19 @@ export const TodayView: React.FC<Props> = (p) => {
           <span className="flex-1 text-sm"><span className="font-medium">Zondag: even terugblikken.</span> <span className="text-[var(--text-secondary)]">Daarna ligt je nieuwe week klaar.</span></span>
           <ArrowRight size={16} className="text-[var(--text-muted)]" />
         </button>
+      )}
+
+      {p.lifeReminder && p.onLifeReminder && (
+        <section id="today-life-reminder" className={`rounded-3xl border bg-[var(--surface-1)] p-4 ${p.lifeReminder.realm === 'mariluna' ? 'border-[#9B7BB8]/50' : 'border-[#7FA88F]/50'}`}>
+          <p className="text-[10px] uppercase tracking-widest text-[var(--text-muted)]">Jarvis denkt even mee · {p.lifeReminder.title}</p>
+          <p id="today-life-line" className="mt-1 text-sm text-[var(--text-primary)]">{p.lifeReminder.line}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" id="life-plan" onClick={() => p.onLifeReminder?.('plan')} className="rounded-full bg-[var(--accent-secondary)] px-3 py-1.5 text-xs font-semibold text-[#1E1B1F]">Zet in mijn taken</button>
+            <button type="button" id="life-done" onClick={() => p.onLifeReminder?.('done')} className="rounded-full border border-[var(--border-subtle)] px-3 py-1.5 text-xs text-[var(--text-primary)]">Al gedaan ✓</button>
+            <button type="button" id="life-later" onClick={() => p.onLifeReminder?.('later')} className="rounded-full px-3 py-1.5 text-xs text-[var(--text-secondary)]">Over een paar dagen</button>
+            <button type="button" id="life-off" onClick={() => p.onLifeReminder?.('off')} className="rounded-full px-3 py-1.5 text-xs text-[var(--text-muted)]">Niet voor mij</button>
+          </div>
+        </section>
       )}
 
       <section className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-5">

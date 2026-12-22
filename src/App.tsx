@@ -56,6 +56,7 @@ import {
 } from './types';
 import { evaluateSmartNotifications } from './lib/notificationEngine';
 import { applyFoundationToAppState, routineSlotFromTitle } from './lib/foundationDefaults';
+import { dueLifeReminders, reminderTaskDate, snoozeUntil } from './lib/lifeReminders';
 import { upsertStepsSession } from './lib/healthConnectSync';
 import { Sparkles } from 'lucide-react';
 import { CheckInModal } from './components/CheckInModal';
@@ -1421,6 +1422,24 @@ export default function App() {
             onOpenCheckInDetails={() => setIsMorningModalOpen(true)}
             onToggleTask={handleToggleTask}
             onMoveTask={moveTaskForward}
+            lifeReminder={dueLifeReminders(todayKey, state.lifeReminders, activeWorld === 'all' ? undefined : activeWorld)[0] || null}
+            onLifeReminder={(action) => {
+              const r = dueLifeReminders(todayKey, state.lifeReminders, activeWorld === 'all' ? undefined : activeWorld)[0];
+              if (!r) return;
+              if (action === 'plan') {
+                handleSaveTask({
+                  id: `t-life-${Date.now()}`, title: r.taskTitle, description: '', realm: r.realm, category: 'admin',
+                  priority: r.daysLeft <= 7 ? 'high' : 'medium', dueDate: reminderTaskDate(todayKey, r.deadline),
+                  estimatedDuration: 60, recurring: 'none', status: 'todo', subtasks: [], createdAt: new Date().toISOString(),
+                } as Task);
+              }
+              setState((prev) => {
+                const lr = prev.lifeReminders || {};
+                if (action === 'off') return { ...prev, lifeReminders: { ...lr, off: [...(lr.off || []), r.id] } };
+                if (action === 'later') return { ...prev, lifeReminders: { ...lr, snooze: { ...(lr.snooze || {}), [r.cycleKey]: snoozeUntil(todayKey) } } };
+                return { ...prev, lifeReminders: { ...lr, handled: { ...(lr.handled || {}), [r.cycleKey]: action === 'plan' ? 'planned' : 'done' } } };
+              });
+            }}
             onMoveTasks={(ids) => ids.forEach(moveTaskForward)}
             waterBottles={bodyForToday.waterBottles}
             waterTarget={bodyForToday.waterTarget}

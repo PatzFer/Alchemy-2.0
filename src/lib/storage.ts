@@ -95,6 +95,8 @@ export interface AppState {
   intentions?: DailyIntention[];
   /** Zondagse terugblikken (Privé), nieuwste eerst. */
   weekReviews?: WeekReview[];
+  /** Slimme herinneringen (belasting, kwartaal, kleerkast): wat je ermee deed. */
+  lifeReminders?: import('./lifeReminders').LifeReminderState;
   dailyRituals?: DailyRitual[];
   wellbeing: WellbeingState;
   notificationSettings: NotificationSettings;
@@ -421,6 +423,7 @@ export function loadState(): AppState {
       brain: parsed.brain ? { ...DEFAULT_BRAIN_STATE, ...parsed.brain } : DEFAULT_BRAIN_STATE,
       weekReviews: Array.isArray(parsed.weekReviews) ? parsed.weekReviews : [],
       dailyRituals: Array.isArray(parsed.dailyRituals) ? parsed.dailyRituals : [],
+      lifeReminders: parsed.lifeReminders && typeof parsed.lifeReminders === 'object' ? parsed.lifeReminders : {},
     };
   } catch (err) {
     // Preserve the original payload before the app's autosave can replace it with defaults.
