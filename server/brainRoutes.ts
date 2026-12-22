@@ -11,6 +11,7 @@ import {
 } from "./aiProvider";
 import { classifyIntent, buildIntentAwareResponse, isDutchMessage } from "./brainEngine";
 import { requireAppAuth, requireAiRateLimit, securityVault } from "./security";
+import { COMPASS_QUESTIONS, sanitizeCompassCard } from "../src/lib/marilunaCompass";
 
 const router = Router();
 
@@ -582,6 +583,91 @@ STRIKT JSON: {"story":"...","wentWell":["..."],"couldBetter":["..."],"suggestion
   } catch (err: unknown) {
     console.error("Week review error:", err instanceof Error ? err.name : "UnknownError");
     return res.status(502).json({ error: 'De terugblik met Jarvis lukte niet. Je krijgt hem zonder AI.' });
+  }
+});
+
+/**
+ * POST /api/brain/compass
+ * Mariluna-kompas. mode 'followup': één doorvraag op één antwoord.
+ * mode 'card': van alle antwoorden een kompaskaart maken. Alleen Mariluna-gegevens.
+ */
+function compassAnswersFrom(body: unknown): { id: string; question: string; answer: string }[] {
+  const answers = (body && typeof body === 'object' ? (body as Record<string, unknown>).answers : null) as Record<string, unknown> | null;
+  if (!answers || typeof answers !== 'object') return [];
+  return COMPASS_QUESTIONS.map((q) => {
+    const raw = answers[q.id] as Record<string, unknown> | undefined;
+    const answer = typeof raw?.text === 'string' ? raw.text.trim().slice(0, 2000) : '';
+    return { id: q.id, question: q.text, answer };
+  }).filter((a) => a.answer);
+}
+
+const COMPASS_TONE = `Je bent Jarvis, een nuchtere, goede vriendin. Ze bouwt haar bedrijf Mariluna (spiritueel én wetenschappelijk) rustig en goed (opnieuw) op en zoekt wat écht bij haar past.
+TOON: je/jij, korte gewone zinnen, warm en echt, eerlijk, geen vleierij, geen coachtaal, geen marketingwoorden. Spiritueel waar het past, niet zweverig.`;
+
+router.post("/compass", requireAppAuth, requireAiRateLimit, async (req: Request, res: Response) => {
+  try {
+    const permissions = securityVault.getPermissions();
+    if (!permissions.allowMarilunaDataToAI) {
+      return res.status(403).json({ error: 'Jarvis mag nog niet meekijken in Mariluna. Zet dat aan bij Instellingen.' });
+    }
+    if (permissions.activeAiProvider === 'local-rules') {
+      return res.status(503).json({ error: 'Jarvis staat op lokaal, dus hij kan nu niet meedenken.' });
+    }
+    const mode = req.body?.mode === 'card' ? 'card' : 'followup';
+    const answers = compassAnswersFrom(req.body);
+    const aiOptions = {
+      provider: permissions.activeAiProvider,
+      geminiApiKey: process.env.GEMINI_API_KEY,
+      geminiModel: process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL,
+      openAiApiKey: process.env.OPENAI_API_KEY,
+      openAiModel: process.env.OPENAI_MODEL,
+      temperature: 0.5,
+      responseFormat: 'json' as const,
+    };
+    const fail = (reason: any) => {
+      const failure = formatAiFailureResponse(reason, { providerLabel: providerLabel(permissions.activeAiProvider), language: 'nl', target: 'query' });
+      return res.status(failure.statusCode).json({ error: failure.message, providerStatus: reason });
+    };
+
+    if (mode === 'followup') {
+      const questionId = typeof req.body?.questionId === 'string' ? req.body.questionId : '';
+      const target = answers.find((a) => a.id === questionId);
+      if (!target) return res.status(400).json({ error: 'Schrijf eerst een antwoord, dan vraag ik door.' });
+      const prompt = `${COMPASS_TONE}
+
+OPDRACHT: ze beantwoordde één vraag van haar Mariluna-kompas. Stel precies ÉÉN korte doorvraag (max 20 woorden) die haar helpt dieper of concreter te worden. Bouw op haar eigen woorden. Geen advies, geen samenvatting, geen oordeel.
+STRIKT JSON: {"question":"..."}`;
+      const result = await requestConfiguredAiResponse([
+        { role: 'system', content: prompt },
+        { role: 'user', content: `Vraag: ${target.question}\nHaar antwoord: ${target.answer}` },
+      ], aiOptions);
+      if (!result.available || !result.text) return fail(result.reason);
+      const question = shortText(parseAiJsonResponse<Record<string, unknown>>(result.text)?.question, 200);
+      if (!question) return res.status(502).json({ error: 'Jarvis vond even geen goede doorvraag. Probeer het zo nog eens.' });
+      return res.json({ question, provider: result.provider, model: result.model, reserve: !!result.fallbackFrom });
+    }
+
+    if (answers.length < 6) return res.status(400).json({ error: 'Beantwoord eerst minstens 6 vragen, dan maak ik je kaart.' });
+    const prompt = `${COMPASS_TONE}
+
+OPDRACHT: maak van haar antwoorden haar Mariluna-kompas. Gebruik ALLEEN wat zij zegt, in haar eigen woorden waar het kan. Verzin niets: geen waarden, doelgroepen of grenzen die niet uit haar antwoorden volgen.
+- wel: 3 tot 5 dingen die ze wél wil doen of die haar energie geven (elk max 12 woorden).
+- nietMeer: 2 tot 4 dingen die ze niet meer (zo) wil (elk max 12 woorden).
+- voorWie: 1 zin: voor wie ze er wil zijn.
+- waarom: 1 à 2 zinnen: waarom Mariluna bestaat, voor haar.
+- grenzen: 1 tot 3 concrete grenzen die uit haar antwoorden volgen (bv. over tijd per maand). Geen getal verzinnen.
+STRIKT JSON: {"wel":["..."],"nietMeer":["..."],"voorWie":"...","waarom":"...","grenzen":["..."]}`;
+    const result = await requestConfiguredAiResponse([
+      { role: 'system', content: prompt },
+      { role: 'user', content: answers.map((a) => `Vraag: ${a.question}\nAntwoord: ${a.answer}`).join('\n\n') },
+    ], aiOptions);
+    if (!result.available || !result.text) return fail(result.reason);
+    const card = sanitizeCompassCard(parseAiJsonResponse<Record<string, unknown>>(result.text));
+    if (!card) return res.status(502).json({ error: 'Jarvis gaf een onvolledige kaart. Probeer het nog eens.' });
+    return res.json({ card, provider: result.provider, model: result.model, reserve: !!result.fallbackFrom });
+  } catch (err: unknown) {
+    console.error("Compass error:", err instanceof Error ? err.name : "UnknownError");
+    return res.status(502).json({ error: 'Dat lukte even niet. Je antwoorden zijn wel bewaard.' });
   }
 });
 

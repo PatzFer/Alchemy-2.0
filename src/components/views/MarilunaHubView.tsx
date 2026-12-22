@@ -16,6 +16,7 @@ import {
   Trash2,
   Search,
   X,
+  Compass,
 } from 'lucide-react';
 import {
   ContentPlan,
@@ -27,12 +28,14 @@ import {
   MarilunaAdminState,
   MarilunaOffering,
   Language,
+  MarilunaCompass,
 } from '../../types';
 import { MarilunaContentSection } from '../mariluna/MarilunaContentSection';
 import { MarilunaIdeaSanctuary } from '../mariluna/MarilunaIdeaSanctuary';
 import { MarilunaWeekFocusCard } from '../mariluna/MarilunaWeekFocusCard';
 import type { CycleHint } from '../MoonRhythmStrip';
 import { MarilunaIdeaSparringModal } from '../mariluna/MarilunaIdeaSparringModal';
+import { MarilunaCompassSection } from '../mariluna/MarilunaCompassSection';
 import { MarilunaProjectsSection } from '../mariluna/MarilunaProjectsSection';
 import { MarilunaStrategySection } from '../mariluna/MarilunaStrategySection';
 import {
@@ -45,6 +48,7 @@ import { validateOfferingInput } from '../../lib/offeringValidation';
 import { filterMarilunaOfferings } from '../../lib/offeringFilters';
 
 export type MarilunaSubTab =
+  | 'compass'
   | 'overview'
   | 'content'
   | 'projects'
@@ -71,6 +75,8 @@ interface MarilunaHubViewProps {
   onArchiveIdea?: (ideaId: string) => void;
   onConvertToProject?: (ideaId: string) => void;
   goals?: Goal[];
+  compass?: MarilunaCompass;
+  onUpdateCompass?: (compass: MarilunaCompass) => void;
   onSaveGoal?: (goal: Partial<Goal>) => void;
   onDeleteGoal?: (goalId: string) => void;
   onToggleMilestone?: (goalId: string, milestoneId: string) => void;
@@ -99,6 +105,8 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
   onArchiveIdea,
   onConvertToProject,
   goals = [],
+  compass,
+  onUpdateCompass,
   onSaveGoal,
   onDeleteGoal,
   onToggleMilestone,
@@ -141,6 +149,7 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
   // Keep Mariluna intentionally lightweight: idea work first, with only the
   // practical destinations needed to develop an idea.
   const subTabs: { id: MarilunaSubTab; label: string; icon: React.FC<{ className?: string }> }[] = [
+    { id: 'compass', label: 'Kompas', icon: Compass },
     { id: 'overview', label: isNl ? 'Overzicht' : 'Overview', icon: LayoutDashboard },
     { id: 'brainstorm', label: isNl ? 'Braindump & Sparring' : 'Brain dump & Sparring', icon: Lightbulb },
     { id: 'projects', label: isNl ? 'Projecten' : 'Projects', icon: Briefcase },
@@ -478,6 +487,10 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
       {/* ============================================================ */}
       {/* 1. OVERZICHT (Business Command Center)                        */}
       {/* ============================================================ */}
+      {activeSubTab === 'compass' && (
+        <MarilunaCompassSection compass={compass} onUpdate={onUpdateCompass || (() => {})} />
+      )}
+
       {activeSubTab === 'overview' && (
         <div className="space-y-6">
           {/* Top Business Pulse Bar */}
@@ -1206,6 +1219,7 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
         contentPlan={contentPlan}
         projects={projects}
         goals={goals}
+        compass={compass}
         onSaveProject={onSaveProject}
         onSaveIdeaNotes={handleSaveIdeaNotes}
         onSaveSparringMessages={handleSaveSparringMessages}

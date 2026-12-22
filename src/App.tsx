@@ -1445,6 +1445,8 @@ export default function App() {
             onToggleMilestone={handleToggleMilestone}
             offerings={state.marilunaOfferings}
             onUpdateOfferings={(offerings) => setState((prev) => ({ ...prev, marilunaOfferings: offerings }))}
+            compass={state.marilunaCompass}
+            onUpdateCompass={(compass) => setState((prev) => ({ ...prev, marilunaCompass: compass }))}
             onOpenAssistantWithPrompt={openAssistantWithPrompt}
             lang={state.foundation?.aboutYou?.preferredLanguage || 'nl'}
           />

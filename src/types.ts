@@ -1635,3 +1635,26 @@ export interface BrainState {
 
 
 
+
+/** Mariluna-kompas: wie is Mariluna nu? Antwoorden + de kaart die Jarvis ervan maakt. */
+export interface CompassAnswer {
+  text: string;
+  answeredAt: string;
+  /** Eén doorvraag van Jarvis, als ze die vroeg. */
+  followUp?: string;
+}
+
+export interface MarilunaCompassCard {
+  wel: string[];
+  nietMeer: string[];
+  voorWie: string;
+  waarom: string;
+  grenzen: string[];
+  createdAt: string;
+  spokenBy?: string;
+}
+
+export interface MarilunaCompass {
+  answers: Record<string, CompassAnswer>;
+  card?: MarilunaCompassCard;
+}

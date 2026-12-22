@@ -29,6 +29,7 @@ import {
   MarilunaClient,
   IntegrationsState,
   BrainState,
+  MarilunaCompass,
 } from '../types';
 import { DEFAULT_NOTIFICATION_SETTINGS } from './notificationEngine';
 import { EMPTY_WELLBEING_STATE } from './wellbeingData';
@@ -104,6 +105,8 @@ export interface AppState {
   marilunaMetrics?: MarilunaMetricsState;
   marilunaOfferings?: MarilunaOffering[];
   marilunaClients?: MarilunaClient[];
+  /** Mariluna-kompas: antwoorden en kaart. */
+  marilunaCompass?: MarilunaCompass;
   integrations: IntegrationsState;
   brain?: BrainState;
 }
@@ -398,6 +401,7 @@ export function loadState(): AppState {
         },
       },
       marilunaClients: parsed.marilunaClients || [],
+      marilunaCompass: parsed.marilunaCompass && typeof parsed.marilunaCompass === 'object' && parsed.marilunaCompass.answers ? parsed.marilunaCompass : undefined,
       marilunaAdmin: {
         items: parsed.marilunaAdmin?.items || [],
         expenses: parsed.marilunaAdmin?.expenses || [],
