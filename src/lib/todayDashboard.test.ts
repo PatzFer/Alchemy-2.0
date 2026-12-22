@@ -54,3 +54,14 @@ test('addWaterBottles on the local date, never below zero', () => {
   const zero = addWaterBottles(addWaterBottles(one, '2026-12-21', -1), '2026-12-21', -1);
   assert.equal(zero.history[0].bottles, 0);
 });
+
+test('water target goes from 4 to 2 bottles once, own choice stays', async () => {
+  const { lowerWaterTargetToTwo } = await import('./todayDashboard');
+  const t = { bottleVolumeMl: 750, defaultTargetBottles: 4, history: [{ date: '2026-12-21', bottles: 3, targetBottles: 4, volumeMl: 2250 }, { date: '2026-12-22', bottles: 1, targetBottles: 4, volumeMl: 750 }] };
+  const r = lowerWaterTargetToTwo(t as any, '2026-12-22')!;
+  assert.equal(r.defaultTargetBottles, 2);
+  assert.equal(r.history[0].targetBottles, 4, 'verleden blijft');
+  assert.equal(r.history[1].targetBottles, 2);
+  const own = { ...t, defaultTargetBottles: 3 };
+  assert.equal(lowerWaterTargetToTwo(own as any, '2026-12-22'), own);
+});

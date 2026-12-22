@@ -199,6 +199,7 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
   const waterStats = calculateWaterStats(wellbeing.waterTracker, todayStr);
 
   // Forms for Routines & Commitments
+  const [thoughtText, setThoughtText] = useState('');
   const [newRoutineTitle, setNewRoutineTitle] = useState('');
   const [newRoutineTime, setNewRoutineTime] = useState<RoutineItem['timeOfDay']>('morning');
   const [newRoutineDuration, setNewRoutineDuration] = useState(30);
@@ -314,9 +315,22 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
                   </div>
                   <span className="text-[10px] px-2 py-0.5 rounded-full bg-[var(--surface-2)] text-[var(--text-secondary)]">{privateThoughts.length}</span>
                 </div>
+                <form id="thought-form" className="flex gap-2" onSubmit={(e) => {
+                  e.preventDefault();
+                  const text = thoughtText.trim();
+                  if (!text) return;
+                  const [first, ...rest] = text.split('\n');
+                  onSaveIdea?.({ title: first.slice(0, 120), content: rest.join('\n').trim() || (first.length > 120 ? text : ''), realm: 'personal', status: 'raw', createdAt: new Date().toISOString() });
+                  setThoughtText('');
+                }}>
+                  <input id="thought-input" value={thoughtText} onChange={(e) => setThoughtText(e.target.value)} maxLength={500}
+                    placeholder="Wat zit er in je hoofd?" aria-label="Nieuwe gedachte"
+                    className="min-w-0 flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-2)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]" />
+                  <button type="submit" disabled={!thoughtText.trim()} className="rounded-xl bg-[#7FA88F] px-4 py-2 text-xs font-semibold text-[#14201B] disabled:opacity-40 cursor-pointer">Bewaar</button>
+                </form>
                 {privateThoughts.length === 0 ? (
                   <p className="text-xs italic text-[var(--text-secondary)] text-center py-3">
-                    {isNl ? 'Nog niets. Leg iets vast met Snel vastleggen, of verplaats een idee vanuit Mariluna.' : 'Nothing yet.'}
+                    {isNl ? 'Nog niets. Typ hierboven een gedachte en tik op Bewaar. Alleen jij ziet dit, Mariluna kijkt niet mee.' : 'Nothing yet.'}
                   </p>
                 ) : (
                   <ul className="space-y-2">

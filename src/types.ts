@@ -874,7 +874,7 @@ export interface WaterLogEntry {
 
 export interface WaterTrackerState {
   bottleVolumeMl: number; // 750
-  defaultTargetBottles: number; // default 4 (3.0L)
+  defaultTargetBottles: number; // default 2 (1,5 L)
   history: WaterLogEntry[];
 }
 

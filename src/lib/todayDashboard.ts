@@ -61,7 +61,7 @@ export function bodyToday(input: {
   });
   return {
     waterBottles: waterLog?.bottles ?? 0,
-    waterTarget: waterLog?.targetBottles || water?.defaultTargetBottles || 4,
+    waterTarget: waterLog?.targetBottles || water?.defaultTargetBottles || 2,
     kcal: Math.round(totals.kcal),
     protein: Math.round(totals.protein),
     kcalTarget: targets.kcal,
@@ -137,7 +137,7 @@ export function todayFocus(f: FocusInput): Focus {
 /** Eén fles erbij (of eraf) op de gegeven dag. */
 export function addWaterBottles(prev: WaterTrackerState | undefined, date: string, delta: number, bottleMl = 750): WaterTrackerState {
   const history = [...(prev?.history || [])];
-  const target = prev?.defaultTargetBottles || 4;
+  const target = prev?.defaultTargetBottles || 2;
   const idx = history.findIndex((h) => h.date === date);
   const current = idx >= 0 ? history[idx].bottles : 0;
   const bottles = Math.max(0, Math.min(20, current + delta));
@@ -145,4 +145,17 @@ export function addWaterBottles(prev: WaterTrackerState | undefined, date: strin
   if (idx >= 0) history[idx] = entry;
   else history.push(entry);
   return { bottleVolumeMl: bottleMl, defaultTargetBottles: target, history };
+}
+
+/**
+ * Eenmalig (ze vroeg erom): waterdoel van 4 naar 2 flessen (1,5 L), ook voor vandaag.
+ * Een ander zelf gekozen doel blijft staan.
+ */
+export function lowerWaterTargetToTwo(prev: WaterTrackerState | undefined, today: string): WaterTrackerState | undefined {
+  if (!prev || (prev.defaultTargetBottles ?? 4) !== 4) return prev;
+  return {
+    ...prev,
+    defaultTargetBottles: 2,
+    history: (prev.history || []).map((h) => (h.date >= today && h.targetBottles === 4 ? { ...h, targetBottles: 2 } : h)),
+  };
 }

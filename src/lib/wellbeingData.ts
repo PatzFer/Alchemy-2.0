@@ -51,7 +51,7 @@ export const EMPTY_WELLBEING_STATE: WellbeingState = {
   shoppingList: [],
   waterTracker: {
     bottleVolumeMl: 750,
-    defaultTargetBottles: 4,
+    defaultTargetBottles: 2,
     history: [],
   },
   bodyMeasurementHistory: [],

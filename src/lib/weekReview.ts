@@ -117,7 +117,7 @@ export function collectPersonalFacts(input: {
   cis.forEach((c) => c.mood && moodCount.set(c.mood, (moodCount.get(c.mood) ?? 0) + 1));
   const topMoodId = [...moodCount.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
 
-  const target = input.water?.defaultTargetBottles || 4;
+  const target = input.water?.defaultTargetBottles || 2;
   const waterLogs = (input.water?.history || []).filter((h) => inRange(h.date, r) && h.bottles > 0);
   const food = (input.foodLog || []).filter((f) => inRange(f.date, r));
   const foodByDay = new Map<string, { kcal: number; protein: number }>();

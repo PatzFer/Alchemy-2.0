@@ -17,6 +17,7 @@ import {
   ShieldCheck,
   Copy,
   Search,
+  ChevronDown,
 } from 'lucide-react';
 import {
   NutritionState,
@@ -738,18 +739,24 @@ export const MealsAndMenuPlanningView: React.FC<MealsAndMenuPlanningViewProps> =
             isNl={isNl}
           />
 
+          <details id="taste-details" className="group rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-4">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
+              <span><span className="block font-serif text-base text-[var(--text-primary)]">Wat je lust (en wat niet)</span><span className="block text-[11px] text-[var(--text-secondary)]">Tik om te openen. Jarvis houdt er altijd rekening mee.</span></span>
+              <ChevronDown className="h-4 w-4 shrink-0 text-[var(--text-muted)] transition group-open:rotate-180" />
+            </summary>
+            <div className="mt-4 space-y-6">
           <TasteProfileEditor foodProfile={foodProfile} onUpdateFoodProfile={onUpdateFoodProfile} isNl={isNl} />
+            </div>
+          </details>
 
+          <details id="recipes-details" className="group rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-4">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
+              <span><span className="block font-serif text-base text-[var(--text-primary)]">Je recepten</span><span className="block text-[11px] text-[var(--text-secondary)]">Tik om te openen en te zoeken.</span></span>
+              <ChevronDown className="h-4 w-4 shrink-0 text-[var(--text-muted)] transition group-open:rotate-180" />
+            </summary>
+            <div className="mt-4 space-y-6">
           {/* Header & Search */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <h3 className="font-serif text-xl font-normal text-[#2C2825]">
-                Je recepten
-              </h3>
-              <p className="text-xs text-[#7A7167] font-light">
-                Gefilterd op Patricia’s brede Zuid-Europese & Europese profiel (Portugees, Italiaans, Spaans, Grieks, Frans, Belgisch) en afgestemd op jouw rijst- en eiwitvoorkeuren.
-              </p>
-            </div>
 
             <div className="flex items-center gap-2">
               <div className="relative">
@@ -857,6 +864,8 @@ export const MealsAndMenuPlanningView: React.FC<MealsAndMenuPlanningViewProps> =
               </div>
             ))}
           </div>
+            </div>
+          </details>
         </div>
       )}
 

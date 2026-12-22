@@ -401,7 +401,7 @@ export function calculateWaterStats(
   weeklyAverageBottles: number;
   recentDays: { date: string; bottles: number; volumeL: string }[];
 } {
-  const defaultTarget = waterTracker?.defaultTargetBottles || 4; // 3.0 L
+  const defaultTarget = waterTracker?.defaultTargetBottles || 2; // 1,5 L
   const history = waterTracker?.history || [];
 
   const todayLog = history.find((h) => h.date === todayStr) || {
@@ -457,7 +457,7 @@ export function getTodayWaterLog(
       date: todayStr,
       bottles: 0,
       volumeMl: 0,
-      targetBottles: waterTracker?.defaultTargetBottles || 4,
+      targetBottles: waterTracker?.defaultTargetBottles || 2,
     }
   );
 }

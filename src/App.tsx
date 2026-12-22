@@ -62,7 +62,7 @@ import { purgeExpiredDailyCheckIns } from './lib/healthUtils';
 import { createAlchemyBackup, downloadAlchemyBackupFile, verifyAlchemyBackup, isBackupFileSizeAllowed } from './lib/backup';
 import { isValidCalendarDate, getLocalCalendarDateString } from './lib/calendarDate';
 import { getMarilunaCycleHint } from './lib/cycleUtils';
-import { addWaterBottles, bodyToday } from './lib/todayDashboard';
+import { addWaterBottles, bodyToday, lowerWaterTargetToTwo } from './lib/todayDashboard';
 import { garmentJob, gotoPrivate } from './lib/garmentCheckJob';
 import { GarmentCheckToast } from './components/styling/GarmentCheckToast';
 import { currentWeekChoices, reviewInviteDue, reviewWeekFor, type WeekRange, type WeekReview } from './lib/weekReview';
@@ -1127,6 +1127,13 @@ export default function App() {
     const item = r.items[0];
     return { ...prev, tasks: prev.tasks.map((t) => (t.id === id ? { ...t, dueDate: item?.date || start, plannedTime: item?.time } : t)) };
   });
+
+  // Eenmalig: waterdoel van 4 naar 2 flessen (1,5 L). Een zelf gekozen ander doel blijft.
+  useEffect(() => {
+    if (!isAppAuthenticated || localStorage.getItem('alchemy_water_two') === 'done') return;
+    if ((state.wellbeing.waterTracker?.defaultTargetBottles ?? 4) !== 4) { localStorage.setItem('alchemy_water_two', 'done'); return; }
+    setState((prev) => ({ ...prev, wellbeing: { ...prev.wellbeing, waterTracker: lowerWaterTargetToTwo(prev.wellbeing.waterTracker, getLocalDateString()) ?? prev.wellbeing.waterTracker } }));
+  }, [isAppAuthenticated, state.wellbeing.waterTracker?.defaultTargetBottles]);
 
   // Elke ochtend: wat gisteren (of eerder) niet lukte, schuift vanzelf naar een goede dag. Geen lijst 'van eerder' meer.
   const [shiftedNote, setShiftedNote] = useState<string | null>(() => {
