@@ -17,9 +17,11 @@ import {
   X,
   Sparkles,
   CheckSquare,
+  Star,
 } from 'lucide-react';
 import { Project, ProjectStatus, Task, Goal, Idea, ContentPost } from '../../types';
 import { filterProjectList, validateProjectInput } from '../../lib/projectList';
+import { addIdeaItems, toggleChosen, removeIdeaItem, sortedIdeaItems } from '../../lib/projectIdeaList';
 
 const getLocalDateString = (date = new Date()): string => {
   const year = date.getFullYear();
@@ -35,6 +37,7 @@ interface MarilunaProjectsSectionProps {
   ideas: Idea[];
   contentPosts: ContentPost[];
   onSaveProject: (project: Partial<Project>) => void;
+  onSaveIdea?: (idea: Partial<Idea>) => void;
   onDeleteProject?: (projectId: string) => void;
   onSaveTask: (task: Partial<Task>) => void;
   onToggleTask: (taskId: string) => void;
@@ -50,6 +53,7 @@ export const MarilunaProjectsSection: React.FC<MarilunaProjectsSectionProps> = (
   ideas,
   contentPosts,
   onSaveProject,
+  onSaveIdea,
   onDeleteProject,
   onSaveTask,
   onToggleTask,
@@ -231,7 +235,11 @@ export const MarilunaProjectsSection: React.FC<MarilunaProjectsSectionProps> = (
       ...proj,
       ideaIds: updatedIdeaIds,
     });
+    // Een idee kan ook zelf naar het project wijzen; ook die koppeling moet weg.
+    const linked = ideas.find((i) => i.id === ideaId);
+    if (linked?.connectedProjectId === proj.id) onSaveIdea?.({ id: ideaId, connectedProjectId: undefined });
   };
+  const [newIdeaItem, setNewIdeaItem] = useState('');
 
   const handleLinkContent = (proj: Project, contentId: string) => {
     const updatedContentIds = Array.from(new Set([...(proj.relatedContentIds || []), contentId]));
@@ -938,6 +946,37 @@ export const MarilunaProjectsSection: React.FC<MarilunaProjectsSectionProps> = (
                   ))}
                 </div>
               )}
+            </div>
+
+            {/* IDEEËNLIJST: kort, om later te kiezen wat eerst */}
+            <div className="space-y-2 pt-2" id="project-idea-list">
+              <h3 className="font-serif text-base font-medium text-[#2C2825]">
+                Ideeënlijst <span className="text-xs text-[#7A7167]">({(selectedProject.ideaList || []).length})</span>
+              </h3>
+              <p className="text-[11px] text-[#7A7167]">Tik op het sterretje bij wat je eerst wil uitwerken.</p>
+              {(selectedProject.ideaList || []).length === 0 ? (
+                <div className="p-3 rounded-xl border border-dashed border-[#DCD3C4] text-center text-xs text-[#7A7167] italic">
+                  Nog leeg. Zet ideeën erop vanuit het sparren, of typ er hieronder een.
+                </div>
+              ) : (
+                <ul className="space-y-1.5">
+                  {sortedIdeaItems(selectedProject.ideaList).map((item) => (
+                    <li key={item.id} className={`project-idea-item flex items-start gap-2 p-2.5 rounded-xl border text-xs ${item.status === 'chosen' ? 'bg-[#F4EFE6] border-[#C5A880]' : 'bg-[#FFFFFF] border-[#E8E0D1]'}`}>
+                      <button type="button" title={item.status === 'chosen' ? 'Niet meer eerst' : 'Dit wil ik eerst uitwerken'} onClick={() => onSaveProject({ id: selectedProject.id, ideaList: toggleChosen(selectedProject.ideaList, item.id) })} className="project-idea-star shrink-0 p-0.5 cursor-pointer">
+                        <Star className={`w-4 h-4 ${item.status === 'chosen' ? 'text-[#C5A880] fill-[#C5A880]' : 'text-[#9E958B]'}`} />
+                      </button>
+                      <span className="flex-1 text-[#2C2825] leading-relaxed">{item.text}</span>
+                      <button type="button" title="Van de lijst halen" onClick={() => onSaveProject({ id: selectedProject.id, ideaList: removeIdeaItem(selectedProject.ideaList, item.id) })} className="project-idea-remove shrink-0 p-0.5 text-[#9E958B] hover:text-[#9E362A] cursor-pointer">
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (!newIdeaItem.trim()) return; onSaveProject({ id: selectedProject.id, ideaList: addIdeaItems(selectedProject.ideaList, [newIdeaItem]) }); setNewIdeaItem(''); }}>
+                <input value={newIdeaItem} onChange={(e) => setNewIdeaItem(e.target.value)} placeholder="Idee toevoegen…" className="flex-1 px-3 py-2 rounded-xl border border-[#DDD4C5] bg-[#FFFFFF] text-xs text-[#2C2825]" />
+                <button type="submit" className="px-3 py-2 rounded-xl bg-[#2C2825] text-[#FAF8F3] text-xs cursor-pointer"><Plus className="w-3.5 h-3.5" /></button>
+              </form>
             </div>
 
             {/* ========================================================= */}

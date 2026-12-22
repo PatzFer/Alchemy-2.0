@@ -154,6 +154,13 @@ export type ProjectStatus =
   | 'completed'
   | 'archived';
 
+export interface ProjectIdeaItem {
+  id: string;
+  text: string;
+  addedAt: string;
+  status: 'open' | 'chosen';
+}
+
 export interface Project {
   id: string;
   title: string;
@@ -168,6 +175,8 @@ export interface Project {
   notes?: string;
   taskIds: string[];
   ideaIds: string[];
+  /** Korte ideeënlijst (bv. uit sparren); 'chosen' = dit wil ik eerst uitwerken. */
+  ideaList?: ProjectIdeaItem[];
   relatedContent?: string;
   relatedContentIds?: string[];
   relatedOfferingId?: string;

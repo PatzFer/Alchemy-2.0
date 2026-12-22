@@ -12,6 +12,7 @@ import {
 import { Idea, ContentPlan, Project, Goal } from '../../types';
 import { sendChatMessage } from '../../lib/aiService';
 import { parseChatText } from '../../lib/chatText';
+import { addIdeaItems } from '../../lib/projectIdeaList';
 
 interface MarilunaIdeaSparringModalProps {
   isOpen: boolean;
@@ -36,7 +37,7 @@ interface SparringMessage {
   timestamp: string;
   spokenBy?: string;
   /** Jarvis stelt voor iets te bewaren; pas na een tik gebeurt het echt. */
-  saveNote?: { text: string; savedTo?: string };
+  saveNote?: { items?: string[]; text?: string; savedTo?: string };
 }
 
 const STRATEGIC_PROMPTS = [
@@ -71,6 +72,7 @@ export const MarilunaIdeaSparringModal: React.FC<MarilunaIdeaSparringModalProps>
   const [isThinking, setIsThinking] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
+  const [unchecked, setUnchecked] = useState<Record<string, boolean>>({});
 
   // Initialize conversation when opened with an idea
   useEffect(() => {
@@ -147,9 +149,13 @@ export const MarilunaIdeaSparringModal: React.FC<MarilunaIdeaSparringModalProps>
         content: response.content,
         timestamp: response.timestamp || new Date().toISOString(),
         ...(response.spokenBy ? { spokenBy: response.spokenBy } : {}),
-        ...(response.suggestedAction?.type === 'SAVE_NOTE' && typeof response.suggestedAction.payload?.text === 'string' && response.suggestedAction.payload.text.trim()
-          ? { saveNote: { text: response.suggestedAction.payload.text.trim().slice(0, 2000) } }
-          : {}),
+        ...(() => {
+          const action = response.suggestedAction;
+          if (action?.type !== 'SAVE_NOTE') return {};
+          const raw = Array.isArray(action.payload?.items) ? action.payload.items : [action.payload?.text];
+          const items = raw.filter((t: unknown): t is string => typeof t === 'string' && t.trim().length > 0).map((t: string) => t.trim().slice(0, 300)).slice(0, 12);
+          return items.length ? { saveNote: { items } } : {};
+        })(),
       };
       const completedThread = [...newThread, assistantMessage];
       setMessages(completedThread);
@@ -175,53 +181,31 @@ export const MarilunaIdeaSparringModal: React.FC<MarilunaIdeaSparringModalProps>
   const linkedProjects = (projects || []).filter((p) =>
     p.realm === 'mariluna' && ((p.ideaIds || []).includes(idea.id) || idea.connectedProjectId === p.id));
 
-  const handleSaveNote = (messageId: string, text: string) => {
-    const stamp = new Date().toLocaleDateString('nl-BE');
-    const line = `• ${text} (Jarvis, ${stamp})`;
+  const noteItems = (note?: SparringMessage['saveNote']) => (note?.items?.length ? note.items : note?.text ? [note.text] : []);
+
+  const handleSaveNote = (messageId: string, items: string[]) => {
+    const chosen = items.filter((_, idx) => !unchecked[`${messageId}:${idx}`]);
+    if (chosen.length === 0) return;
     let savedTo: string;
     if (linkedProjects.length > 0 && onSaveProject) {
       for (const project of linkedProjects) {
-        onSaveProject({ id: project.id, notes: project.notes?.trim() ? `${project.notes.trim()}\n${line}` : line });
+        onSaveProject({ id: project.id, ideaList: addIdeaItems(project.ideaList, chosen) });
       }
-      savedTo = `Project "${linkedProjects.map((p) => p.title).join('", "')}" → Project Notities`;
+      savedTo = `Project "${linkedProjects.map((p) => p.title).join('", "')}" → Ideeënlijst`;
     } else {
-      onSaveIdeaNotes(idea.id, idea.sparringNotes?.trim() ? `${idea.sparringNotes.trim()}\n${line}` : line);
-      savedTo = `Idee "${idea.title}" → Notities bij het idee (Braindump)`;
+      const lines = chosen.map((t) => `• ${t}`).join('\n');
+      onSaveIdeaNotes(idea.id, idea.sparringNotes?.trim() ? `${idea.sparringNotes.trim()}\n${lines}` : lines);
+      savedTo = `Idee "${idea.title}" → Braindump, "Sparringnotities lezen"`;
     }
-    const updated = messages.map((m) => (m.id === messageId && m.saveNote ? { ...m, saveNote: { ...m.saveNote, savedTo } } : m));
+    const label = `${chosen.length} ${chosen.length === 1 ? 'idee' : 'ideeën'} in ${savedTo}`;
+    const updated = messages.map((m) => (m.id === messageId && m.saveNote ? { ...m, saveNote: { ...m.saveNote, savedTo: label } } : m));
     setMessages(updated);
     onSaveSparringMessages(idea.id, updated);
-    setSavedNotice(`Bewaard in: ${savedTo}`);
+    setSavedNotice(`Bewaard: ${label}`);
     setTimeout(() => setSavedNotice(null), 5000);
   };
 
-  // Bewaar het gesprek: bij elk gekoppeld project (Project Notities), anders bij het idee.
-  const handleSaveAsIdeaNotes = () => {
-    const plain = (text: string) => parseChatText(text).map((seg) => seg.text).join('').trim();
-    const conversationSummary = messages
-      .filter((m) => m.role === 'assistant' && m.id !== 'sparring-init')
-      .map((m) => plain(m.content))
-      .filter(Boolean)
-      .join('\n\n');
-    if (!conversationSummary) {
-      setSavedNotice('Er is nog niets om te bewaren: Jarvis heeft nog niet geantwoord.');
-      setTimeout(() => setSavedNotice(null), 4000);
-      return;
-    }
-    const block = `[Sparring ${new Date().toLocaleDateString('nl-BE')}]\n${conversationSummary}`;
-    let where: string;
-    if (linkedProjects.length > 0 && onSaveProject) {
-      for (const project of linkedProjects) {
-        onSaveProject({ id: project.id, notes: project.notes?.trim() ? `${project.notes.trim()}\n\n${block}` : block });
-      }
-      where = `project "${linkedProjects.map((p) => p.title).join('", "')}" → Project Notities`;
-    } else {
-      onSaveIdeaNotes(idea.id, idea.sparringNotes?.trim() ? `${idea.sparringNotes.trim()}\n\n${block}` : block);
-      where = `idee "${idea.title}" → Braindump, tik op "Sparringnotities lezen"`;
-    }
-    setSavedNotice(`Gesprek bewaard in: ${where}`);
-    setTimeout(() => setSavedNotice(null), 6000);
-  };
+  const LIST_PROMPT = 'Zet de concrete ideeën uit ons gesprek kort op een lijstje, zodat ik ze kan bewaren.';
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1A1816]/50 backdrop-blur-xs p-3 sm:p-4">
@@ -308,15 +292,26 @@ export const MarilunaIdeaSparringModal: React.FC<MarilunaIdeaSparringModalProps>
                       : seg.italic ? <em key={i}>{seg.text}</em>
                         : <React.Fragment key={i}>{seg.text}</React.Fragment>)}</div>
                 </div>
-                {!isUser && msg.saveNote && (
-                  <div className="max-w-[88%] mt-2 rounded-xl border border-[#DDD5C7] bg-[#F8F5EE] p-3 text-xs">
-                    <p className="text-[#554C42] mb-2">“{msg.saveNote.text}”</p>
+                {!isUser && msg.saveNote && noteItems(msg.saveNote).length > 0 && (
+                  <div className="max-w-[88%] mt-2 rounded-xl border border-[#DDD5C7] bg-[#F8F5EE] p-3 text-xs space-y-2">
                     {msg.saveNote.savedTo ? (
-                      <p className="sparring-saved-to text-[#2E4F2C] font-medium">✓ Bewaard in: {msg.saveNote.savedTo}</p>
+                      <p className="sparring-saved-to text-[#2E4F2C] font-medium">✓ Bewaard: {msg.saveNote.savedTo}</p>
                     ) : (
-                      <button type="button" onClick={() => handleSaveNote(msg.id, msg.saveNote!.text)} className="sparring-save-note rounded-lg bg-[#5A3548] text-white px-3 py-1.5 font-medium hover:bg-[#70445A] transition cursor-pointer">
-                        {linkedProjects.length > 0 ? `Bewaar bij project "${linkedProjects[0].title}"` : 'Bewaar bij dit idee'}
-                      </button>
+                      <>
+                        <ul className="space-y-1">
+                          {noteItems(msg.saveNote).map((text, idx) => (
+                            <li key={idx}>
+                              <label className="flex items-start gap-2 text-[#554C42] cursor-pointer">
+                                <input type="checkbox" className="mt-0.5" checked={!unchecked[`${msg.id}:${idx}`]} onChange={() => setUnchecked((u) => ({ ...u, [`${msg.id}:${idx}`]: !u[`${msg.id}:${idx}`] }))} />
+                                <span>{text}</span>
+                              </label>
+                            </li>
+                          ))}
+                        </ul>
+                        <button type="button" onClick={() => handleSaveNote(msg.id, noteItems(msg.saveNote))} className="sparring-save-note rounded-lg bg-[#5A3548] text-white px-3 py-1.5 font-medium hover:bg-[#70445A] transition cursor-pointer">
+                          {linkedProjects.length > 0 ? `Zet op ideeënlijst van "${linkedProjects[0].title}"` : 'Bewaar bij dit idee'}
+                        </button>
+                      </>
                     )}
                   </div>
                 )}
@@ -355,12 +350,12 @@ export const MarilunaIdeaSparringModal: React.FC<MarilunaIdeaSparringModalProps>
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
             <button
               type="button"
-              onClick={handleSaveAsIdeaNotes}
+              onClick={() => handleSendPrompt(LIST_PROMPT)}
               className="flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#FFFFFF] border border-[#DDD4C5] text-[#2C2825] text-[11px] font-medium hover:bg-[#FAF8F3] transition shadow-2xs cursor-pointer"
-              title="Bewaar wat Jarvis zei bij het project (of bij het idee)"
+              title="Jarvis zet de ideeën uit dit gesprek op een lijstje; jij kiest wat je bewaart"
             >
               <Bookmark className="w-3 h-3 text-[#8C7654]" />
-              <span>{linkedProjects.length > 0 ? 'Bewaar gesprek bij project' : 'Bewaar gesprek bij idee'}</span>
+              <span>Ideeën oplijsten</span>
             </button>
 
             <button

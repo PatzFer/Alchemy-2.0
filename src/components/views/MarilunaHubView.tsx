@@ -809,6 +809,7 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
           ideas={ideas}
           contentPosts={contentPlan.posts}
           onSaveProject={onSaveProject || (() => {})}
+          onSaveIdea={onSaveIdea}
           onDeleteProject={onDeleteProject}
           onSaveTask={onSaveTask || (() => {})}
           onToggleTask={onToggleTask || (() => {})}
