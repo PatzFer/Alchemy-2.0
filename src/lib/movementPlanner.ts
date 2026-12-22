@@ -73,8 +73,11 @@ export function weekStart(today: string): string {
 const DAY_LETTERS = ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'];
 
 export interface WeekSummary {
-  days: { date: string; letter: string; minutes: number; isToday: boolean; isFuture: boolean; strength: boolean }[];
+  days: { date: string; letter: string; minutes: number; stepsMinutes: number; steps: number; isToday: boolean; isFuture: boolean; strength: boolean }[];
   minutes: number;
+  /** Minuten en stappen die uit je stappen komen (Wandelen (x stappen)). */
+  stepsMinutes: number;
+  steps: number;
   strengthCount: number;
   sessions: number;
 }
@@ -89,6 +92,8 @@ export function summarizeWeek(history: MovementSession[] = [], today: string): W
       date,
       letter,
       minutes: onDay.reduce((sum, s) => sum + minutesOf(s), 0),
+      stepsMinutes: onDay.filter((s) => s.stepsCount).reduce((sum, s) => sum + minutesOf(s), 0),
+      steps: onDay.reduce((sum, s) => sum + (s.stepsCount || 0), 0),
       isToday: date === today,
       isFuture: date > today,
       strength: onDay.some(isStrengthSession),
@@ -98,6 +103,8 @@ export function summarizeWeek(history: MovementSession[] = [], today: string): W
   return {
     days,
     minutes: days.reduce((sum, d) => sum + d.minutes, 0),
+    stepsMinutes: days.reduce((sum, d) => sum + d.stepsMinutes, 0),
+    steps: days.reduce((sum, d) => sum + d.steps, 0),
     strengthCount: inWeek.filter(isStrengthSession).length,
     sessions: inWeek.length,
   };

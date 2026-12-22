@@ -18,6 +18,7 @@ import {
   Sparkles,
   CheckSquare,
   Star,
+  Maximize2,
 } from 'lucide-react';
 import { Project, ProjectStatus, Task, Goal, Idea, ContentPost } from '../../types';
 import { filterProjectList, validateProjectInput } from '../../lib/projectList';
@@ -69,6 +70,7 @@ export const MarilunaProjectsSection: React.FC<MarilunaProjectsSectionProps> = (
 
   // Filter tab state
   const [statusFilter, setStatusFilter] = useState<'all' | ProjectStatus>('all');
+  const [notesFull, setNotesFull] = useState(false);
   const [projectSearch, setProjectSearch] = useState('');
   const [projectFormError, setProjectFormError] = useState<string | null>(null);
   
@@ -634,7 +636,7 @@ export const MarilunaProjectsSection: React.FC<MarilunaProjectsSectionProps> = (
                         : 'bg-[#FAF8F3] text-[#7A7167] hover:bg-[#EAE2D3]'
                     }`}
                   >
-                    {st.replace('_', ' ')}
+                    {({ planning: 'Planning', active: 'Actief', on_hold: 'Even pauze', completed: 'Afgerond', archived: 'Archief' } as Record<string, string>)[st] ?? st}
                   </button>
                 ))}
               </div>
@@ -983,9 +985,12 @@ export const MarilunaProjectsSection: React.FC<MarilunaProjectsSectionProps> = (
             {/* 4. NOTITIES                                              */}
             {/* ========================================================= */}
             <div className="space-y-2 pt-2">
-              <h3 className="font-serif text-base font-medium text-[#2C2825]">
-                {isNl ? 'Project Notities' : 'Project Notes'}
-              </h3>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-serif text-base font-medium text-[#2C2825]">Notities</h3>
+                <button type="button" id="notes-open-full" onClick={() => setNotesFull(true)} className="inline-flex items-center gap-1 rounded-full border border-[#DDD4C5] px-3 py-1 text-[11px] text-[#7A7167] hover:text-[#2C2825] cursor-pointer">
+                  <Maximize2 className="h-3 w-3" /> Groot openen
+                </button>
+              </div>
               <textarea
                 value={selectedProject.notes || ''}
                 onChange={(e) => {
@@ -995,9 +1000,31 @@ export const MarilunaProjectsSection: React.FC<MarilunaProjectsSectionProps> = (
                   });
                 }}
                 placeholder={isNl ? 'Voeg strategische notities, context of reflecties toe...' : 'Add strategic notes, context or reflections...'}
-                rows={3}
-                className="w-full px-3 py-2.5 rounded-xl bg-[#FFFFFF] border border-[#DDD4C5] text-xs text-[#2C2825] placeholder:text-[#A89F91] focus:outline-none focus:border-[#8C7654] resize-none"
+                rows={8}
+                className="w-full min-h-[10rem] px-3 py-2.5 rounded-xl bg-[#FFFFFF] border border-[#DDD4C5] text-xs leading-relaxed text-[#2C2825] placeholder:text-[#A89F91] focus:outline-none focus:border-[#8C7654] resize-y"
               />
+              <p className="text-[10px] text-[#A89F91]">Sleep het hoekje rechtsonder om het kader groter te maken, of tik op Groot openen.</p>
+              {notesFull && (
+                <div id="notes-full" className="fixed inset-0 z-[70] flex flex-col bg-[#1C191E]/95 p-3 sm:p-8" role="dialog" aria-label="Notities groot">
+                  <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-3 rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-4 sm:p-6">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <p className="text-[10px] uppercase tracking-widest text-[var(--text-muted)]">Notities</p>
+                        <h3 className="font-serif text-xl text-[var(--text-primary)]">{selectedProject.title}</h3>
+                      </div>
+                      <button type="button" id="notes-close-full" onClick={() => setNotesFull(false)} className="rounded-full bg-[var(--accent-secondary)] px-4 py-1.5 text-xs font-semibold text-[#1E1B1F] cursor-pointer">Klaar</button>
+                    </div>
+                    <textarea
+                      autoFocus
+                      value={selectedProject.notes || ''}
+                      onChange={(e) => onSaveProject({ ...selectedProject, notes: e.target.value })}
+                      placeholder="Schrijf hier alles wat je kwijt wil over dit project…"
+                      className="w-full flex-1 resize-none rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-2)] p-4 text-sm leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+                    />
+                    <p className="text-[11px] text-[var(--text-muted)]">Alles wordt meteen bewaard.</p>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Footer / Delete */}

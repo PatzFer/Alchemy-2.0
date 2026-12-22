@@ -134,10 +134,12 @@ export const MovementWeekPanel: React.FC<MovementWeekPanelProps> = ({
             <div key={day.date} className="flex-1 h-full flex flex-col items-center gap-1">
               <div className="w-full flex-1 flex items-end">
                 <div
-                  className={`w-full rounded-md ${day.minutes > 0 ? (day.strength ? 'bg-[#7C8C5A]' : 'bg-[#B59A6A]') : 'bg-[#EAE3D5]'}`}
+                  className={`week-bar w-full overflow-hidden rounded-md flex flex-col ${day.minutes > 0 ? (day.strength ? 'bg-[#7C8C5A]' : 'bg-[#B59A6A]') : 'bg-[#EAE3D5]'}`}
                   style={{ height: `${day.minutes > 0 ? Math.max(12, (day.minutes / maxDay) * 100) : 6}%` }}
-                  title={`${day.minutes} min`}
-                />
+                  title={day.steps ? `${day.minutes} min, waarvan ${day.stepsMinutes} min uit ${day.steps.toLocaleString('nl-BE')} stappen` : `${day.minutes} min`}
+                >
+                  {day.stepsMinutes > 0 && <div className="mt-auto w-full bg-[#7FA8C8]" style={{ height: `${(day.stepsMinutes / day.minutes) * 100}%` }} />}
+                </div>
               </div>
               <span className={`text-[10px] ${day.isToday ? 'font-semibold text-[#2C2825]' : 'text-[#8A8175]'}`}>{day.letter}</span>
             </div>
@@ -152,7 +154,10 @@ export const MovementWeekPanel: React.FC<MovementWeekPanelProps> = ({
           <div className="h-2 rounded-full bg-[#EAE3D5] overflow-hidden">
             <div className="h-full rounded-full bg-[#7C8C5A]" style={{ width: `${pct}%` }} />
           </div>
-          <p className="text-[10px] text-[#8A8175]">Groen = kracht of pilates, goud = de rest.</p>
+          {summary.steps > 0 && (
+            <p id="week-steps-line" className="text-xs text-[#4E6E86]">👣 {summary.steps.toLocaleString('nl-BE')} stappen deze week, telt mee als {summary.stepsMinutes} min wandelen.</p>
+          )}
+          <p className="text-[10px] text-[#8A8175]">Groen = kracht of pilates, blauw = je stappen, goud = de rest.</p>
         </div>
       </section>
 
