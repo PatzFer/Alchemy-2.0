@@ -1205,6 +1205,7 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
         contentPlan={contentPlan}
         projects={projects}
         goals={goals}
+        onSaveProject={onSaveProject}
         onSaveIdeaNotes={handleSaveIdeaNotes}
         onSaveSparringMessages={handleSaveSparringMessages}
         onParkIdea={handleParkIdea}

@@ -21,6 +21,7 @@ interface MarilunaIdeaSparringModalProps {
   projects: Project[];
   goals?: Goal[];
   onSaveIdeaNotes: (ideaId: string, notes: string) => void;
+  onSaveProject?: (project: Partial<Project>) => void;
   onSaveSparringMessages: (ideaId: string, messages: SparringMessage[]) => void;
   onConvertToContent: (idea: Idea, initialTitle?: string, initialNotes?: string) => void;
   onConvertToProject: (idea: Idea, initialTitle?: string, initialDescription?: string) => void;
@@ -34,6 +35,8 @@ interface SparringMessage {
   content: string;
   timestamp: string;
   spokenBy?: string;
+  /** Jarvis stelt voor iets te bewaren; pas na een tik gebeurt het echt. */
+  saveNote?: { text: string; savedTo?: string };
 }
 
 const STRATEGIC_PROMPTS = [
@@ -55,6 +58,7 @@ export const MarilunaIdeaSparringModal: React.FC<MarilunaIdeaSparringModalProps>
   contentPlan,
   projects,
   goals = [],
+  onSaveProject,
   onSaveIdeaNotes,
   onSaveSparringMessages,
   onConvertToContent,
@@ -143,6 +147,9 @@ export const MarilunaIdeaSparringModal: React.FC<MarilunaIdeaSparringModalProps>
         content: response.content,
         timestamp: response.timestamp || new Date().toISOString(),
         ...(response.spokenBy ? { spokenBy: response.spokenBy } : {}),
+        ...(response.suggestedAction?.type === 'SAVE_NOTE' && typeof response.suggestedAction.payload?.text === 'string' && response.suggestedAction.payload.text.trim()
+          ? { saveNote: { text: response.suggestedAction.payload.text.trim().slice(0, 2000) } }
+          : {}),
       };
       const completedThread = [...newThread, assistantMessage];
       setMessages(completedThread);
@@ -163,6 +170,30 @@ export const MarilunaIdeaSparringModal: React.FC<MarilunaIdeaSparringModalProps>
     }
   };
 
+
+  // Projecten waaraan dit idee gekoppeld is (via het project of via het idee zelf).
+  const linkedProjects = (projects || []).filter((p) =>
+    p.realm === 'mariluna' && ((p.ideaIds || []).includes(idea.id) || idea.connectedProjectId === p.id));
+
+  const handleSaveNote = (messageId: string, text: string) => {
+    const stamp = new Date().toLocaleDateString('nl-BE');
+    const line = `• ${text} (Jarvis, ${stamp})`;
+    let savedTo: string;
+    if (linkedProjects.length > 0 && onSaveProject) {
+      for (const project of linkedProjects) {
+        onSaveProject({ id: project.id, notes: project.notes?.trim() ? `${project.notes.trim()}\n${line}` : line });
+      }
+      savedTo = `Project "${linkedProjects.map((p) => p.title).join('", "')}" → Project Notities`;
+    } else {
+      onSaveIdeaNotes(idea.id, idea.sparringNotes?.trim() ? `${idea.sparringNotes.trim()}\n${line}` : line);
+      savedTo = `Idee "${idea.title}" → Notities bij het idee (Braindump)`;
+    }
+    const updated = messages.map((m) => (m.id === messageId && m.saveNote ? { ...m, saveNote: { ...m.saveNote, savedTo } } : m));
+    setMessages(updated);
+    onSaveSparringMessages(idea.id, updated);
+    setSavedNotice(`Bewaard in: ${savedTo}`);
+    setTimeout(() => setSavedNotice(null), 5000);
+  };
 
   // Save conversation insights into idea notes
   const handleSaveAsIdeaNotes = () => {
@@ -265,6 +296,18 @@ export const MarilunaIdeaSparringModal: React.FC<MarilunaIdeaSparringModalProps>
                       : seg.italic ? <em key={i}>{seg.text}</em>
                         : <React.Fragment key={i}>{seg.text}</React.Fragment>)}</div>
                 </div>
+                {!isUser && msg.saveNote && (
+                  <div className="max-w-[88%] mt-2 rounded-xl border border-[#DDD5C7] bg-[#F8F5EE] p-3 text-xs">
+                    <p className="text-[#554C42] mb-2">“{msg.saveNote.text}”</p>
+                    {msg.saveNote.savedTo ? (
+                      <p className="sparring-saved-to text-[#2E4F2C] font-medium">✓ Bewaard in: {msg.saveNote.savedTo}</p>
+                    ) : (
+                      <button type="button" onClick={() => handleSaveNote(msg.id, msg.saveNote!.text)} className="sparring-save-note rounded-lg bg-[#5A3548] text-white px-3 py-1.5 font-medium hover:bg-[#70445A] transition cursor-pointer">
+                        {linkedProjects.length > 0 ? `Bewaar bij project "${linkedProjects[0].title}"` : 'Bewaar bij dit idee'}
+                      </button>
+                    )}
+                  </div>
+                )}
                 {!isUser && msg.spokenBy && (
                   <span className="sparring-spoken-by text-[10px] text-[#7A7167] mt-1 px-1">{msg.spokenBy}</span>
                 )}
