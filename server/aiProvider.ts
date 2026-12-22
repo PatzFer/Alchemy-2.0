@@ -166,6 +166,7 @@ export const DEFAULT_AI_TIMEOUT_MS = 20_000;
 // browser never waits minutes for an answer. Each attempt gets the remaining budget.
 export const MAX_TOTAL_AI_DURATION_MS = 28_000;
 export const MAX_AI_RETRIES = 2;
+export const FIRST_ATTEMPT_MAX_MS = 9_000;
 // Gemini 503s indicate temporary service capacity pressure. Start with a meaningful
 // pause and use bounded exponential backoff rather than immediately repeating requests.
 export const DEFAULT_RETRY_BASE_DELAY_MS = 1_500;
@@ -434,7 +435,8 @@ async function executeGeminiWithResilience(
   const models = fallback ? [model, fallback] : [model];
   const totalMs = options.maxTotalMs && options.maxTotalMs > 0 ? options.maxTotalMs : Math.max(timeoutMs, MAX_TOTAL_AI_DURATION_MS);
   // Met een tweede model: de eerste poging mag niet het hele budget opeten.
-  const firstTimeoutMs = fallback ? Math.min(timeoutMs, Math.floor(totalMs * 0.55)) : timeoutMs;
+  // Een gezond Gemini-antwoord duurt een paar seconden; wie na ~9 s nog niets heeft, hangt meestal (503).
+  const firstTimeoutMs = fallback ? Math.min(timeoutMs, Math.floor(totalMs * 0.55), FIRST_ATTEMPT_MAX_MS) : timeoutMs;
 
   let lastReason: AiFailureReason = 'provider_error';
   let lastModel = model;

@@ -9,7 +9,8 @@ export interface ChatSegment {
 }
 
 export function parseChatText(input: string): ChatSegment[] {
-  const text = String(input ?? '');
+  // Citaatpijltjes ("> ") aan het begin van een regel zijn opmaak, geen tekst.
+  const text = String(input ?? '').replace(/^[ \t]*>[ \t]?/gm, '');
   const out: ChatSegment[] = [];
   const re = /\*\*([^*\n][^*\n]*?)\*\*|(?<![*\w])\*([^*\s][^*\n]*?)\*(?![*\w])/g;
   let last = 0;

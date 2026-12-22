@@ -17,3 +17,7 @@ test('gewone sterretjes en HTML blijven gewone tekst', () => {
   assert.deepEqual(parseChatText('**open zonder einde'), [{ text: '**open zonder einde' }]);
   assert.deepEqual(parseChatText(''), []);
 });
+
+test('quote arrows at the start of a line are not shown', () => {
+  assert.deepEqual(parseChatText('> *Citaat*\nGewoon'), [{ text: 'Citaat', italic: true }, { text: '\nGewoon' }]);
+});

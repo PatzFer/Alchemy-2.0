@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { Idea, ContentPlan, Project, Goal } from '../../types';
 import { sendChatMessage } from '../../lib/aiService';
+import { parseChatText } from '../../lib/chatText';
 
 interface MarilunaIdeaSparringModalProps {
   isOpen: boolean;
@@ -18,7 +19,7 @@ interface MarilunaIdeaSparringModalProps {
   idea: Idea | null;
   contentPlan: ContentPlan;
   projects: Project[];
-  goals: Goal[];
+  goals?: Goal[];
   onSaveIdeaNotes: (ideaId: string, notes: string) => void;
   onSaveSparringMessages: (ideaId: string, messages: SparringMessage[]) => void;
   onConvertToContent: (idea: Idea, initialTitle?: string, initialNotes?: string) => void;
@@ -32,6 +33,7 @@ interface SparringMessage {
   role: 'user' | 'assistant';
   content: string;
   timestamp: string;
+  spokenBy?: string;
 }
 
 const STRATEGIC_PROMPTS = [
@@ -52,7 +54,7 @@ export const MarilunaIdeaSparringModal: React.FC<MarilunaIdeaSparringModalProps>
   idea,
   contentPlan,
   projects,
-  goals,
+  goals = [],
   onSaveIdeaNotes,
   onSaveSparringMessages,
   onConvertToContent,
@@ -69,11 +71,7 @@ export const MarilunaIdeaSparringModal: React.FC<MarilunaIdeaSparringModalProps>
   // Initialize conversation when opened with an idea
   useEffect(() => {
     if (isOpen && idea) {
-      const initialGreeting = `Ik heb je idee **"${idea.title}"** scherp voor ogen. 
-${idea.content ? `\n> *${idea.content}*\n` : ''}
-${idea.contentPillar ? `Pijler: **${idea.contentPillar}**` : ''}
-
-Ik ben hier om met je mee te denken, verbanden te zoeken en ook eerlijk tegen te spreken waar dat helpt. We hoeven dit nog nergens naartoe te sturen. Wat houdt je op dit moment het meest bezig?`;
+      const initialGreeting = `Oké, "${idea.title}". Ik denk mee. Waar wil je beginnen: wat je ermee wil bereiken, wat nog wringt, of gewoon even hardop denken?`;
 
       setMessages(
         idea.sparringMessages && idea.sparringMessages.length > 0
@@ -116,100 +114,55 @@ Ik ben hier om met je mee te denken, verbanden te zoeken en ook eerlijk tegen te
     setInputText('');
     setIsThinking(true);
 
-    // Build STRICT Mariluna-only context. Zero personal domain / cycle / wellbeing data!
-    const context = {
-      activeIdea: {
-        id: idea.id,
-        title: idea.title,
-        content: idea.content,
-        pillar: idea.contentPillar,
-        status: idea.status,
-        tags: idea.tags,
-      },
-      contentPillars: contentPlan.pillars.map((p) => (typeof p === 'string' ? p : p.name)),
-      existingProjects: projects
-        .filter((p) => p.realm === 'mariluna')
-        .map((p) => ({ title: p.title, status: p.status })),
-      existingContentCount: contentPlan.posts.length,
-      recentContentTitles: contentPlan.posts.slice(-5).map((cp) => cp.title),
-      marilunaGoals: goals
-        .filter((g) => g.realm === 'mariluna')
-        .map((g) => ({ title: g.title, progress: g.progress })),
-      sparringRoleInstruction: `You are Patricia's thoughtful creative sparring partner and idea archivist for Mariluna.
-- Start with the thought she actually shares. It may be unfinished, playful, personal, intuitive or exploratory; do not force it into a business strategy.
-- Ask one useful question at a time when clarification would help. Help her explore, challenge assumptions kindly and distinguish a promising idea from one that needs more thought.
-- Notice possible links to existing Mariluna ideas, projects and content. Suggest combinations or a gentle reminder to revisit an older idea when relevant.
-- Offer possible next forms (keep as brainstorm, project, ritual/event, content, task) without assuming every idea must become social media content.
-- Social media is not the default destination. Only help prepare posts or formats when Patricia asks or clearly chooses that route.
-- Do not invent Mariluna values or pillars. They have not yet been fully defined; ask rather than assume.
-- Be honest, warm, imaginative and grounded. Avoid generic marketing jargon and empty praise.
-- NEVER mention or leak personal domain data (cycle, personal health, measurements, personal style).`,
-    };
-
-    const historyPayload = newThread.map((m) => ({
-      role: m.role,
-      content: m.content,
-    }));
-
     try {
+      // Alleen Mariluna-gegevens. De server zet Jarvis zelf in sparmodus (mode: 'sparring').
+      const today = new Date();
+      const context = {
+        currentDate: `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`,
+        activeWorld: 'mariluna',
+        activeContextItem: {
+          type: 'idea',
+          mode: 'sparring',
+          id: idea.id,
+          title: idea.title,
+          content: idea.content,
+          pillar: idea.contentPillar,
+          status: idea.status,
+          tags: idea.tags,
+          realm: 'mariluna',
+          existingProjects: (projects || []).filter((p) => p.realm === 'mariluna').map((p) => p.title).slice(0, 15),
+          marilunaGoals: (goals || []).filter((g) => g.realm === 'mariluna').map((g) => g.title).slice(0, 10),
+          contentPillars: (contentPlan?.pillars || []).map((p: any) => (typeof p === 'string' ? p : p?.name)).filter(Boolean),
+        },
+      };
+      const historyPayload = newThread.slice(-12).map((m) => ({ role: m.role, content: m.content }));
       const response = await sendChatMessage(historyPayload, context, 'mariluna');
-      setIsThinking(false);
       const assistantMessage: SparringMessage = {
         id: response.id || 'ast-' + Date.now(),
         role: 'assistant',
         content: response.content,
         timestamp: response.timestamp || new Date().toISOString(),
+        ...(response.spokenBy ? { spokenBy: response.spokenBy } : {}),
       };
       const completedThread = [...newThread, assistantMessage];
       setMessages(completedThread);
       onSaveSparringMessages(idea.id, completedThread);
     } catch (err) {
       console.error('Sparring error:', err);
-      setIsThinking(false);
-      // Fallback response with genuine strategic insight
       const fallbackMessage: SparringMessage = {
         id: 'ast-' + Date.now(),
         role: 'assistant',
-        content: generateLocalSparringResponse(idea, promptToSend),
+        content: 'Jarvis is even niet bereikbaar. Je vraag staat hierboven; probeer het zo nog eens.',
         timestamp: new Date().toISOString(),
       };
       const completedThread = [...newThread, fallbackMessage];
       setMessages(completedThread);
       onSaveSparringMessages(idea.id, completedThread);
+    } finally {
+      setIsThinking(false);
     }
   };
 
-  // Helper for grounded fallback sparring when offline or before API key entered
-  const generateLocalSparringResponse = (currentIdea: Idea, prompt: string): string => {
-    const title = currentIdea.title;
-    if (prompt.includes('Challenge')) {
-      return `Strategische challenge op **"${title}"**:
-1. **Het risico op herhaling**: Is deze invalshoek echt onderscheidend voor Mariluna, of voelt het als advies dat elke creatieve studio zou kunnen geven?
-2. **De kernspanning**: Wat is het taboe of de tegenintuïtieve waarheid hier? Een lezer blijft alleen hangen als je een gangbare aanname doorbreekt.
-3. **Conversie & relevantie**: Waar leidt dit idee uiteindelijk naartoe? Versterkt het je gezag of voelt het puur als 'ruis' op de tijdlijn?`;
-    }
-    if (prompt.includes('contentreeks') || prompt.includes('5 mogelijke posts')) {
-      return `Hier is een gerichte 5-delige contentreeks rondom **"${title}"**:
-- **Post 1 (De Prikkel)**: Het ongemakkelijke inzicht over dit thema. *(Format: Carousel)*
-- **Post 2 (De Fout)**: Waarom de standaardoplossing meestal averechts werkt. *(Format: Essay / Tekstpost)*
-- **Post 3 (Achter de schermen)**: Hoe wij dit binnen Mariluna concreet aanpakken. *(Format: Reel / Story)*
-- **Post 4 (De Methode)**: 3 heldere principes die direct soevereiniteit teruggeven. *(Format: Carousel)*
-- **Post 5 (De Uitnodiging)**: Verbinding maken met je aanbod of diepere samenwerking. *(Format: Newsletter / Journal)*`;
-    }
-    if (prompt.includes('groter project')) {
-      return `Ja, **"${title}"** heeft de signatuur van een overkoepelend project. 
-In plaats van eenmalige content kun je dit structureren als:
-- Een exclusieve workshop of client masterclass
-- Een signature methodiek voor je branding
-- Een diepgaand redactioneel dossier (whitepaper / journal serie)
-Wil je dat we hier een formeel **Project** van maken zodat je er taken en deliverables aan kunt koppelen?`;
-    }
-    return `Laten we **"${title}"** eerst rustig onderzoeken.
-
-Wat ik er voorlopig in zie, is een gedachte die nog ruimte mag krijgen. We hoeven er niet meteen een aanbod, project of contentstuk van te maken.
-
-Misschien helpt deze vraag om een laag dieper te gaan: wat maakt dit idee voor jou interessant — het gevoel erachter, de mogelijkheid die je erin ziet, of iets wat je nog niet helemaal kunt benoemen?`;
-  };
 
   // Save conversation insights into idea notes
   const handleSaveAsIdeaNotes = () => {
@@ -307,8 +260,14 @@ Misschien helpt deze vraag om een laag dieper te gaan: wat maakt dit idee voor j
                       : 'bg-[#FFFFFF] text-[#2C2825] border border-[#EAE3D5] rounded-tl-xs shadow-xs'
                   }`}
                 >
-                  <div className="whitespace-pre-wrap">{msg.content}</div>
+                  <div className="whitespace-pre-wrap">{isUser ? msg.content : parseChatText(msg.content).map((seg, i) =>
+                    seg.bold ? <strong key={i} className="font-semibold">{seg.text}</strong>
+                      : seg.italic ? <em key={i}>{seg.text}</em>
+                        : <React.Fragment key={i}>{seg.text}</React.Fragment>)}</div>
                 </div>
+                {!isUser && msg.spokenBy && (
+                  <span className="sparring-spoken-by text-[10px] text-[#7A7167] mt-1 px-1">{msg.spokenBy}</span>
+                )}
               </div>
             );
           })}
@@ -316,7 +275,7 @@ Misschien helpt deze vraag om een laag dieper te gaan: wat maakt dit idee voor j
           {isThinking && (
             <div className="flex items-center gap-2 text-xs text-[#8C7654] italic p-2">
               <Sparkles className="w-3.5 h-3.5 animate-spin" />
-              <span>Alchemy reflecteert strategisch op je idee...</span>
+              <span>Jarvis denkt mee… even geduld.</span>
             </div>
           )}
 
