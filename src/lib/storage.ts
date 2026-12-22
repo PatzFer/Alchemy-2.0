@@ -30,7 +30,9 @@ import {
   IntegrationsState,
   BrainState,
   MarilunaCompass,
+  MarilunaEnergyState,
 } from '../types';
+import { normalizeEnergyState } from './marilunaEnergy';
 import { DEFAULT_NOTIFICATION_SETTINGS } from './notificationEngine';
 import { EMPTY_WELLBEING_STATE } from './wellbeingData';
 import { DEFAULT_FOUNDATION_DATA } from './foundationDefaults';
@@ -107,6 +109,8 @@ export interface AppState {
   marilunaClients?: MarilunaClient[];
   /** Mariluna-kompas: antwoorden en kaart. */
   marilunaCompass?: MarilunaCompass;
+  /** Energie-check per beurs, sessie, product. */
+  marilunaEnergy?: MarilunaEnergyState;
   integrations: IntegrationsState;
   brain?: BrainState;
 }
@@ -401,6 +405,7 @@ export function loadState(): AppState {
         },
       },
       marilunaClients: parsed.marilunaClients || [],
+      marilunaEnergy: parsed.marilunaEnergy ? normalizeEnergyState(parsed.marilunaEnergy) : undefined,
       marilunaCompass: parsed.marilunaCompass && typeof parsed.marilunaCompass === 'object' && parsed.marilunaCompass.answers ? parsed.marilunaCompass : undefined,
       marilunaAdmin: {
         items: parsed.marilunaAdmin?.items || [],

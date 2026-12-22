@@ -9,6 +9,7 @@ import {
   Briefcase,
   CheckSquare,
   Archive,
+  Trash2,
   ChevronDown,
   ChevronUp,
   Heart,
@@ -68,6 +69,7 @@ interface MarilunaIdeaSanctuaryProps {
   tasks: Task[];
   onSaveIdea: (idea: Partial<Idea>) => void;
   onArchiveIdea?: (ideaId: string) => void;
+  onDeleteIdea?: (ideaId: string) => void;
   /** Moves a thought that turns out to be private out of Mariluna into Privé. */
   onMoveToPrive?: (idea: Idea) => void;
   onOpenSparring: (idea: Idea) => void;
@@ -84,6 +86,7 @@ export const MarilunaIdeaSanctuary: React.FC<MarilunaIdeaSanctuaryProps> = ({
   tasks,
   onSaveIdea,
   onArchiveIdea,
+  onDeleteIdea,
   onMoveToPrive,
   onOpenSparring,
   onConvertToContent,
@@ -167,7 +170,8 @@ export const MarilunaIdeaSanctuary: React.FC<MarilunaIdeaSanctuaryProps> = ({
     });
   }, [marilunaIdeas, statusFilter, pillarFilter, projectFilter, searchQuery]);
 
-  const handleCreateIdea = (e: React.FormEvent) => {
+  // Bewaren mag zonder te sparren; sparren is een aparte knop.
+  const handleCreateIdea = (e: React.FormEvent, thenSpar = false) => {
     e.preventDefault();
     if (!title.trim() && !content.trim()) return;
 
@@ -194,8 +198,8 @@ export const MarilunaIdeaSanctuary: React.FC<MarilunaIdeaSanctuaryProps> = ({
     };
 
     onSaveIdea(newIdea);
-    // Open the sparring space immediately so a raw thought can naturally become a conversation.
-    onOpenSparring(newIdea as Idea);
+    if (thenSpar) onOpenSparring(newIdea as Idea);
+    else { setJustSaved(ideaTitle); setTimeout(() => setJustSaved(null), 3000); }
 
     // Reset capture form
     setTitle('');
@@ -206,6 +210,8 @@ export const MarilunaIdeaSanctuary: React.FC<MarilunaIdeaSanctuaryProps> = ({
     setNotes('');
     setShowOptionalFields(false);
   };
+
+  const [justSaved, setJustSaved] = useState<string | null>(null);
 
   const handleUpdateStatus = (ideaId: string, newStatus: IdeaStatus) => {
     const existing = ideas.find((i) => i.id === ideaId);
@@ -375,15 +381,27 @@ export const MarilunaIdeaSanctuary: React.FC<MarilunaIdeaSanctuaryProps> = ({
 
           <div className="flex justify-between items-center pt-1 border-t border-[#EDE4D5]">
             <span className="text-[11px] text-[#7A7167]">
-              {isNl ? 'Dump je gedachte. Daarna kun je meteen verder sparren.' : 'Drop your thought. Then start sparring right away.'}
+              {justSaved ? <span className="idea-just-saved text-[#2E4F2C] font-medium">✓ "{justSaved}" staat in je braindump.</span> : 'Dump je gedachte. Sparren kan nu of later.'}
             </span>
-            <button
-              type="submit"
-              disabled={!title.trim() && !content.trim()}
-              className="px-5 py-2 rounded-full bg-[#2C2825] text-[#FAF8F3] text-xs font-medium hover:bg-[#433D37] transition shadow-xs cursor-pointer disabled:opacity-40"
-            >
-              {isNl ? 'Bewaar & sparren met Jarvis' : 'Save & think with Jarvis'}
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="submit"
+                id="idea-save-only"
+                disabled={!title.trim() && !content.trim()}
+                className="px-4 py-2 rounded-full border border-[#2C2825] text-[#2C2825] text-xs font-medium hover:bg-[#EFE8DC] transition cursor-pointer disabled:opacity-40"
+              >
+                Bewaar
+              </button>
+              <button
+                type="button"
+                id="idea-save-spar"
+                disabled={!title.trim() && !content.trim()}
+                onClick={(e) => handleCreateIdea(e, true)}
+                className="px-4 py-2 rounded-full bg-[#2C2825] text-[#FAF8F3] text-xs font-medium hover:bg-[#433D37] transition shadow-xs cursor-pointer disabled:opacity-40"
+              >
+                Bewaar & spar met Jarvis
+              </button>
+            </div>
           </div>
         </form>
       </div>
@@ -412,7 +430,7 @@ export const MarilunaIdeaSanctuary: React.FC<MarilunaIdeaSanctuaryProps> = ({
           >
             <option value="all">{isNl ? 'Alle statussen' : 'All statuses'}</option>
             <option value="new">Nieuw</option>
-            <option value="exploring">EXPLORING</option>
+            <option value="exploring">Aan het verkennen</option>
             <option value="developing">In uitwerking</option>
             <option value="ready_to_use">Klaar</option>
             <option value="parked">Geparkeerd</option>
@@ -496,13 +514,13 @@ export const MarilunaIdeaSanctuary: React.FC<MarilunaIdeaSanctuaryProps> = ({
                         onChange={(e) => handleUpdateStatus(idea.id, e.target.value as IdeaStatus)}
                         className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#EFE8DC] border border-[#DDD4C5] text-[#554C42] cursor-pointer"
                       >
-                        <option value="new">NEW (Nieuw)</option>
-                        <option value="exploring">EXPLORING</option>
-                        <option value="developing">DEVELOPING</option>
-                        <option value="ready_to_use">READY TO USE</option>
-                        <option value="parked">PARKED</option>
-                        <option value="converted">CONVERTED</option>
-                        <option value="archived">ARCHIVED</option>
+                        <option value="new">Nieuw</option>
+                        <option value="exploring">Aan het verkennen</option>
+                        <option value="developing">In uitwerking</option>
+                        <option value="ready_to_use">Klaar om te gebruiken</option>
+                        <option value="parked">Geparkeerd</option>
+                        <option value="converted">Omgezet</option>
+                        <option value="archived">Gearchiveerd</option>
                       </select>
 
                       {idea.contentPillar && (
@@ -671,6 +689,16 @@ export const MarilunaIdeaSanctuary: React.FC<MarilunaIdeaSanctuaryProps> = ({
                         title="Archiveer idee"
                       >
                         <Archive className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                    {onDeleteIdea && (
+                      <button
+                        type="button"
+                        onClick={() => { if (window.confirm(`"${idea.title}" echt verwijderen? Dit kan je niet ongedaan maken.`)) onDeleteIdea(idea.id); }}
+                        className="idea-delete p-1 text-[#9A9084] hover:text-[#9E362A] transition cursor-pointer"
+                        title="Verwijder idee"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     )}
                   </div>

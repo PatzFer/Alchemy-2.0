@@ -9,11 +9,12 @@ import {
   Clock,
   Bookmark,
 } from 'lucide-react';
-import { Idea, ContentPlan, Project, Goal, MarilunaCompass } from '../../types';
+import { Idea, ContentPlan, Project, Goal, MarilunaCompass, MarilunaEnergyState } from '../../types';
 import { sendChatMessage } from '../../lib/aiService';
 import { parseChatText } from '../../lib/chatText';
 import { addIdeaItems } from '../../lib/projectIdeaList';
 import { compassForJarvis } from '../../lib/marilunaCompass';
+import { energyForJarvis } from '../../lib/marilunaEnergy';
 
 interface MarilunaIdeaSparringModalProps {
   isOpen: boolean;
@@ -23,6 +24,7 @@ interface MarilunaIdeaSparringModalProps {
   projects: Project[];
   goals?: Goal[];
   compass?: MarilunaCompass;
+  energy?: MarilunaEnergyState;
   onSaveIdeaNotes: (ideaId: string, notes: string) => void;
   onSaveProject?: (project: Partial<Project>) => void;
   onSaveSparringMessages: (ideaId: string, messages: SparringMessage[]) => void;
@@ -62,6 +64,7 @@ export const MarilunaIdeaSparringModal: React.FC<MarilunaIdeaSparringModalProps>
   projects,
   goals = [],
   compass,
+  energy,
   onSaveProject,
   onSaveIdeaNotes,
   onSaveSparringMessages,
@@ -143,6 +146,7 @@ export const MarilunaIdeaSparringModal: React.FC<MarilunaIdeaSparringModalProps>
           marilunaGoals: (goals || []).filter((g) => g.realm === 'mariluna').map((g) => g.title).slice(0, 10),
           contentPillars: (contentPlan?.pillars || []).map((p: any) => (typeof p === 'string' ? p : p?.name)).filter(Boolean),
           ...(compassForJarvis(compass) ? { compass: compassForJarvis(compass) } : {}),
+          ...(energyForJarvis(energy, new Date().toISOString().slice(0, 10)) ? { energyCheck: energyForJarvis(energy, new Date().toISOString().slice(0, 10)) } : {}),
         },
       };
       const historyPayload = newThread.slice(-12).map((m) => ({ role: m.role, content: m.content }));

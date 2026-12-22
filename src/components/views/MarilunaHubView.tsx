@@ -28,6 +28,7 @@ import {
   MarilunaOffering,
   Language,
   MarilunaCompass,
+  MarilunaEnergyState,
 } from '../../types';
 import { MarilunaContentSection } from '../mariluna/MarilunaContentSection';
 import { MarilunaIdeaSanctuary } from '../mariluna/MarilunaIdeaSanctuary';
@@ -35,6 +36,7 @@ import { MarilunaWeekFocusCard } from '../mariluna/MarilunaWeekFocusCard';
 import type { CycleHint } from '../MoonRhythmStrip';
 import { MarilunaIdeaSparringModal } from '../mariluna/MarilunaIdeaSparringModal';
 import { MarilunaCompassSection } from '../mariluna/MarilunaCompassSection';
+import { MarilunaEnergySection } from '../mariluna/MarilunaEnergySection';
 import { MarilunaProjectsSection } from '../mariluna/MarilunaProjectsSection';
 import { MarilunaStrategySection } from '../mariluna/MarilunaStrategySection';
 import {
@@ -72,9 +74,12 @@ interface MarilunaHubViewProps {
   initialSubTab?: MarilunaSubTab;
   onSaveIdea?: (idea: Partial<Idea>) => void;
   onArchiveIdea?: (ideaId: string) => void;
+  onDeleteIdea?: (ideaId: string) => void;
   onConvertToProject?: (ideaId: string) => void;
   goals?: Goal[];
   compass?: MarilunaCompass;
+  energy?: MarilunaEnergyState;
+  onUpdateEnergy?: (energy: MarilunaEnergyState) => void;
   onUpdateCompass?: (compass: MarilunaCompass) => void;
   onSaveGoal?: (goal: Partial<Goal>) => void;
   onDeleteGoal?: (goalId: string) => void;
@@ -102,9 +107,12 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
   cycleHint,
   initialSubTab,
   onArchiveIdea,
+  onDeleteIdea,
   onConvertToProject,
   goals = [],
   compass,
+  energy,
+  onUpdateEnergy,
   onUpdateCompass,
   onSaveGoal,
   onDeleteGoal,
@@ -142,7 +150,7 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
     { id: 'compass', label: 'Kompas', icon: Compass },
     { id: 'brainstorm', label: 'Ideeën', icon: Lightbulb },
     { id: 'projects', label: 'Nu bezig', icon: Briefcase },
-    { id: 'offerings', label: 'Aanbod', icon: Package }
+    { id: 'offerings', label: 'Aanbod & energie', icon: Package }
   ];
 
   // Content post modal state
@@ -664,6 +672,7 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
           tasks={tasks}
           onSaveIdea={onSaveIdea || (() => {})}
           onArchiveIdea={onArchiveIdea}
+          onDeleteIdea={onDeleteIdea}
           onMoveToPrive={(idea) => onSaveIdea?.({
             id: idea.id,
             realm: 'personal',
@@ -687,6 +696,7 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
       {/* ============================================================ */}
       {activeSubTab === 'offerings' && (
         <div className="space-y-5">
+          <MarilunaEnergySection energy={energy} onUpdate={onUpdateEnergy || (() => {})} />
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h2 className="font-serif text-xl font-normal text-[var(--text-primary)]">
@@ -1020,6 +1030,7 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
         projects={projects}
         goals={goals}
         compass={compass}
+        energy={energy}
         onSaveProject={onSaveProject}
         onSaveIdeaNotes={handleSaveIdeaNotes}
         onSaveSparringMessages={handleSaveSparringMessages}

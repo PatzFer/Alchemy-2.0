@@ -1658,3 +1658,26 @@ export interface MarilunaCompass {
   answers: Record<string, CompassAnswer>;
   card?: MarilunaCompassCard;
 }
+
+/** Energie-check (Mariluna): wat bracht iets op, en hoe voelde je je erna? */
+export type EnergyKind = 'beurs' | 'sessie' | 'workshop' | 'product' | 'anders';
+
+export interface MarilunaEnergyEntry {
+  id: string;
+  date: string;
+  kind: EnergyKind;
+  title: string;
+  /** Opbrengst in euro. */
+  revenue?: number;
+  /** Uren werk, inclusief voorbereiding. */
+  hours?: number;
+  /** -2 (leeg) … 2 (vol energie). */
+  energy: -2 | -1 | 0 | 1 | 2;
+  note?: string;
+}
+
+export interface MarilunaEnergyState {
+  entries: MarilunaEnergyEntry[];
+  /** Eigen grens: hoogstens zoveel per maand, per soort. */
+  limits: Partial<Record<EnergyKind, number>>;
+}

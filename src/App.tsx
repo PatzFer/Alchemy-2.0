@@ -730,6 +730,14 @@ export default function App() {
     }));
   };
 
+  const handleDeleteIdea = (ideaId: string) => {
+    setState((prev) => ({
+      ...prev,
+      ideas: prev.ideas.filter((i) => i.id !== ideaId),
+      projects: prev.projects.map((p) => (p.ideaIds?.includes(ideaId) ? { ...p, ideaIds: p.ideaIds.filter((id) => id !== ideaId) } : p)),
+    }));
+  };
+
   const handleArchiveIdea = (ideaId: string) => {
     setState((prev) => ({
       ...prev,
@@ -1438,6 +1446,7 @@ export default function App() {
             ideas={state.ideas}
             onSaveIdea={handleSaveIdea}
             onArchiveIdea={handleArchiveIdea}
+            onDeleteIdea={handleDeleteIdea}
             onConvertToProject={handleConvertToProject}
             goals={state.goals}
             onSaveGoal={handleSaveGoal}
@@ -1446,6 +1455,8 @@ export default function App() {
             offerings={state.marilunaOfferings}
             onUpdateOfferings={(offerings) => setState((prev) => ({ ...prev, marilunaOfferings: offerings }))}
             compass={state.marilunaCompass}
+            energy={state.marilunaEnergy}
+            onUpdateEnergy={(energy) => setState((prev) => ({ ...prev, marilunaEnergy: energy }))}
             onUpdateCompass={(compass) => setState((prev) => ({ ...prev, marilunaCompass: compass }))}
             onOpenAssistantWithPrompt={openAssistantWithPrompt}
             lang={state.foundation?.aboutYou?.preferredLanguage || 'nl'}
