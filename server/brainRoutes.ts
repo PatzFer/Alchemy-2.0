@@ -12,6 +12,8 @@ import {
 import { classifyIntent, buildIntentAwareResponse, isDutchMessage } from "./brainEngine";
 import { requireAppAuth, requireAiRateLimit, securityVault } from "./security";
 import { COMPASS_QUESTIONS, sanitizeCompassCard } from "../src/lib/marilunaCompass";
+import { DEFAULT_STRATEGY_MODEL, MemoryBudgetStore, SupabaseBudgetStore, strategyMonthlyLimit, takeStrategyCall, type BudgetStore } from "./aiBudget";
+import { readSupabaseServerConfig } from "./supabasePersistence";
 
 const router = Router();
 
@@ -668,6 +670,105 @@ STRIKT JSON: {"wel":["..."],"nietMeer":["..."],"voorWie":"...","waarom":"...","g
   } catch (err: unknown) {
     console.error("Compass error:", err instanceof Error ? err.name : "UnknownError");
     return res.status(502).json({ error: 'Dat lukte even niet. Je antwoorden zijn wel bewaard.' });
+  }
+});
+
+/**
+ * POST /api/brain/project-steps
+ * Strategisch stappenplan voor één project. Gebruikt Claude Sonnet zolang het maandbudget het toelaat,
+ * daarna de gewone AI. Alleen Mariluna-gegevens.
+ */
+const memoryBudget = new MemoryBudgetStore();
+function budgetStore(): BudgetStore {
+  try {
+    const config = readSupabaseServerConfig();
+    return config ? new SupabaseBudgetStore(config) : memoryBudget;
+  } catch {
+    return memoryBudget;
+  }
+}
+
+export interface PlannedStep { title: string; minutes: number; why?: string }
+export function sanitizeSteps(raw: unknown): PlannedStep[] {
+  const list = (raw && typeof raw === 'object' ? (raw as Record<string, unknown>).steps : null);
+  if (!Array.isArray(list)) return [];
+  return list.map((x) => {
+    const o = (x && typeof x === 'object' ? x : {}) as Record<string, unknown>;
+    const title = shortText(typeof o.title === 'string' ? o.title.replace(/\*\*/g, '') : o.title, 120);
+    const minutes = Math.round(Number(o.minutes));
+    const why = shortText(o.why, 160);
+    return title ? { title, minutes: Number.isFinite(minutes) ? Math.max(15, Math.min(90, minutes)) : 30, ...(why ? { why } : {}) } : null;
+  }).filter((x): x is PlannedStep => !!x).slice(0, 8);
+}
+
+router.post("/project-steps", requireAppAuth, requireAiRateLimit, async (req: Request, res: Response) => {
+  try {
+    const permissions = securityVault.getPermissions();
+    if (!permissions.allowMarilunaDataToAI) {
+      return res.status(403).json({ error: 'Jarvis mag nog niet meekijken in Mariluna. Zet dat aan bij Instellingen.' });
+    }
+    const b = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const title = shortText(b.title, 120);
+    if (!title) return res.status(400).json({ error: 'Geef het project eerst een naam.' });
+    const facts = {
+      project: title,
+      omschrijving: shortText(b.description, 800) || '',
+      deadline: shortText(b.deadline, 10) || '',
+      vandaag: shortText(b.today, 10) || '',
+      alGedaan: textList(b.doneSteps, 15, 120),
+      nogOpen: textList(b.openSteps, 15, 120),
+      ideeenlijst: textList(b.ideaList, 10, 160),
+      kompas: b.compass && typeof b.compass === 'object' ? b.compass : undefined,
+      energie: b.energy && typeof b.energy === 'object' ? b.energy : undefined,
+      tijdPerWeek: 'werkt di, wo, vr; Mariluna past in een paar korte blokjes per week, niet op zondag',
+    };
+    const prompt = `Je bent Jarvis: de nuchtere, strategische vriendin en zakenpartner van een vrouw die haar bedrijf Mariluna (spiritueel én wetenschappelijk) rustig en goed opbouwt naast haar werk.
+OPDRACHT: maak het eerstvolgende stappenplan voor dit project, zodat ze niet meer hoeft na te denken over wat nu.
+- 4 tot 8 stappen, in de juiste volgorde, elk één concrete handeling die ze in één keer kan doen (15 tot 90 minuten).
+- Begin met een werkwoord, kort (max 10 woorden), geen jargon, geen asterisken.
+- Slim en strategisch: eerst wat het meeste risico wegneemt (bv. testen of mensen het willen) vóór veel bouwen. Houd rekening met de deadline, het kompas (wat ze wel en niet meer wil, haar grenzen) en de energiecijfers als die er zijn.
+- Herhaal geen stappen die al gedaan of al open staan; bouw erop verder.
+- why: één korte zin waarom deze stap nu.
+- advice: één of twee zinnen eerlijk advies over het project als geheel (mag kritisch, vriendelijk).
+STRIKT JSON: {"steps":[{"title":"...","minutes":30,"why":"..."}],"advice":"..."}`;
+    const messages = [
+      { role: 'system' as const, content: prompt },
+      { role: 'user' as const, content: JSON.stringify(facts) },
+    ];
+
+    const limit = strategyMonthlyLimit();
+    const budget = process.env.ANTHROPIC_API_KEY?.trim() ? await takeStrategyCall(budgetStore(), limit) : { allowed: false, used: 0, limit };
+    let result = budget.allowed
+      ? await requestConfiguredAiResponse(messages, { provider: 'anthropic-server', anthropicModel: process.env.ANTHROPIC_STRATEGY_MODEL || DEFAULT_STRATEGY_MODEL, responseFormat: 'json', maxOutputTokens: 4096, timeoutMs: 45_000 })
+      : null;
+    if (!result?.available || !result.text) {
+      if (permissions.activeAiProvider === 'local-rules') return res.status(503).json({ error: 'Jarvis staat op lokaal, dus hij kan nu geen plan maken.' });
+      result = await requestConfiguredAiResponse(messages, {
+        provider: permissions.activeAiProvider,
+        geminiApiKey: process.env.GEMINI_API_KEY,
+        geminiModel: process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL,
+        openAiApiKey: process.env.OPENAI_API_KEY,
+        openAiModel: process.env.OPENAI_MODEL,
+        temperature: 0.4,
+        responseFormat: 'json',
+      });
+    }
+    if (!result.available || !result.text) {
+      const failure = formatAiFailureResponse(result.reason, { providerLabel: providerLabel(permissions.activeAiProvider), language: 'nl', target: 'query' });
+      return res.status(failure.statusCode).json({ error: failure.message, providerStatus: result.reason });
+    }
+    const parsed = parseAiJsonResponse<Record<string, unknown>>(result.text);
+    const steps = sanitizeSteps(parsed);
+    if (steps.length < 2) return res.status(502).json({ error: 'Jarvis gaf een onvolledig plan. Probeer het zo nog eens.' });
+    return res.json({
+      steps,
+      advice: shortText(parsed?.advice, 400) || '',
+      provider: result.provider, model: result.model, reserve: !!result.fallbackFrom,
+      budget: { used: budget.used, limit: budget.limit, strong: budget.allowed && result.provider === 'anthropic-server' },
+    });
+  } catch (err: unknown) {
+    console.error("Project steps error:", err instanceof Error ? err.name : "UnknownError");
+    return res.status(502).json({ error: 'Het stappenplan lukte even niet. Probeer het zo nog eens.' });
   }
 });
 

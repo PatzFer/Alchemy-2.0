@@ -41,6 +41,10 @@ interface TodayDashboardViewProps {
   onOpenWater?: () => void;
   /** Move a task to tomorrow: nothing is ever "late", it simply moves. */
   onPostponeTasks?: (ids: string[]) => void;
+  /** Eén taak naar de eerstvolgende goede dag (de planner kiest). */
+  onMoveTask?: (id: string) => void;
+  /** Kaart 'Plan mijn week'. */
+  weekPlan?: React.ReactNode;
   /** Dagritueel-kaart (alleen Privé). */
   ritual?: React.ReactNode;
   /** Vaste werkdagen, voor de bewaker. */
@@ -57,7 +61,7 @@ const localDate = () => {
 };
 
 export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
-  tasks, events, activeWorld, onToggleTask, onOpenTasks, onOpenCalendar, onOpenJarvis, ideas = [], onOpenMariluna, onOpenRhythm, onAskWatNu, todayCheckIn, onOpenCheckIn, reviewInvite, onOpenReview, weekChoices, onToggleChoice, body, onAddWater, onOpenFood, onOpenMovement, onOpenWater, onPostponeTasks, ritual, workSchedule, lang = 'nl'
+  tasks, events, activeWorld, onToggleTask, onOpenTasks, onOpenCalendar, onOpenJarvis, ideas = [], onOpenMariluna, onOpenRhythm, onAskWatNu, todayCheckIn, onOpenCheckIn, reviewInvite, onOpenReview, weekChoices, onToggleChoice, body, onAddWater, onOpenFood, onOpenMovement, onOpenWater, onPostponeTasks, onMoveTask, weekPlan, ritual, workSchedule, lang = 'nl'
 }) => {
   const [guardDismissed, setGuardDismissed] = React.useState(readDismissed);
   const moon = getMoonPhase();
@@ -206,6 +210,8 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
         : <p className="mt-2 text-sm text-[var(--text-muted)]">Nog niks gekozen. Pak 1 tot 3 ideeën voor deze week, meer hoeft echt niet.</p>}
     </section>}
 
+    {weekPlan}
+
     <div className="grid gap-4 sm:grid-cols-2">
       <section className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-5">
         <div className="flex items-center justify-between">
@@ -234,13 +240,16 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
           {taskGroups.dueToday.length > 0 && <div>
             <h3 className="mb-1 px-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--text-muted)]">{nl ? 'Voor vandaag' : 'Due today'} · {taskGroups.dueToday.length}</h3>
             <div className="space-y-1">
-              {taskGroups.dueToday.slice(0, Math.max(0, 6 - Math.min(overdueCount, 6))).map(task => <button key={task.id} onClick={() => onToggleTask(task.id)} aria-label={nl ? `Voltooi taak: ${task.title}` : `Complete task: ${task.title}`} className="flex w-full items-start gap-3 rounded-xl px-2 py-2 text-left text-sm transition hover:bg-[var(--surface-2)]">
-                <Circle size={17} className="mt-0.5 shrink-0 text-[var(--text-muted)]"/>
-                <span className="min-w-0 flex-1">
-                  <span className="block">{task.title}</span>
-                  <span className="mt-1 block text-[11px] text-[var(--text-muted)]">{priorityLabel(task.priority)}</span>
-                </span>
-              </button>)}
+              {taskGroups.dueToday.slice(0, Math.max(0, 6 - Math.min(overdueCount, 6))).map(task => <div key={task.id} className="flex items-start gap-1 rounded-xl px-2 py-2 text-sm transition hover:bg-[var(--surface-2)]">
+                <button onClick={() => onToggleTask(task.id)} aria-label={nl ? `Voltooi taak: ${task.title}` : `Complete task: ${task.title}`} className="flex min-w-0 flex-1 items-start gap-3 text-left">
+                  <Circle size={17} className="mt-0.5 shrink-0 text-[var(--text-muted)]"/>
+                  <span className="min-w-0 flex-1">
+                    <span className="block">{task.plannedTime && <span className="mr-1.5 font-mono text-xs text-[var(--accent-secondary)]">{task.plannedTime}</span>}{task.title}</span>
+                    <span className="mt-1 block text-[11px] text-[var(--text-muted)]">{priorityLabel(task.priority)}{task.realm === 'mariluna' ? ' · Mariluna' : ''}</span>
+                  </span>
+                </button>
+                {onMoveTask && <button type="button" onClick={() => onMoveTask(task.id)} aria-label={`Schuif op: ${task.title}`} className="today-move shrink-0 rounded-full px-2 py-1 text-[11px] text-[var(--text-secondary)] hover:bg-[var(--surface-1)]">Schuif op</button>}
+              </div>)}
             </div>
           </div>}
           {todayTasks.length === 0 && <p className="py-3 text-sm text-[var(--text-muted)]">{nl ? 'Niks dringends. Lekker.' : 'No urgent tasks. Room to breathe.'}</p>}

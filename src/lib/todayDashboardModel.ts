@@ -23,6 +23,7 @@ export function groupTasksForToday(
   );
 
   const sortTasks = (items: Task[]) => [...items].sort((a, b) =>
+    (a.plannedTime || '99').localeCompare(b.plannedTime || '99') ||
     priorityRank[a.priority] - priorityRank[b.priority] ||
     a.dueDate.localeCompare(b.dueDate) ||
     a.title.localeCompare(b.title, 'nl')

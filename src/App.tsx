@@ -1,4 +1,6 @@
 import { addCustomRecipe, recipeFromJarvis } from './lib/jarvisRecipe';
+import { WeekPlanCard } from './components/WeekPlanCard';
+import { planWeek, applyPlan } from './lib/weekPlanner';
 import { checkRecipeAgainstTaste, tasteRulesFromProfile } from './lib/foodTaste';
 import { estimateRecipePerPortion } from './lib/nutritionEstimate';
 import React, { useState, useEffect, useRef } from 'react';
@@ -1398,6 +1400,23 @@ export default function App() {
             onOpenFood={() => openPrivate('nutrition')}
             onOpenCheckIn={() => setIsMorningModalOpen(true)}
             onOpenRhythm={() => { setActiveWorld('personal'); setCurrentTab('cycle'); }}
+            weekPlan={
+              <WeekPlanCard
+                tasks={state.tasks}
+                projects={state.projects}
+                events={state.calendarEvents}
+                schedule={workSchedule}
+                activeWorld={activeWorld}
+                today={getLocalDateString()}
+                onApply={(items) => setState((prev) => ({ ...prev, tasks: applyPlan(prev.tasks, items) }))}
+              />
+            }
+            onMoveTask={(id) => setState((prev) => {
+              const start = nextLocalDate(getLocalDateString());
+              const r = planWeek({ tasks: prev.tasks, projects: prev.projects, events: prev.calendarEvents, schedule: workSchedule, startDate: start, days: 14, onlyTaskId: id });
+              const item = r.items[0];
+              return { ...prev, tasks: prev.tasks.map((t) => (t.id === id ? { ...t, dueDate: item?.date || start, plannedTime: item?.time } : t)) };
+            })}
             onPostponeTasks={(ids) => {
               const tomorrow = nextLocalDate(getLocalDateString());
               setState((prev) => ({ ...prev, tasks: prev.tasks.map((t) => ids.includes(t.id) ? { ...t, dueDate: tomorrow } : t) }));

@@ -17,6 +17,8 @@ export interface Task {
   goalId?: string;
   priority: 'high' | 'medium' | 'low';
   dueDate: string; // YYYY-MM-DD
+  /** Door de weekplanner gekozen uur, "HH:MM". */
+  plannedTime?: string;
   estimatedDuration: number; // minutes
   recurring: 'none' | 'daily' | 'weekly' | 'monthly';
   status: 'todo' | 'in_progress' | 'completed';

@@ -469,7 +469,7 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
       {/* ============================================================ */}
       {activeSubTab === 'projects' && (
         <div className="space-y-6" id="mariluna-now">
-          <MarilunaNowCard projects={projects} tasks={tasks} onSaveTask={onSaveTask} onSaveProject={onSaveProject} onToggleTask={onToggleTask} />
+          <MarilunaNowCard projects={projects} tasks={tasks} onSaveTask={onSaveTask} onSaveProject={onSaveProject} onToggleTask={onToggleTask} compass={compass} energy={energy} />
 
           <MarilunaProjectsSection
             projects={projects}
