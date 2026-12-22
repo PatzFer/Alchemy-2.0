@@ -6,16 +6,12 @@ import {
   Package,
   Plus,
   CheckCircle2,
-  Circle,
   Sparkles,
-  ArrowRight,
-  Clock,
   Edit2,
   Trash2,
   Search,
   X,
   Compass,
-  Target,
 } from 'lucide-react';
 import {
   ContentPlan,
@@ -37,6 +33,7 @@ import type { CycleHint } from '../MoonRhythmStrip';
 import { MarilunaIdeaSparringModal } from '../mariluna/MarilunaIdeaSparringModal';
 import { MarilunaCompassSection } from '../mariluna/MarilunaCompassSection';
 import { MarilunaEnergySection } from '../mariluna/MarilunaEnergySection';
+import { MarilunaNowCard } from '../mariluna/MarilunaNowCard';
 import { MarilunaProjectsSection } from '../mariluna/MarilunaProjectsSection';
 import { MarilunaStrategySection } from '../mariluna/MarilunaStrategySection';
 import {
@@ -128,19 +125,6 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
   const [rawSubTab, setActiveSubTab] = useHistoryState<MarilunaSubTab>('mariluna', initialSubTab ?? (compass?.card ? 'projects' : 'compass'));
   const activeSubTab: MarilunaSubTab = rawSubTab === 'overview' || rawSubTab === 'content' || rawSubTab === 'strategy' ? 'projects' : rawSubTab;
 
-  // Use the browser's local calendar date; ISO/UTC can roll over a day
-  // early or late for users outside UTC.
-  const now = new Date();
-  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-
-  // Domain filtered data
-  const marilunaTasks = tasks.filter((t) => t.realm === 'mariluna');
-  const todayMarilunaTasks = marilunaTasks.filter(
-    (t) => t.status !== 'completed' && (!t.dueDate || t.dueDate <= todayStr)
-  );
-  const marilunaProjects = projects.filter((p) => p.realm === 'mariluna');
-  const marilunaGoals = goals.filter((g) => g.realm === 'mariluna');
-  const focusGoals = marilunaGoals.filter((g) => g.status !== 'completed' && g.status !== 'archived').slice(0, 2);
 
 
   // Subsections definition
@@ -148,7 +132,7 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
   // practical destinations needed to develop an idea.
   const subTabs: { id: MarilunaSubTab; label: string; icon: React.FC<{ className?: string }> }[] = [
     { id: 'compass', label: 'Kompas', icon: Compass },
-    { id: 'brainstorm', label: 'Ideeën', icon: Lightbulb },
+    { id: 'brainstorm', label: 'Braindump', icon: Lightbulb },
     { id: 'projects', label: 'Nu bezig', icon: Briefcase },
     { id: 'offerings', label: 'Aanbod & energie', icon: Package }
   ];
@@ -485,122 +469,7 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
       {/* ============================================================ */}
       {activeSubTab === 'projects' && (
         <div className="space-y-6" id="mariluna-now">
-          {/* Focus: wat telt nu, met het kompas erbij */}
-          <section id="mariluna-focus" className="rounded-2xl border border-[var(--accent-secondary)]/50 bg-[var(--surface-1)] p-4 sm:p-5 space-y-3 shadow-xs">
-            <div className="flex items-center gap-2">
-              <Target className="w-4 h-4 text-[var(--accent-secondary)]" />
-              <h3 className="font-serif text-base text-[var(--text-primary)] font-medium">Focus</h3>
-            </div>
-            {focusGoals.length > 0 ? (
-              <ul className="space-y-1.5">
-                {focusGoals.map((g) => (
-                  <li key={g.id} className="flex items-center justify-between gap-3 text-sm">
-                    <span className="text-[var(--text-primary)] font-medium">{g.title}</span>
-                    {g.targetDate && <span className="text-[10px] font-mono text-[var(--accent-secondary)]">{g.targetDate}</span>}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-xs text-[var(--text-secondary)]">Nog geen focus gekozen. Zet er één bij "Doelen" onderaan deze pagina.</p>
-            )}
-            {compass?.card ? (
-              <div className="pt-2 border-t border-[var(--border-subtle)] text-xs text-[var(--text-secondary)] space-y-1">
-                {compass.card.waarom && <p><span className="text-[var(--accent-secondary)] font-medium">Waarom: </span>{compass.card.waarom}</p>}
-                {compass.card.grenzen.length > 0 && <p><span className="text-[var(--accent-secondary)] font-medium">Grenzen: </span>{compass.card.grenzen.join(' · ')}</p>}
-              </div>
-            ) : (
-              <button type="button" onClick={() => setActiveSubTab('compass')} className="text-xs text-[var(--accent-secondary)] hover:text-[var(--text-primary)] font-medium flex items-center gap-1 cursor-pointer">
-                <Compass className="w-3 h-3" /> Nog geen kompas. Begin daar eerst <ArrowRight className="w-3 h-3" />
-              </button>
-            )}
-            {marilunaProjects.filter((p) => p.status === 'active').length > 2 && (
-              <p className="mariluna-too-many text-xs text-[#A64A38]">Je hebt {marilunaProjects.filter((p) => p.status === 'active').length} projecten tegelijk actief. Eén of twee is genoeg: zet de rest gerust op pauze.</p>
-            )}
-          </section>
-
-          {/* Two Columns: Today's Mariluna Tasks & Upcoming Deadlines */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {/* Today's Relevant Mariluna Tasks */}
-            <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-4 sm:p-5 space-y-3">
-              <div className="flex items-center justify-between pb-2 border-b border-[var(--border-subtle)]">
-                <div className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-[var(--accent-secondary)]" />
-                  <h3 className="font-serif text-base text-[var(--text-primary)] font-medium">
-                    {isNl ? 'Mariluna-taken voor vandaag' : "Today's Mariluna Tasks"}
-                  </h3>
-                </div>
-                <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#D1A9B9] text-[#321F32] font-medium">
-                  {todayMarilunaTasks.length}
-                </span>
-              </div>
-
-              {todayMarilunaTasks.length === 0 ? (
-                <div className="py-8 text-center text-xs text-[var(--text-muted)] italic">
-                  {isNl ? 'Nog geen Mariluna taken gepland voor vandaag.' : 'No business tasks for today.'}
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  {todayMarilunaTasks.map((task) => (
-                    <div
-                      key={task.id}
-                      className="p-2.5 rounded-xl bg-[var(--surface-2)] border border-[var(--border-subtle)] flex items-center justify-between gap-3 text-xs"
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <button
-                          type="button"
-                          onClick={() => onToggleTask && onToggleTask(task.id)}
-                          className="text-[#B2A796] hover:text-[var(--text-primary)] shrink-0"
-                        >
-                          <Circle className="w-4 h-4" />
-                        </button>
-                        <span className="truncate text-[var(--text-primary)] font-medium">{task.title}</span>
-                      </div>
-                      {task.priority === 'high' && (
-                        <span className="text-[10px] text-[#A64A38] bg-[var(--surface-2)] px-2 py-0.5 rounded-md shrink-0">
-                          {isNl ? 'Hoog' : 'High'}
-                        </span>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Upcoming Deadlines & Commitments */}
-            <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-4 sm:p-5 space-y-3">
-              <div className="flex items-center justify-between pb-2 border-b border-[var(--border-subtle)]">
-                <div className="flex items-center gap-2">
-                  <Clock className="w-4 h-4 text-[var(--accent-secondary)]" />
-                  <h3 className="font-serif text-base text-[var(--text-primary)] font-medium">
-                    {isNl ? 'Deadlines die eraan komen' : 'Upcoming Project Deadlines'}
-                  </h3>
-                </div>
-              </div>
-
-              {marilunaProjects.filter((p) => p.deadline).length === 0 ? (
-                <div className="py-8 text-center text-xs text-[var(--text-muted)] italic">
-                  {isNl ? 'Geen aankomende zakelijke projectdeadlines.' : 'No upcoming project deadlines.'}
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  {marilunaProjects
-                    .filter((p) => p.deadline)
-                    .map((p) => (
-                      <div
-                        key={p.id}
-                        className="p-2.5 rounded-xl bg-[var(--surface-2)] border border-[var(--border-subtle)] flex items-center justify-between text-xs"
-                      >
-                        <span className="font-medium text-[var(--text-primary)]">{p.title}</span>
-                        <span className="text-[10px] font-mono text-[var(--accent-secondary)] bg-[var(--surface-2)] px-2 py-0.5 rounded-md">
-                          {p.deadline}
-                        </span>
-                      </div>
-                    ))}
-                </div>
-              )}
-            </div>
-          </div>
-
+          <MarilunaNowCard projects={projects} tasks={tasks} onSaveTask={onSaveTask} onSaveProject={onSaveProject} onToggleTask={onToggleTask} />
 
           <MarilunaProjectsSection
             projects={projects}
@@ -619,7 +488,7 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
           />
 
           <details id="mariluna-goals" className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-4 sm:p-5">
-            <summary className="cursor-pointer font-serif text-base text-[var(--text-primary)]">Doelen</summary>
+            <summary className="cursor-pointer font-serif text-base text-[var(--text-primary)]">Doelen <span className="text-xs text-[var(--text-secondary)] font-sans">(tik om te openen)</span></summary>
             <div className="mt-4">
               <MarilunaStrategySection
                 goals={goals}
@@ -641,7 +510,7 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
           </details>
 
           <details id="mariluna-content" className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-4 sm:p-5">
-            <summary className="cursor-pointer font-serif text-base text-[var(--text-primary)]">Contentplanner <span className="text-xs text-[var(--text-secondary)] font-sans">({contentPlan.posts.length} posts)</span></summary>
+            <summary className="cursor-pointer font-serif text-base text-[var(--text-primary)]">Contentplanner <span className="text-xs text-[var(--text-secondary)] font-sans">({contentPlan.posts.length} posts · tik om te openen)</span></summary>
             <div className="mt-4">
               <MarilunaContentSection
                 contentPlan={contentPlan}
@@ -664,7 +533,6 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
       {/* ============================================================ */}
       {activeSubTab === 'brainstorm' && (
         <div className="space-y-6">
-        <MarilunaWeekFocusCard ideas={ideas} onSaveIdea={onSaveIdea} onAskJarvis={onOpenAssistantWithPrompt} />
         <MarilunaIdeaSanctuary
           ideas={ideas}
           contentPlan={contentPlan}
@@ -688,6 +556,7 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
           onConvertToTask={handleStartConvertToTask}
           isNl={isNl}
         />
+        <MarilunaWeekFocusCard ideas={ideas} onSaveIdea={onSaveIdea} onAskJarvis={onOpenAssistantWithPrompt} />
         </div>
       )}
 
