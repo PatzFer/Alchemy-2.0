@@ -93,6 +93,7 @@ export const MarilunaIdeaSanctuary: React.FC<MarilunaIdeaSanctuaryProps> = ({
 }) => {
   // Capture box state
   const [title, setTitle] = useState('');
+  const [openNotesId, setOpenNotesId] = useState<string | null>(null);
   const [content, setContent] = useState('');
   const [showOptionalFields, setShowOptionalFields] = useState(false);
   const [selectedPillar, setSelectedPillar] = useState('');
@@ -590,9 +591,14 @@ export const MarilunaIdeaSanctuary: React.FC<MarilunaIdeaSanctuaryProps> = ({
                         </div>
                       )}
                       {idea.sparringNotes && (
-                        <div className="flex items-center gap-1.5 text-[#8C7654]">
-                          <Bookmark className="w-3 h-3" />
-                          <span>Sparringnotities opgeslagen</span>
+                        <div>
+                          <button type="button" onClick={() => setOpenNotesId(openNotesId === idea.id ? null : idea.id)} className="idea-notes-toggle flex items-center gap-1.5 text-[#8C7654] hover:underline cursor-pointer">
+                            <Bookmark className="w-3 h-3" />
+                            <span>{openNotesId === idea.id ? 'Sparringnotities verbergen' : 'Sparringnotities lezen'}</span>
+                          </button>
+                          {openNotesId === idea.id && (
+                            <p className="idea-notes mt-1.5 whitespace-pre-wrap rounded-lg bg-[#F8F5EE] border border-[#ECE3D4] p-2 text-[#554C42] max-h-60 overflow-y-auto">{idea.sparringNotes.replace(/\*\*|^[ \t]*>[ \t]?/gm, '')}</p>
+                          )}
                         </div>
                       )}
                     </div>

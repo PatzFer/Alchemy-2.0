@@ -195,20 +195,32 @@ export const MarilunaIdeaSparringModal: React.FC<MarilunaIdeaSparringModalProps>
     setTimeout(() => setSavedNotice(null), 5000);
   };
 
-  // Save conversation insights into idea notes
+  // Bewaar het gesprek: bij elk gekoppeld project (Project Notities), anders bij het idee.
   const handleSaveAsIdeaNotes = () => {
+    const plain = (text: string) => parseChatText(text).map((seg) => seg.text).join('').trim();
     const conversationSummary = messages
       .filter((m) => m.role === 'assistant' && m.id !== 'sparring-init')
-      .map((m) => m.content)
-      .join('\n\n---\n\n');
-
-    const updatedNotes = idea.sparringNotes
-      ? `${idea.sparringNotes}\n\n[Sparring ${new Date().toLocaleDateString('nl-NL')}]:\n${conversationSummary}`
-      : `[Sparring ${new Date().toLocaleDateString('nl-NL')}]:\n${conversationSummary}`;
-
-    onSaveIdeaNotes(idea.id, updatedNotes);
-    setSavedNotice('Inzichten bewaard bij idee!');
-    setTimeout(() => setSavedNotice(null), 3000);
+      .map((m) => plain(m.content))
+      .filter(Boolean)
+      .join('\n\n');
+    if (!conversationSummary) {
+      setSavedNotice('Er is nog niets om te bewaren: Jarvis heeft nog niet geantwoord.');
+      setTimeout(() => setSavedNotice(null), 4000);
+      return;
+    }
+    const block = `[Sparring ${new Date().toLocaleDateString('nl-BE')}]\n${conversationSummary}`;
+    let where: string;
+    if (linkedProjects.length > 0 && onSaveProject) {
+      for (const project of linkedProjects) {
+        onSaveProject({ id: project.id, notes: project.notes?.trim() ? `${project.notes.trim()}\n\n${block}` : block });
+      }
+      where = `project "${linkedProjects.map((p) => p.title).join('", "')}" → Project Notities`;
+    } else {
+      onSaveIdeaNotes(idea.id, idea.sparringNotes?.trim() ? `${idea.sparringNotes.trim()}\n\n${block}` : block);
+      where = `idee "${idea.title}" → Braindump, tik op "Sparringnotities lezen"`;
+    }
+    setSavedNotice(`Gesprek bewaard in: ${where}`);
+    setTimeout(() => setSavedNotice(null), 6000);
   };
 
   return (
@@ -345,10 +357,10 @@ export const MarilunaIdeaSparringModal: React.FC<MarilunaIdeaSparringModalProps>
               type="button"
               onClick={handleSaveAsIdeaNotes}
               className="flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#FFFFFF] border border-[#DDD4C5] text-[#2C2825] text-[11px] font-medium hover:bg-[#FAF8F3] transition shadow-2xs cursor-pointer"
-              title="Sla deze sparringnotities op bij het idee"
+              title="Bewaar wat Jarvis zei bij het project (of bij het idee)"
             >
               <Bookmark className="w-3 h-3 text-[#8C7654]" />
-              <span>Bewaar als idee</span>
+              <span>{linkedProjects.length > 0 ? 'Bewaar gesprek bij project' : 'Bewaar gesprek bij idee'}</span>
             </button>
 
             <button
