@@ -181,6 +181,8 @@ export interface Project {
   ideaIds: string[];
   /** Korte ideeënlijst (bv. uit sparren); 'chosen' = dit wil ik eerst uitwerken. */
   ideaList?: ProjectIdeaItem[];
+  /** Antwoorden van Jarvis die je bij dit project bewaarde (bijlagen, openen in een popup). */
+  jarvisNotes?: { id: string; text: string; createdAt: string }[];
   relatedContent?: string;
   relatedContentIds?: string[];
   relatedOfferingId?: string;

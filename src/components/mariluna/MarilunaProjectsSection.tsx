@@ -71,6 +71,7 @@ export const MarilunaProjectsSection: React.FC<MarilunaProjectsSectionProps> = (
   // Filter tab state
   const [statusFilter, setStatusFilter] = useState<'all' | ProjectStatus>('all');
   const [notesFull, setNotesFull] = useState(false);
+  const [openJarvisNote, setOpenJarvisNote] = useState<string | null>(null);
   const [projectSearch, setProjectSearch] = useState('');
   const [projectFormError, setProjectFormError] = useState<string | null>(null);
   
@@ -980,6 +981,40 @@ export const MarilunaProjectsSection: React.FC<MarilunaProjectsSectionProps> = (
                 <button type="submit" className="px-3 py-2 rounded-xl bg-[#2C2825] text-[#FAF8F3] text-xs cursor-pointer"><Plus className="w-3.5 h-3.5" /></button>
               </form>
             </div>
+
+            {/* Bijlagen: bewaarde antwoorden van Jarvis */}
+            {(selectedProject.jarvisNotes || []).length > 0 && (
+              <div id="jarvis-notes" className="space-y-2 pt-2">
+                <h3 className="font-serif text-base font-medium text-[#2C2825]">📎 Uit gesprekken met Jarvis</h3>
+                <div className="space-y-1.5">
+                  {(selectedProject.jarvisNotes || []).map((jn) => (
+                    <button key={jn.id} type="button" onClick={() => setOpenJarvisNote(jn.id)} className="jarvis-note w-full rounded-xl border border-[#DDD4C5] bg-[#FFFFFF] px-3 py-2 text-left cursor-pointer hover:border-[#8C7654]">
+                      <span className="block text-[10px] text-[#A89F91]">{new Date(jn.createdAt).toLocaleString('nl-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
+                      <span className="block truncate text-xs text-[#2C2825]">{jn.text.replace(/\*/g, '').split('\n').find((l) => l.trim()) || ''}</span>
+                    </button>
+                  ))}
+                </div>
+                {(() => {
+                  const jn = (selectedProject.jarvisNotes || []).find((n) => n.id === openJarvisNote);
+                  if (!jn) return null;
+                  return (
+                    <div id="jarvis-note-full" className="fixed inset-0 z-[70] flex flex-col bg-[#1C191E]/95 p-3 sm:p-8" role="dialog" aria-label="Bijlage van Jarvis">
+                      <div className="mx-auto flex w-full max-w-3xl flex-1 min-h-0 flex-col gap-3 rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-4 sm:p-6">
+                        <div className="flex items-center justify-between gap-2">
+                          <div>
+                            <p className="text-[10px] uppercase tracking-widest text-[var(--text-muted)]">Jarvis · {new Date(jn.createdAt).toLocaleString('nl-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</p>
+                            <h3 className="font-serif text-xl text-[var(--text-primary)]">{selectedProject.title}</h3>
+                          </div>
+                          <button type="button" id="jarvis-note-close" onClick={() => setOpenJarvisNote(null)} className="rounded-full bg-[var(--accent-secondary)] px-4 py-1.5 text-xs font-semibold text-[#1E1B1F] cursor-pointer">Sluiten</button>
+                        </div>
+                        <div className="flex-1 min-h-0 overflow-y-auto whitespace-pre-wrap rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-2)] p-4 text-sm leading-relaxed text-[var(--text-primary)]">{jn.text.replace(/\*\*/g, '')}</div>
+                        <button type="button" id="jarvis-note-delete" onClick={() => { if (window.confirm('Deze bijlage verwijderen?')) { onSaveProject({ ...selectedProject, jarvisNotes: (selectedProject.jarvisNotes || []).filter((n) => n.id !== jn.id) }); setOpenJarvisNote(null); } }} className="self-start text-[11px] text-[var(--text-muted)] underline cursor-pointer">Bijlage verwijderen</button>
+                      </div>
+                    </div>
+                  );
+                })()}
+              </div>
+            )}
 
             {/* ========================================================= */}
             {/* 4. NOTITIES                                              */}

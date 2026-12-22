@@ -1825,6 +1825,12 @@ export default function App() {
         memories={state.memories}
         activeWorld={activeWorld}
         onExecuteAction={handleExecuteAssistantAction}
+        onSaveToProject={(projectId, text) => setState((prev) => ({
+          ...prev,
+          projects: prev.projects.map((pr) => pr.id === projectId
+            ? { ...pr, jarvisNotes: [...(pr.jarvisNotes || []), { id: `jn-${Date.now()}`, text, createdAt: new Date().toISOString() }], updatedAt: new Date().toISOString() }
+            : pr),
+        }))}
         wellbeing={state.wellbeing}
 foodProfile={state.foundation?.foodProfile}
         nutrition={state.nutrition}

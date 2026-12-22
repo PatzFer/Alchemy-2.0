@@ -41,6 +41,8 @@ interface AIAssistantDrawerProps {
   memories: MemoryItem[];
   activeWorld: 'all' | 'personal' | 'mariluna';
   onExecuteAction: (action: any) => void;
+  /** Bewaar een antwoord van Jarvis als bijlage bij een project. */
+  onSaveToProject?: (projectId: string, text: string) => void;
   wellbeing?: WellbeingState;
   dailyCheckIns?: DailyCheckIn[];
   cycleProfile?: CycleProfile;
@@ -71,6 +73,7 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
   memories,
   activeWorld,
   onExecuteAction,
+  onSaveToProject,
   wellbeing,
   dailyCheckIns = [],
   cycleProfile,
@@ -82,6 +85,8 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
   activeContextItem,
 }) => {
   const [inputText, setInputText] = useState('');
+  const [savingMsgId, setSavingMsgId] = useState<string | null>(null);
+  const [savedMsgIds, setSavedMsgIds] = useState<string[]>([]);
   const [isThinking, setIsThinking] = useState(false);
   const [chosenWorld, setChosenWorld] = useState<'personal' | 'mariluna' | null>(activeWorld === 'all' ? null : activeWorld);
   const assistantWorld = activeWorld === 'all' ? chosenWorld || 'all' : activeWorld;
@@ -473,6 +478,22 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
                     </div>
                   )}
                 </div>
+                {!isUser && onSaveToProject && assistantWorld === 'mariluna' && (projects || []).some((pr) => pr.realm === 'mariluna' && pr.status !== 'archived') && (
+                  savedMsgIds.includes(msg.id) ? (
+                    <span className="jarvis-saved mt-1 px-1 text-[10px] text-[#5F7A55]">✓ Bewaard bij je project</span>
+                  ) : savingMsgId === msg.id ? (
+                    <div className="mt-1 flex flex-wrap gap-1 px-1">
+                      {(projects || []).filter((pr) => pr.realm === 'mariluna' && pr.status !== 'archived').map((pr) => (
+                        <button key={pr.id} type="button" className="jarvis-save-pick rounded-full border border-[#DDD4C5] bg-white px-2.5 py-1 text-[10px] text-[#2C2825] cursor-pointer" onClick={() => { onSaveToProject(pr.id, msg.content); setSavedMsgIds((ids) => [...ids, msg.id]); setSavingMsgId(null); }}>
+                          {pr.title}
+                        </button>
+                      ))}
+                      <button type="button" className="px-2 py-1 text-[10px] text-[#9E958B] cursor-pointer" onClick={() => setSavingMsgId(null)}>Laat maar</button>
+                    </div>
+                  ) : (
+                    <button type="button" className="jarvis-save mt-1 px-1 text-[10px] text-[#8C7654] underline cursor-pointer" onClick={() => setSavingMsgId(msg.id)}>📎 Bewaar bij project</button>
+                  )
+                )}
                 <span className="text-[10px] text-[#9E958B] mt-1 px-1">
                   {!isUser && msg.spokenBy && <span className="jarvis-spoken-by font-medium text-[#7A7167]">{msg.spokenBy} · </span>}
                   {new Date(msg.timestamp).toLocaleTimeString('nl-BE', {
