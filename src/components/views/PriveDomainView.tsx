@@ -20,6 +20,7 @@ import {
   Archive,
   Briefcase,
   Moon,
+  ArrowLeft,
 } from 'lucide-react';
 import {
   LifeProfile,
@@ -63,6 +64,8 @@ export type PriveSubTab =
   | 'nutrition'
   | 'style'
   | 'goals'
+  | 'notes'
+  | 'routines'
 ;
 
 interface PriveDomainViewProps {
@@ -200,14 +203,6 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
   const [newRoutineTime, setNewRoutineTime] = useState<RoutineItem['timeOfDay']>('morning');
   const [newRoutineDuration, setNewRoutineDuration] = useState(30);
 
-  const subTabs: { id: PriveSubTab; label: string; icon: React.FC<{ className?: string }> }[] = [
-    { id: 'overview', label: isNl ? 'Overzicht' : 'Overview', icon: User },
-    { id: 'rhythm', label: 'Ritme', icon: Moon },
-    { id: 'wellbeing', label: isNl ? 'Gezondheid' : 'Health & Body', icon: Heart },
-    { id: 'nutrition', label: isNl ? 'Voeding' : 'Nutrition', icon: Utensils },
-    { id: 'style', label: 'Styling', icon: Shirt },
-    { id: 'goals', label: isNl ? 'Doelen' : 'Goals', icon: Target },
-  ];
 
   const handleAddRoutine = (e: React.FormEvent) => {
     e.preventDefault();
@@ -236,229 +231,76 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
 
   return (
     <div className="space-y-7 pb-24 text-[var(--text-primary)]">
-      {/* Editorial Sanctuary Header */}
-      <header className="rounded-3xl border border-[#39776D] bg-gradient-to-br from-[#245047] via-[#172F2B] to-[#111F1D] text-[#F0EBDD] p-6 sm:p-8 shadow-xs relative overflow-hidden">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div>
-            <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-[#A2A36B] font-medium">
-              <span>{isNl ? 'Persoonlijk Domein' : 'Personal Domain'}</span>
-              <span>•</span>
-              <span>Privé</span>
+      <header className="rounded-3xl border border-[#39776D] bg-gradient-to-br from-[#245047] via-[#172F2B] to-[#111F1D] text-[#F0EBDD] p-5 shadow-xs">
+        {activeSubTab === 'overview' ? (
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h1 className="font-serif text-2xl font-normal tracking-tight">Privé</h1>
+              <p className="mt-1 text-xs text-[#B8D1C7]">Je eigen plek. Mariluna kijkt hier niet mee.</p>
             </div>
-            <h1 className="font-serif text-3xl sm:text-4xl font-normal text-[#F0EBDD] tracking-tight mt-1">
-              {isNl ? 'Privé & Leven' : 'Private Life & Sanctuary'}
-            </h1>
-            <p className="text-xs sm:text-sm text-[#D7DED1] mt-2 max-w-xl font-light leading-relaxed">
-              {isNl
-                ? 'Je eigen plek voor je ritme, gezondheid, voeding, styling en doelen. Mariluna kijkt hier niet mee.'
-                : 'Your personal space for cycle, health, meals and goals. Kept separate from Mariluna.'}
-            </p>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() =>
-                onOpenAssistantWithPrompt(
-                  isNl
-                    ? 'Help me reflecteren op mijn persoonlijke balans, energie en welzijn van deze week.'
-                    : 'Help me reflect on my personal rhythm, energy, and wellbeing this week.'
-                )
-              }
-              className="flex items-center gap-2 px-4 py-2 rounded-full border border-[#39776D] bg-[#245047] text-[#F0EBDD] text-xs font-medium hover:border-[var(--accent-secondary)] transition shadow-xs cursor-pointer"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-[var(--accent-secondary)]" />
-              <span>{isNl ? 'Persoonlijke reflectie' : 'Personal Reflection'}</span>
+            <button type="button" onClick={() => onOpenAssistantWithPrompt('Help me reflecteren op mijn persoonlijke balans, energie en welzijn van deze week.')}
+              className="flex shrink-0 items-center gap-1.5 rounded-full border border-[#39776D] bg-[#245047] px-3 py-1.5 text-xs font-medium hover:border-[var(--accent-secondary)] cursor-pointer">
+              <Sparkles className="h-3.5 w-3.5 text-[var(--accent-secondary)]" /> Reflectie
             </button>
           </div>
-        </div>
-
-        {/* Clean Scrollable Secondary Sub-Navigation */}
-        <nav
-          className="mt-6 pt-4 border-t border-[#39776D] flex items-center gap-1.5 overflow-x-auto no-scrollbar pr-8 [mask-image:linear-gradient(to_right,black_85%,transparent)] sm:[mask-image:none] sm:pr-0"
-          aria-label="Prive Subsections"
-        >
-          {subTabs.map((tab) => {
-            const isActive = activeSubTab === tab.id;
-            const Icon = tab.icon;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveSubTab(tab.id)}
-                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-medium transition shrink-0 cursor-pointer ${
-                  isActive
-                    ? 'bg-[#A2A36B] text-[#172F2B] shadow-xs'
-                    : 'text-[#D7DED1] bg-[#245047]/80 hover:bg-[#39776D] hover:text-[#F0EBDD]'
-                }`}
-              >
-                <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-[#172F2B]' : 'text-[#B49A7A]'}`} />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </nav>
+        ) : (
+          <div className="flex items-center gap-3">
+            <button type="button" id="prive-back" onClick={() => setActiveSubTab('overview')} aria-label="Terug naar Privé" className="rounded-full border border-[#39776D] p-2 hover:bg-[#245047] cursor-pointer"><ArrowLeft className="h-4 w-4" /></button>
+            <h1 className="font-serif text-2xl font-normal tracking-tight">{({ overview: 'Privé', rhythm: 'Ritme', wellbeing: 'Gezondheid', nutrition: 'Voeding', style: 'Stijl & kledingcheck', goals: 'Doelen', notes: 'Gedachten', routines: 'Routines' } as Record<string, string>)[activeSubTab] ?? 'Privé'}</h1>
+          </div>
+        )}
       </header>
 
       {/* ============================================================ */}
       {/* 1. OVERVIEW (Personal Command Center)                         */}
       {/* ============================================================ */}
       {activeSubTab === 'overview' && (
-        <div className="space-y-6">
-          {/* Quick Stats / Highlights */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            {/* Check-in van vandaag */}
-            <button
-              type="button"
-              id="prive-checkin-card"
-              onClick={() => onOpenCheckIn?.()}
-              className="p-4 text-left rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-1)] hover:border-[var(--accent-secondary)] transition cursor-pointer space-y-1 shadow-xs"
-            >
-              <div className="flex items-center justify-between text-[11px] text-[var(--accent-secondary)] font-medium uppercase tracking-wider">
-                <span>Check-in</span>
-                <Smile className="w-3.5 h-3.5" />
+        <div className="space-y-4" id="prive-kast">
+          {(() => {
+            const notice = shapeNotice(
+              personalStyle,
+              latestMeasurementOf(wellbeing.bodyMeasurementHistory),
+              latestWeightKg(wellbeing.progressLogs, personalBasics?.weightKg),
+              wellbeing.progressLogs,
+            );
+            if (!notice) return null;
+            return (
+              <div
+                onClick={() => setActiveSubTab('style')}
+                className="p-4 rounded-2xl border border-[var(--accent-secondary)] bg-[var(--surface-2)] cursor-pointer space-y-1"
+              >
+                <div className="flex items-center gap-2 text-xs font-medium text-[var(--text-primary)]">
+                  <Shirt className="w-4 h-4 text-[var(--accent-secondary)]" />
+                  <span>Styling</span>
+                </div>
+                <p className="text-xs text-[var(--text-secondary)]">{notice.message}</p>
               </div>
-              <div className="font-serif text-lg text-[var(--text-primary)]">
-                {todayCheckIn ? 'Gedaan' : 'Nog even doen'}
-              </div>
-              <p className="text-[11px] text-[var(--text-secondary)]">
-                {checkInSummary(todayCheckIn) ?? 'Slaap, energie, stemming · 20 sec'}
-              </p>
-            </button>
-
-            {/* Ritme */}
-            <button
-              type="button"
-              onClick={() => setActiveSubTab('rhythm')}
-              className="p-4 text-left rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-1)] hover:border-[var(--accent-secondary)] transition cursor-pointer space-y-1 shadow-xs"
-            >
-              <div className="flex items-center justify-between text-[11px] text-[var(--accent-secondary)] font-medium uppercase tracking-wider">
-                <span>Ritme</span>
-                <Moon className="w-3.5 h-3.5" />
-              </div>
-              <div className="font-serif text-lg text-[var(--text-primary)]">
-                <span aria-hidden="true">{getMoonPhase().emoji}</span> {getMoonPhase().name}
-              </div>
-              <p className="text-[11px] text-[var(--text-secondary)]">
-                {rhythm.avgSleepMins ? `Deze week gemiddeld ${formatSleepDuration(rhythm.avgSleepMins)} slaap` : 'Je patroon van slaap en energie'}
-              </p>
-            </button>
-
-            {/* Water: + Fles meteen hier, tik op de kaart opent Gezondheid → Water */}
-            <div className="p-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-1)] space-y-1 shadow-xs">
-              <button type="button" id="prive-water-open" onClick={() => {
-                  const st = window.history.state || {};
-                  window.history.replaceState({ ...st, sub: { ...(st.sub || {}), wellbeing: 'water' } }, '');
-                  setActiveSubTab('wellbeing');
-                }} className="w-full text-left space-y-1">
-                <span className="flex items-center justify-between text-[11px] text-[var(--accent-secondary)] font-medium uppercase tracking-wider">
-                  <span>Water</span>
-                  <Droplet className="w-3.5 h-3.5 text-[#3B82F6]" />
-                </span>
-                <span className="block font-serif text-lg text-[var(--text-primary)]">
-                  {(waterStats.todayBottles * 0.75).toLocaleString('nl-BE', { maximumFractionDigits: 2 })} L
-                </span>
-                <span className="block text-[11px] text-[var(--text-secondary)]">
-                  {waterStats.todayBottles} / {waterStats.targetBottles} flessen van 750 ml
-                </span>
+            );
+          })()}
+          <div className="grid grid-cols-2 gap-3" id="prive-shelves">
+            {([
+              { id: 'wellbeing', label: 'Gezondheid', hint: `water ${waterStats.todayBottles}/${waterStats.targetBottles} · bewegen · gewicht`, icon: Heart },
+              { id: 'rhythm', label: 'Ritme', hint: 'check-ins en kaarten', icon: Moon },
+              { id: 'style', label: 'Stijl & kledingcheck', hint: 'wat je flatteert', icon: Shirt },
+              { id: 'nutrition', label: 'Voeding', hint: 'recepten, weekmenu', icon: Utensils },
+              { id: 'goals', label: 'Doelen', hint: 'wat je wil bereiken', icon: Target },
+              { id: 'notes', label: 'Gedachten', hint: `${ideas.filter((idea) => idea.realm === 'personal' && idea.status !== 'archived').length} bewaard`, icon: Lightbulb },
+              { id: 'routines', label: 'Routines', hint: `${lifeProfile.routines.length} vaste dingen`, icon: User },
+            ] as { id: string; label: string; hint: string; icon: React.FC<{ className?: string }> }[]).map((t) => (
+              <button key={t.id} type="button" data-shelf={t.id} onClick={() => { setActiveSubTab(t.id); window.scrollTo({ top: 0 }); }}
+                className="flex flex-col items-start gap-1 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-4 text-left hover:border-[#7FA88F] cursor-pointer">
+                <t.icon className="h-4 w-4 text-[#7FA88F]" />
+                <span className="text-sm font-medium text-[var(--text-primary)]">{t.label}</span>
+                <span className="text-[11px] text-[var(--text-secondary)]">{t.hint}</span>
               </button>
-              <button type="button" id="prive-add-water" aria-label="Fles water erbij"
-                onClick={() => onUpdateWellbeing((prev) => ({ ...prev, waterTracker: addWaterBottles(prev.waterTracker, todayStr, 1) }))}
-                className="mt-1 inline-flex w-full items-center justify-center gap-1 rounded-xl bg-[var(--surface-2)] py-1.5 text-[11px] text-[var(--text-primary)] hover:bg-[var(--accent-primary)]">
-                <Plus className="w-3 h-3" /> Fles
-              </button>
-            </div>
-
+            ))}
           </div>
+          <p className="px-2 text-center text-[11px] text-[var(--text-muted)]">Water en je check-in staan elke dag op Vandaag. Hier bewaar je de rest.</p>
+        </div>
+      )}
 
-          {/* Two Columns: Personal Tasks & Upcoming Calendar */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {/* Personal Tasks */}
-            <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-4 sm:p-5 space-y-3">
-              <div className="flex items-center justify-between pb-2 border-b border-[var(--border-subtle)]">
-                <div className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-[var(--accent-secondary)]" />
-                  <h3 className="font-serif text-base text-[var(--text-primary)] font-medium">
-                    {isNl ? 'Persoonlijke taken' : 'Personal Tasks'}
-                  </h3>
-                </div>
-                <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#A2A36B] text-[#172F2B] font-medium">
-                  {todayPersonalTasks.length} {isNl ? 'open' : 'open'}
-                </span>
-              </div>
-
-              {todayPersonalTasks.length === 0 ? (
-                <div className="py-8 text-center text-xs text-[var(--text-muted)] italic">
-                  {isNl ? 'Geen openstaande persoonlijke taken.' : 'No open personal tasks today.'}
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  {todayPersonalTasks.slice(0, 5).map((task) => (
-                    <div
-                      key={task.id}
-                      className="p-2.5 rounded-xl bg-[var(--surface-2)] border border-[var(--border-subtle)] flex items-center justify-between gap-3 text-xs"
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <button
-                          type="button"
-                          onClick={() => onToggleTask && onToggleTask(task.id)}
-                          className="text-[#B2A796] hover:text-[var(--text-primary)] shrink-0"
-                        >
-                          <Circle className="w-4 h-4" />
-                        </button>
-                        <span className="truncate text-[var(--text-primary)]">{task.title}</span>
-                      </div>
-                      {task.estimatedDurationMinutes && (
-                        <span className="text-[10px] text-[var(--text-muted)] shrink-0">
-                          {task.estimatedDurationMinutes}m
-                        </span>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Upcoming Personal Calendar Events */}
-            <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-4 sm:p-5 space-y-3">
-              <div className="flex items-center justify-between pb-2 border-b border-[var(--border-subtle)]">
-                <div className="flex items-center gap-2">
-                  <Calendar className="w-4 h-4 text-[var(--accent-secondary)]" />
-                  <h3 className="font-serif text-base text-[var(--text-primary)] font-medium">
-                    {isNl ? 'Persoonlijke agenda' : 'Personal Calendar'}
-                  </h3>
-                </div>
-                <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#A2A36B] text-[#172F2B] font-medium">
-                  {personalEvents.length}
-                </span>
-              </div>
-
-              {personalEvents.length === 0 ? (
-                <div className="py-8 text-center text-xs text-[var(--text-muted)] italic">
-                  {isNl ? 'Geen persoonlijke afspraken gepland.' : 'No personal events scheduled.'}
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  {personalEvents.slice(0, 5).map((event) => (
-                    <div
-                      key={event.id}
-                      className="p-2.5 rounded-xl bg-[var(--surface-2)] border border-[var(--border-subtle)] flex items-center justify-between text-xs"
-                    >
-                      <div>
-                        <div className="font-medium text-[var(--text-primary)]">{event.title}</div>
-                        <div className="text-[10px] text-[var(--text-muted)]">{event.date}</div>
-                      </div>
-                      <span className="text-[11px] font-mono text-[var(--text-secondary)] bg-[var(--surface-2)] px-2 py-0.5 rounded-md">
-                        {event.startTime} - {event.endTime}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Private thoughts & notes: no full brain dump, just a place where nothing gets lost */}
+      {activeSubTab === 'notes' && (
+        <div className="space-y-4">
           {(() => {
             const privateThoughts = ideas
               .filter((idea) => idea.realm === 'personal' && idea.status !== 'archived')
@@ -538,54 +380,6 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
               </div>
             );
           })()}
-
-          {(() => {
-            const notice = shapeNotice(
-              personalStyle,
-              latestMeasurementOf(wellbeing.bodyMeasurementHistory),
-              latestWeightKg(wellbeing.progressLogs, personalBasics?.weightKg),
-              wellbeing.progressLogs,
-            );
-            if (!notice) return null;
-            return (
-              <div
-                onClick={() => setActiveSubTab('style')}
-                className="p-4 rounded-2xl border border-[var(--accent-secondary)] bg-[var(--surface-2)] cursor-pointer space-y-1"
-              >
-                <div className="flex items-center gap-2 text-xs font-medium text-[var(--text-primary)]">
-                  <Shirt className="w-4 h-4 text-[var(--accent-secondary)]" />
-                  <span>Styling</span>
-                </div>
-                <p className="text-xs text-[var(--text-secondary)]">{notice.message}</p>
-              </div>
-            );
-          })()}
-
-          {/* Nutrition shortcut */}
-          <div className="grid grid-cols-1 gap-4">
-            <div
-              onClick={() => setActiveSubTab('nutrition')}
-              className="p-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-2)] hover:border-[var(--accent-secondary)] transition cursor-pointer space-y-1 shadow-xs"
-            >
-              <div className="flex items-center gap-2 text-xs font-medium text-[var(--text-primary)]">
-                <Utensils className="w-4 h-4 text-[var(--accent-secondary)]" />
-                <span>{isNl ? 'Voeding' : 'Nutrition'}</span>
-              </div>
-              <p className="text-xs text-[var(--text-secondary)]">
-                {(() => {
-                  const eaten = totalsForDay(nutrition.foodLog, localDateKey());
-                  return eaten.kcal > 0
-                    ? `Vandaag gegeten: ±${Math.round(eaten.kcal)} kcal · ${Math.round(eaten.protein)} g eiwit`
-                    : 'Nog niets genoteerd vandaag. Weekmenu, recepten en boodschappen staan hier ook.';
-                })()}
-              </p>
-              <div className="text-[11px] text-[var(--accent-secondary)] pt-1 flex items-center gap-1 font-medium">
-                <span>{isNl ? 'Naar voeding' : 'View nutrition'}</span>
-                <ArrowRight className="w-3 h-3" />
-              </div>
-            </div>
-
-          </div>
         </div>
       )}
 

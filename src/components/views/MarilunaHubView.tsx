@@ -12,6 +12,10 @@ import {
   Search,
   X,
   Compass,
+  ArrowLeft,
+  Target,
+  Megaphone,
+  FolderOpen,
 } from 'lucide-react';
 import {
   ContentPlan,
@@ -122,20 +126,12 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
   const isNl = lang === 'nl';
   // Vier plekken: Kompas, Ideeën, Nu bezig, Aanbod. Oude tabbladen (overzicht,
   // content, strategie) leven nu binnen 'Nu bezig'.
-  const [rawSubTab, setActiveSubTab] = useHistoryState<MarilunaSubTab>('mariluna', initialSubTab ?? (compass?.card ? 'projects' : 'compass'));
-  const activeSubTab: MarilunaSubTab = rawSubTab === 'overview' || rawSubTab === 'content' || rawSubTab === 'strategy' ? 'projects' : rawSubTab;
+  // Mariluna is een opbergkast: 'projects' is de kast zelf (wat loopt + vakjes),
+  // elk vakje opent één plek met een knop terug.
+  const [activeSubTab, setActiveSubTab] = useHistoryState<MarilunaSubTab>('mariluna', initialSubTab ?? 'projects');
 
 
 
-  // Subsections definition
-  // Keep Mariluna intentionally lightweight: idea work first, with only the
-  // practical destinations needed to develop an idea.
-  const subTabs: { id: MarilunaSubTab; label: string; icon: React.FC<{ className?: string }> }[] = [
-    { id: 'compass', label: 'Kompas', icon: Compass },
-    { id: 'brainstorm', label: 'Braindump', icon: Lightbulb },
-    { id: 'projects', label: 'Nu bezig', icon: Briefcase },
-    { id: 'offerings', label: 'Aanbod & energie', icon: Package }
-  ];
 
   // Content post modal state
   const [] = useState(false);
@@ -398,79 +394,61 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
 
   return (
     <div className="space-y-7 pb-24 text-[var(--text-primary)]">
-      {/* Editorial Luxury Header for Mariluna */}
-      <header className="rounded-3xl border border-[#873F5B] bg-gradient-to-br from-[#59324F] via-[#321F32] to-[#211B27] text-[#F0EBDD] p-6 sm:p-8 shadow-md relative overflow-hidden">
-        <div className="absolute -right-16 -top-16 w-64 h-64 rounded-full bg-[#C17D87]/15 blur-2xl pointer-events-none" />
-
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div>
-            <div className="flex items-center gap-2 text-[11px] uppercase tracking-widest text-[#D1A9B9] font-semibold">
-              <span>Studio & bedrijf</span>
-              <span>•</span>
-              <span>{isNl ? 'Zakelijk Domein' : 'Business Domain'}</span>
+      <header className="rounded-3xl border border-[#873F5B] bg-gradient-to-br from-[#59324F] via-[#321F32] to-[#211B27] text-[#F0EBDD] p-5 shadow-md">
+        {activeSubTab === 'projects' ? (
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h1 className="font-serif text-2xl font-normal tracking-tight">Mariluna</h1>
+              <p className="mt-1 text-xs text-[#D1A9B9]">Je opbergkast. Wat je moet doen, staat vanzelf op Vandaag.</p>
             </div>
-            <h1 className="font-serif text-3xl sm:text-4xl font-normal tracking-tight mt-1">
-              Mariluna Atelier
-            </h1>
-            <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-2 max-w-xl font-light leading-relaxed">
-              {isNl
-                ? 'Een rustige creatieve ruimte om ideeën te vangen, ermee te sparren en ze stap voor stap vorm te geven.'
-                : 'A calm creative space to capture ideas, explore them and gradually shape them.'}
-            </p>
-          </div>
-
-          <div className="flex items-center gap-3">
             <button
               type="button"
-              onClick={() =>
-                onOpenAssistantWithPrompt(
-                  isNl
-                    ? 'Wees mijn creatieve Mariluna-sparringpartner. Help me een ruwe gedachte onderzoeken, verbanden leggen met eerdere ideeën, vragen stellen en er samen structuur in brengen. Forceer geen zakelijke strategie; begin bij wat ik vertel.'
-                    : 'Be my creative Mariluna thinking partner. Help explore a raw thought, connect it to earlier ideas, ask useful questions and organize it together. Do not force business strategy; start with what I share.'
-                )
-              }
-              className="flex items-center gap-2 px-4 py-2 rounded-full border border-[var(--accent-secondary)] bg-[var(--accent-secondary)]/15 text-[var(--surface-1)] text-xs font-medium hover:bg-[var(--accent-secondary)]/25 transition cursor-pointer"
+              onClick={() => onOpenAssistantWithPrompt('Wees mijn creatieve Mariluna-sparringpartner. Help me een ruwe gedachte onderzoeken, verbanden leggen met eerdere ideeën, vragen stellen en er samen structuur in brengen. Forceer geen zakelijke strategie; begin bij wat ik vertel.')}
+              className="flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--accent-secondary)] bg-[var(--accent-secondary)]/15 px-3 py-1.5 text-xs font-medium hover:bg-[var(--accent-secondary)]/25 cursor-pointer"
             >
-              <Sparkles className="w-3.5 h-3.5 text-[var(--accent-secondary)]" />
-              <span>{isNl ? 'Sparren met Jarvis' : 'Think with Jarvis'}</span>
+              <Sparkles className="h-3.5 w-3.5 text-[var(--accent-secondary)]" /> Sparren
             </button>
           </div>
-        </div>
-
-        {/* Clean Scrollable Secondary Sub-Navigation */}
-        <nav
-          className="relative z-10 mt-6 pt-5 border-t border-[#873F5B]/50 flex items-center gap-2 overflow-x-auto no-scrollbar text-xs pr-8 [mask-image:linear-gradient(to_right,black_85%,transparent)] sm:[mask-image:none] sm:pr-0"
-          aria-label="Mariluna Subsections"
-        >
-          {subTabs.map((tab) => {
-            const isActive = activeSubTab === tab.id;
-            const Icon = tab.icon;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveSubTab(tab.id)}
-                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full transition cursor-pointer shrink-0 font-medium ${
-                  isActive
-                    ? 'bg-[var(--surface-1)] text-[var(--text-primary)] shadow-xs'
-                    : 'text-[var(--text-secondary)] hover:text-[var(--surface-1)] hover:bg-[#342F2A]'
-                }`}
-              >
-                <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-[var(--accent-secondary)]' : 'text-[var(--text-muted)]'}`} />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </nav>
+        ) : (
+          <div className="flex items-center gap-3">
+            <button type="button" id="mariluna-back" onClick={() => setActiveSubTab('projects')} aria-label="Terug naar de kast" className="rounded-full border border-[#873F5B] p-2 hover:bg-[#563044] cursor-pointer"><ArrowLeft className="h-4 w-4" /></button>
+            <h1 className="font-serif text-2xl font-normal tracking-tight">{({ compass: 'Kompas', brainstorm: 'Braindump', offerings: 'Aanbod & energie', strategy: 'Doelen', content: 'Contentplanner', overview: 'Alle projecten', projects: 'Mariluna' } as Record<string, string>)[activeSubTab]}</h1>
+          </div>
+        )}
       </header>
 
       {/* ============================================================ */}
       {/* 3. PROJECTEN                                                 */}
       {/* ============================================================ */}
       {activeSubTab === 'projects' && (
-        <div className="space-y-6" id="mariluna-now">
+        <div className="space-y-5" id="mariluna-now">
           <MarilunaNowCard projects={projects} tasks={tasks} onSaveTask={onSaveTask} onSaveProject={onSaveProject} onToggleTask={onToggleTask} compass={compass} energy={energy} />
+          <div className="grid grid-cols-2 gap-3" id="mariluna-shelves">
+            {([
+              { id: 'brainstorm', label: 'Braindump', hint: `${ideas.filter((i) => i.realm !== 'personal' && i.status !== 'archived').length} ideeën`, icon: Lightbulb },
+              { id: 'compass', label: 'Kompas', hint: compass?.card ? 'wie je bent' : 'nog invullen', icon: Compass },
+              { id: 'offerings', label: 'Aanbod & energie', hint: `${offerings.length} in je aanbod`, icon: Package },
+              { id: 'overview', label: 'Alle projecten', hint: (() => { const n = projects.filter((p) => p.realm === 'mariluna').length; return n === 1 ? '1 project' : `${n} projecten`; })(), icon: FolderOpen },
+              { id: 'strategy', label: 'Doelen', hint: (() => { const n = goals.filter((g) => g.realm === 'mariluna').length; return n === 1 ? '1 doel' : `${n} doelen`; })(), icon: Target },
+              { id: 'content', label: 'Contentplanner', hint: `${contentPlan.posts.length} posts`, icon: Megaphone },
+            ] as { id: MarilunaSubTab; label: string; hint: string; icon: React.FC<{ className?: string }> }[]).map((t) => (
+              <button key={t.id} type="button" data-shelf={t.id} onClick={() => { setActiveSubTab(t.id); window.scrollTo({ top: 0 }); }}
+                className="flex flex-col items-start gap-1 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-4 text-left hover:border-[#B07AA1] cursor-pointer">
+                <t.icon className="h-4 w-4 text-[#B07AA1]" />
+                <span className="text-sm font-medium text-[var(--text-primary)]">{t.label}</span>
+                <span className="text-[11px] text-[var(--text-secondary)]">{t.hint}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
+      {activeSubTab === 'compass' && (
+        <MarilunaCompassSection compass={compass} onUpdate={onUpdateCompass || (() => {})} />
+      )}
+
+      {activeSubTab === 'overview' && (
+        <div className="space-y-6">
           <MarilunaProjectsSection
             projects={projects}
             tasks={tasks}
@@ -487,9 +465,11 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
             isNl={isNl}
           />
 
-          <details id="mariluna-goals" className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-4 sm:p-5">
-            <summary className="cursor-pointer font-serif text-base text-[var(--text-primary)]">Doelen <span className="text-xs text-[var(--text-secondary)] font-sans">(tik om te openen)</span></summary>
-            <div className="mt-4">
+        </div>
+      )}
+
+      {activeSubTab === 'strategy' && (
+        <div className="space-y-6">
               <MarilunaStrategySection
                 goals={goals}
                 projects={projects}
@@ -503,15 +483,14 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
                 onToggleTask={onToggleTask || (() => {})}
                 onUpdateContentPlan={onUpdateContentPlan}
                 onOpenAssistantWithPrompt={onOpenAssistantWithPrompt}
-                onSelectProject={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                onSelectProject={() => setActiveSubTab('overview')}
                 isNl={isNl}
               />
-            </div>
-          </details>
+        </div>
+      )}
 
-          <details id="mariluna-content" className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-4 sm:p-5">
-            <summary className="cursor-pointer font-serif text-base text-[var(--text-primary)]">Contentplanner <span className="text-xs text-[var(--text-secondary)] font-sans">({contentPlan.posts.length} posts · tik om te openen)</span></summary>
-            <div className="mt-4">
+      {activeSubTab === 'content' && (
+        <div className="space-y-6">
               <MarilunaContentSection
                 contentPlan={contentPlan}
                 onUpdateContentPlan={onUpdateContentPlan || (() => {})}
@@ -523,8 +502,6 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
                 cycleHint={cycleHint}
                 isNl={isNl}
               />
-            </div>
-          </details>
         </div>
       )}
 
