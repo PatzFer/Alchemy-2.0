@@ -91,6 +91,7 @@ interface PriveDomainViewProps {
   ideas?: Idea[];
   onSaveIdea?: (idea: Partial<Idea>) => void;
   onArchiveIdea?: (ideaId: string) => void;
+  onDeleteIdea?: (ideaId: string) => void;
   initialSubTab?: PriveSubTab;
   lifeProfile: LifeProfile;
   onUpdateProfile: (profile: LifeProfile) => void;
@@ -146,6 +147,7 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
   ideas = [],
   onSaveIdea,
   onArchiveIdea,
+  onDeleteIdea,
   tasks,
   onToggleTask,
   onSaveTask,
@@ -415,6 +417,16 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
                               title={isNl ? 'Archiveren' : 'Archive'}
                             >
                               <Archive className="w-3 h-3" /> {isNl ? 'Archiveren' : 'Archive'}
+                            </button>
+                          )}
+                          {onDeleteIdea && (
+                            <button
+                              type="button"
+                              onClick={() => { if (window.confirm('Deze gedachte echt verwijderen? Dit kan je niet terugdraaien.')) onDeleteIdea(idea.id); }}
+                              className="thought-delete px-2 py-1 rounded-lg text-[var(--text-secondary)] hover:text-[var(--status-danger)] flex items-center gap-1 cursor-pointer"
+                              title="Verwijderen"
+                            >
+                              <Trash2 className="w-3 h-3" /> Verwijderen
                             </button>
                           )}
                         </div>

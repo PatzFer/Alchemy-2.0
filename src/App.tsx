@@ -1555,6 +1555,7 @@ export default function App() {
             ideas={state.ideas}
             onSaveIdea={handleSaveIdea}
             onArchiveIdea={handleArchiveIdea}
+            onDeleteIdea={handleDeleteIdea}
             tasks={state.tasks}
             onToggleTask={handleToggleTask}
             onSaveTask={handleSaveTask}
