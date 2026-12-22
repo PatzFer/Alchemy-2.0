@@ -4,10 +4,13 @@
  */
 import type { DailyCheckIn, DailyIntention } from '../types';
 import { ENERGY_VALUE } from './checkIn';
+import { tarotOf } from './tarot';
 
 export interface DailyRitual {
   date: string; // YYYY-MM-DD
-  card?: number; // 1–36
+  card?: number; // 1–36 (oude Lenormand-kaarten)
+  /** Tarotkaart van de dag, 0–21 (grote arcana). */
+  tarot?: number;
   drawnAt?: string;
   eveningLine?: string;
   intentionKept?: 'ja' | 'half' | 'nee';
@@ -89,7 +92,7 @@ const addDays = (date: string, n: number) => {
   return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
 };
 
-const touched = (r?: DailyRitual, intention?: DailyIntention) => !!(r && (r.card || r.eveningLine || r.intentionKept)) || !!intention;
+const touched = (r?: DailyRitual, intention?: DailyIntention) => !!(r && (r.card || typeof r.tarot === 'number' || r.eveningLine || r.intentionKept)) || !!intention;
 
 /** Hoeveel dagen op rij je iets van je ritueel deed (vandaag telt mee als je al bezig bent). */
 export function ritualStreak(rituals: DailyRitual[] = [], intentions: DailyIntention[] = [], today: string): number {
@@ -133,11 +136,17 @@ export function ritualPatterns(rituals: DailyRitual[] = [], checkIns: DailyCheck
     const worst = [...perDay.entries()].filter(([, xs]) => xs.length >= 3).map(([wd, xs]) => ({ wd, r: rate(xs) })).sort((a, b) => a.r - b.r)[0];
     if (worst && worst.r <= 0.2) out.push({ text: `Op ${days[worst.wd]} blijft je intentie meestal liggen. Misschien daar een mini-intentie kiezen?` });
   }
-  const cards = recent.filter((r) => r.card);
-  const count = new Map<number, number>();
-  cards.forEach((r) => count.set(r.card!, (count.get(r.card!) || 0) + 1));
-  const top = [...count.entries()].sort((a, b) => b[1] - a[1])[0];
-  if (top && top[1] >= 3) out.push({ text: `${cardOf(top[0])!.name} kwam ${top[1]} keer langs deze maand. ${cardOf(top[0])!.keyword} speelt blijkbaar.` });
+  // Tarot (nieuw) en Lenormand (oud) apart tellen, ze hebben elk hun eigen nummers.
+  const count = new Map<string, { n: number; name: string; keyword: string }>();
+  for (const r of recent) {
+    const c = typeof r.tarot === 'number' ? tarotOf(r.tarot) : r.card ? cardOf(r.card) : undefined;
+    if (!c) continue;
+    const key = `${typeof r.tarot === 'number' ? 't' : 'l'}${c.n}`;
+    const prev = count.get(key);
+    count.set(key, { n: (prev?.n || 0) + 1, name: c.name, keyword: c.keyword });
+  }
+  const top = [...count.values()].sort((a, b) => b.n - a.n)[0];
+  if (top && top.n >= 3) out.push({ text: `${top.name} kwam ${top.n} keer langs deze maand. ${top.keyword[0].toUpperCase()}${top.keyword.slice(1)} speelt blijkbaar.` });
   return out.slice(0, 3);
 }
 

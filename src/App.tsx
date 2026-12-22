@@ -1,6 +1,9 @@
 import { addCustomRecipe, recipeFromJarvis } from './lib/jarvisRecipe';
 import { WeekPlanCard } from './components/WeekPlanCard';
-import { SketchView } from './components/views/SketchView';
+import { TodayView } from './components/views/TodayView';
+import { WeekView } from './components/views/WeekView';
+import { shiftMissedTasks } from './lib/autoShift';
+import { drawTarot } from './lib/tarot';
 import { planWeek, applyPlan } from './lib/weekPlanner';
 import { checkRecipeAgainstTaste, tasteRulesFromProfile } from './lib/foodTaste';
 import { estimateRecipePerPortion } from './lib/nutritionEstimate';
@@ -9,7 +12,6 @@ import {
   Navigation,
   NavTab,
 } from './components/Navigation';
-import { TodayDashboardView } from './components/views/TodayDashboardView';
 import { watNuPromptWithEnergy } from './lib/jarvisPrompts';
 import { energyLabel, nextLocalDate } from './lib/energyCheckIn';
 import { AIAssistantDrawer } from './components/AIAssistantDrawer';
@@ -66,7 +68,7 @@ import { GarmentCheckToast } from './components/styling/GarmentCheckToast';
 import { currentWeekChoices, reviewInviteDue, reviewWeekFor, type WeekRange, type WeekReview } from './lib/weekReview';
 import { WeekReviewSheet } from './components/review/WeekReviewSheet';
 import { DailyRitualCard } from './components/ritual/DailyRitualCard';
-import { drawCard, ritualStreak, upsertRitual, type DailyRitual } from './lib/dailyRitual';
+import { ritualStreak, upsertRitual, type DailyRitual } from './lib/dailyRitual';
 import { ENERGY_VALUE } from './lib/checkIn';
 import { useHealthConnectInbox } from './lib/useHealthConnectInbox';
 import { useCloudSync } from './lib/useCloudSync';
@@ -252,17 +254,7 @@ export default function App() {
 
   const [isMorningModalOpen, setIsMorningModalOpen] = useState(false);
 
-  // Morning Check-in trigger once per day
-  useEffect(() => {
-    if (!isAppAuthenticated) return;
-    const todayStr = getLocalDateString();
-    const lastShown = localStorage.getItem('lastMorningCheckInShownDate');
-    const todayCheckIn = state.dailyCheckIns?.find((c) => c.date === todayStr);
-
-    if (lastShown !== todayStr && !todayCheckIn) {
-      setIsMorningModalOpen(true);
-    }
-  }, [isAppAuthenticated]);
+  // Geen ochtend-pop-up meer: de check-in is één tik bovenaan Vandaag; 'Meer vertellen' opent het formulier.
 
   const handleDismissMorningModal = () => {
     const todayStr = getLocalDateString();
@@ -1120,13 +1112,40 @@ export default function App() {
   const todayEnergy = (() => { const e = (state.dailyCheckIns || []).find((c) => c.date === todayKey)?.energy; return e ? ENERGY_VALUE[e] : undefined; })();
   const updateRitual = (patch: Partial<DailyRitual>) => setState((prev) => ({ ...prev, dailyRituals: upsertRitual(prev.dailyRituals, getLocalDateString(), patch) }));
   const drawRitualCard = () => {
-    const yesterday = dailyRituals.find((r) => r.date < todayKey)?.card;
-    updateRitual({ card: drawCard(Math.random, yesterday), drawnAt: new Date().toISOString() });
+    const yesterday = dailyRituals.find((r) => r.date < todayKey)?.tarot;
+    updateRitual({ tarot: drawTarot(Math.random, yesterday), drawnAt: new Date().toISOString() });
   };
   const saveRitualEvening = (line: string, kept?: DailyRitual['intentionKept']) => {
     updateRitual({ eveningLine: line || undefined, intentionKept: kept, eveningAt: new Date().toISOString() });
     if (kept === 'ja' && todayIntentionPersonal && !todayIntentionPersonal.completed) handleCompleteIntention(todayIntentionPersonal.id);
   };
+
+  // Schuif op: naar de eerstvolgende goede plek vanaf morgen (zelfde regels als het weekplan).
+  const moveTaskForward = (id: string) => setState((prev) => {
+    const start = nextLocalDate(getLocalDateString());
+    const r = planWeek({ tasks: prev.tasks, projects: prev.projects, events: prev.calendarEvents, schedule: workSchedule, startDate: start, days: 14, onlyTaskId: id });
+    const item = r.items[0];
+    return { ...prev, tasks: prev.tasks.map((t) => (t.id === id ? { ...t, dueDate: item?.date || start, plannedTime: item?.time } : t)) };
+  });
+
+  // Elke ochtend: wat gisteren (of eerder) niet lukte, schuift vanzelf naar een goede dag. Geen lijst 'van eerder' meer.
+  const [shiftedNote, setShiftedNote] = useState<string | null>(() => {
+    const raw = localStorage.getItem('alchemy_autoshift');
+    try { const v = raw ? JSON.parse(raw) : null; return v?.date === getLocalDateString() ? v.note : null; } catch { return null; }
+  });
+  useEffect(() => {
+    if (!isAppAuthenticated) return;
+    const today = getLocalDateString();
+    const raw = localStorage.getItem('alchemy_autoshift');
+    try { if (raw && JSON.parse(raw)?.date === today) return; } catch { /* opnieuw */ }
+    setState((prev) => {
+      const r = shiftMissedTasks({ tasks: prev.tasks, projects: prev.projects, events: prev.calendarEvents, schedule: workSchedule, today, nowHour: new Date().getHours() });
+      const note = r.moved > 0 ? (r.moved === 1 ? 'Eén ding van eerder heb ik naar een betere dag geschoven.' : `${r.moved} dingen van eerder heb ik verdeeld over betere dagen.`) : null;
+      localStorage.setItem('alchemy_autoshift', JSON.stringify({ date: today, note }));
+      setShiftedNote(note);
+      return r.moved > 0 ? { ...prev, tasks: r.tasks } : prev;
+    });
+  }, [isAppAuthenticated, todayKey]);
 
   const weekReviews = state.weekReviews || [];
   const reviewInvite = reviewInviteDue(getLocalDateString(), new Date().getHours(), weekReviews);
@@ -1363,7 +1382,23 @@ export default function App() {
       )}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-36 lg:pb-16">
         {currentTab === 'today' && (
-          <TodayDashboardView
+          <TodayView
+            tasks={state.tasks}
+            events={state.calendarEvents}
+            today={todayKey}
+            activeWorld={activeWorld}
+            restDay={new Date().getDay() === 0}
+            checkIn={todayCheckInForView}
+            onCheckIn={(energy) => handleSaveDailyCheckIn({ ...(todayCheckInForView || { id: `checkin-${Date.now()}`, date: getLocalDateString() }), energy, timestamp: new Date().toISOString() } as DailyCheckIn)}
+            onOpenCheckInDetails={() => setIsMorningModalOpen(true)}
+            onToggleTask={handleToggleTask}
+            onMoveTask={moveTaskForward}
+            onMoveTasks={(ids) => ids.forEach(moveTaskForward)}
+            waterBottles={bodyForToday.waterBottles}
+            waterTarget={bodyForToday.waterTarget}
+            onAddWater={() => setState((prev) => ({ ...prev, wellbeing: { ...prev.wellbeing, waterTracker: addWaterBottles(prev.wellbeing.waterTracker, getLocalDateString(), 1) } }))}
+            tarot={todayRitual?.tarot}
+            onDrawCard={drawRitualCard}
             ritual={
               <DailyRitualCard
                 key={todayKey}
@@ -1378,31 +1413,23 @@ export default function App() {
                 onSaveEvening={saveRitualEvening}
               />
             }
-            tasks={state.tasks}
-            events={state.calendarEvents}
-            workSchedule={workSchedule}
-            activeWorld={activeWorld}
-            onToggleTask={handleToggleTask}
-            onOpenTasks={() => setCurrentTab('tasks')}
-            onOpenCalendar={() => setCurrentTab('calendar')}
-            onOpenJarvis={() => setIsAssistantOpen(true)}
-            ideas={state.ideas}
-            onOpenMariluna={() => { setActiveWorld('mariluna'); setCurrentTab('mariluna'); }}
-            onAskWatNu={(world) => openAssistantWithPrompt(watNuPromptWithEnergy(world === 'personal' ? energyLabel(todayCheckInForView?.energy) : undefined), undefined, world)}
-            todayCheckIn={todayCheckInForView}
-            body={bodyForToday}
+            shiftedNote={shiftedNote}
             reviewInvite={reviewInvite}
             onOpenReview={() => openWeekReview(reviewInvite ?? undefined)}
-            weekChoices={weekChoices}
-            onToggleChoice={(i) => weekChoices && toggleWeekChoice(weekChoices.weekKey, i)}
-            onAddWater={() => setState((prev) => ({ ...prev, wellbeing: { ...prev.wellbeing, waterTracker: addWaterBottles(prev.wellbeing.waterTracker, getLocalDateString(), 1) } }))}
-            onOpenWater={() => openPrivate('wellbeing', 'water')}
-            onOpenMovement={() => openPrivate('wellbeing', 'movement')}
-            onOpenFood={() => openPrivate('nutrition')}
-            onOpenCheckIn={() => setIsMorningModalOpen(true)}
-            onOpenRhythm={() => { setActiveWorld('personal'); setCurrentTab('cycle'); }}
-            weekPlan={
+            onOpenWeek={() => setCurrentTab('week')}
+          />
+        )}
+
+        {currentTab === 'week' && (
+          <WeekView
+            tasks={state.tasks}
+            events={state.calendarEvents}
+            today={todayKey}
+            activeWorld={activeWorld}
+            planCard={
               <WeekPlanCard
+                key={`${todayKey}-${activeWorld}`}
+                autoPlan
                 tasks={state.tasks}
                 projects={state.projects}
                 events={state.calendarEvents}
@@ -1412,17 +1439,11 @@ export default function App() {
                 onApply={(items) => setState((prev) => ({ ...prev, tasks: applyPlan(prev.tasks, items) }))}
               />
             }
-            onMoveTask={(id) => setState((prev) => {
-              const start = nextLocalDate(getLocalDateString());
-              const r = planWeek({ tasks: prev.tasks, projects: prev.projects, events: prev.calendarEvents, schedule: workSchedule, startDate: start, days: 14, onlyTaskId: id });
-              const item = r.items[0];
-              return { ...prev, tasks: prev.tasks.map((t) => (t.id === id ? { ...t, dueDate: item?.date || start, plannedTime: item?.time } : t)) };
-            })}
-            onPostponeTasks={(ids) => {
-              const tomorrow = nextLocalDate(getLocalDateString());
-              setState((prev) => ({ ...prev, tasks: prev.tasks.map((t) => ids.includes(t.id) ? { ...t, dueDate: tomorrow } : t) }));
-            }}
-            lang={userLang}
+            weekChoices={weekChoices}
+            onToggleChoice={(i) => weekChoices && toggleWeekChoice(weekChoices.weekKey, i)}
+            onToggleTask={handleToggleTask}
+            onOpenTasks={() => setCurrentTab('tasks')}
+            onOpenCalendar={() => setCurrentTab('calendar')}
           />
         )}
 
@@ -1438,17 +1459,6 @@ export default function App() {
           />
         )}
 
-        {currentTab === 'schets' && (
-          <SketchView
-            tasks={state.tasks}
-            events={state.calendarEvents}
-            projects={state.projects}
-            ideas={state.ideas}
-            body={bodyForToday}
-            schedule={workSchedule}
-            today={getLocalDateString()}
-          />
-        )}
 
         {currentTab === 'calendar' && (
           <CalendarView

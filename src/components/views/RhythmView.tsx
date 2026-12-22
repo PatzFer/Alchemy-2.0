@@ -8,6 +8,7 @@ import { formatSleepDuration } from '../../lib/healthUtils';
 import { formatDateNl } from '../../lib/styleGuide';
 import type { WeekRange, WeekReview } from '../../lib/weekReview';
 import { cardOf, ritualPatterns, type DailyRitual } from '../../lib/dailyRitual';
+import { tarotOf } from '../../lib/tarot';
 
 interface Props {
   dailyCheckIns: DailyCheckIn[];
@@ -116,7 +117,7 @@ export const RhythmView: React.FC<Props> = ({ dailyCheckIns, onOpenCheckIn, onOp
         {ritualDays.length > 0 && (
           <div className="divide-y divide-[var(--border-subtle)]">
             {ritualDays.map((d) => {
-              const c = cardOf(d.card);
+              const c = tarotOf(d.tarot) || cardOf(d.card);
               const it = intentionOf(d.date);
               return (
                 <div key={d.date} className="py-2 text-xs">

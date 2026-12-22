@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { Moon, Sun, Sparkles, CheckCircle2, Circle } from 'lucide-react';
 import type { DailyIntention } from '../../types';
-import { cardOf, ritualMoment, ritualNudge, type DailyRitual } from '../../lib/dailyRitual';
+import { ritualMoment, ritualNudge, type DailyRitual } from '../../lib/dailyRitual';
+import { tarotOf } from '../../lib/tarot';
+import { TarotCardFace } from './TarotCardFace';
 
 interface Props {
   hour: number;
@@ -28,7 +30,7 @@ export const DailyRitualCard: React.FC<Props> = ({ hour, ritual, intention, ener
   const [line, setLine] = useState('');
   const [kept, setKept] = useState<DailyRitual['intentionKept']>(intention?.completed ? 'ja' : undefined);
   const moment = ritualMoment(hour);
-  const card = cardOf(ritual?.card);
+  const card = tarotOf(ritual?.tarot);
   const nudge = ritualNudge({ hour, intention, ritual, energy });
   const eveningDone = !!ritual?.eveningAt;
 
@@ -44,14 +46,13 @@ export const DailyRitualCard: React.FC<Props> = ({ hour, ritual, intention, ener
 
       {/* Kaart van de dag */}
       {card ? (
-        <div id="ritual-card" className="flex gap-3 rounded-2xl bg-[var(--surface-2)] p-3">
-          <div className="flex h-16 w-11 shrink-0 flex-col items-center justify-center rounded-lg border border-[var(--accent-secondary)]/60 text-[var(--accent-secondary)]">
-            <span className="font-serif text-lg leading-none">{card.n}</span>
-            <Sparkles className="mt-1 h-3 w-3" />
-          </div>
+        <div id="ritual-card" className="flex items-center gap-4 rounded-2xl bg-[var(--surface-2)] p-3">
+          <TarotCardFace card={card} />
           <div className="min-w-0">
-            <p className="font-serif text-base text-[var(--text-primary)]">{card.name} <span className="text-xs text-[var(--text-secondary)]">· {card.keyword}</span></p>
-            <p className="mt-0.5 text-sm text-[var(--text-secondary)]">{card.today}</p>
+            <p className="text-[10px] uppercase tracking-[0.16em] text-[var(--text-muted)]">Je kaart van de dag</p>
+            <p className="font-serif text-lg text-[var(--text-primary)]">{card.name}</p>
+            <p className="text-xs text-[var(--accent-secondary)]">{card.keyword}</p>
+            <p className="mt-1 text-sm text-[var(--text-secondary)]">{card.today}</p>
           </div>
         </div>
       ) : (

@@ -12,14 +12,20 @@ interface Props {
   activeWorld: ActiveWorldFilter;
   today: string;
   onApply: (items: PlanItem[]) => void;
+  /** Plan meteen klaarzetten (Week-scherm): jij zegt alleen ok. */
+  autoPlan?: boolean;
 }
 
 /** "Plan mijn week": de app verdeelt je open taken over de week. Jij zegt alleen ja. */
-export const WeekPlanCard: React.FC<Props> = ({ tasks, projects, events, schedule, activeWorld, today, onApply }) => {
-  const [plan, setPlan] = useState<{ items: PlanItem[]; leftOver: number } | null>(null);
+export const WeekPlanCard: React.FC<Props> = ({ tasks, projects, events, schedule, activeWorld, today, onApply, autoPlan }) => {
+  const visibleTasks = tasks.filter((t) => activeWorld === 'all' || t.realm === activeWorld);
+  const [plan, setPlan] = useState<{ items: PlanItem[]; leftOver: number } | null>(() => {
+    if (!autoPlan) return null;
+    const r = planWeek({ tasks: visibleTasks, projects, events, schedule, startDate: today, nowHour: new Date().getHours() });
+    return r.items.length ? { items: r.items, leftOver: r.leftOver.length } : null;
+  });
   const [done, setDone] = useState<string | null>(null);
 
-  const visibleTasks = tasks.filter((t) => activeWorld === 'all' || t.realm === activeWorld);
   const makePlan = () => {
     const r = planWeek({ tasks: visibleTasks, projects, events, schedule, startDate: today, nowHour: new Date().getHours() });
     setPlan({ items: r.items, leftOver: r.leftOver.length });

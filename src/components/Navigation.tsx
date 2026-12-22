@@ -2,7 +2,7 @@ import React from 'react';
 import {
   Sparkles,
   Calendar,
-  CheckSquare,
+  Sun,
   Briefcase,
   Settings,
   Bell,
@@ -15,7 +15,7 @@ export type NavTab =
   | 'today'
   | 'mariluna'
   | 'prive'
-  | 'schets'
+  | 'week'
   | 'ideas'
   | 'tasks'
   | 'calendar'
@@ -61,27 +61,19 @@ export const Navigation: React.FC<NavigationProps> = ({
 
   // Primary 4 Main Experiences as requested
   const primaryDomainNavItems: { id: NavTab; label: string; icon: React.FC<{ className?: string }> }[] = [
-    { id: 'today', label: isNl ? 'Vandaag' : 'Today', icon: Calendar },
+    { id: 'today', label: isNl ? 'Vandaag' : 'Today', icon: Sun },
+    { id: 'week', label: 'Week', icon: Calendar },
     { id: 'mariluna', label: 'Mariluna', icon: Briefcase },
     { id: 'prive', label: isNl ? 'Privé' : 'Private Life', icon: Heart },
-    { id: 'schets', label: 'Schets ✨', icon: Sparkles },
   ];
 
-  // Retained Direct Access modules
-  const secondaryNavItems: { id: NavTab; label: string; icon: React.FC<{ className?: string }> }[] = [
-    // Cycle and wellbeing live inside Privé only, so private tabs never sit in Mariluna's menu.
-    { id: 'tasks', label: isNl ? 'Taken' : 'Tasks', icon: CheckSquare },
-    { id: 'calendar', label: isNl ? 'Agenda' : 'Calendar', icon: Calendar },
-  ];
 
-  // Mobile tab bar: Vandaag, Mariluna, Privé, Taken, Agenda
+  // Onderaan op de gsm: Vandaag, Week, Mariluna, Privé. Taken en Agenda zitten in Week.
   const mobileNavItems: { id: NavTab; label: string; icon: React.FC<{ className?: string }> }[] = [
-    { id: 'today', label: isNl ? 'Vandaag' : 'Today', icon: Calendar },
+    { id: 'today', label: isNl ? 'Vandaag' : 'Today', icon: Sun },
+    { id: 'week', label: 'Week', icon: Calendar },
     { id: 'mariluna', label: 'Mariluna', icon: Briefcase },
     { id: 'prive', label: isNl ? 'Privé' : 'Private', icon: Heart },
-    { id: 'schets', label: 'Schets', icon: Sparkles },
-    { id: 'tasks', label: isNl ? 'Taken' : 'Tasks', icon: CheckSquare },
-    { id: 'calendar', label: isNl ? 'Agenda' : 'Calendar', icon: Calendar },
   ];
 
   return (
@@ -111,7 +103,7 @@ export const Navigation: React.FC<NavigationProps> = ({
         {/* Desktop Primary Nav items: Clearly distinguishing Vandaag, Mariluna, Privé, Ideeën */}
         <nav className="hidden lg:flex items-center gap-1.5" aria-label="Main Navigation">
           {primaryDomainNavItems.map((item) => {
-            const isActive = currentTab === item.id || (item.id === 'prive' && ['wellbeing', 'cycle', 'nutrition', 'mylife'].includes(currentTab));
+            const isActive = currentTab === item.id || (item.id === 'prive' && ['wellbeing', 'cycle', 'nutrition', 'mylife'].includes(currentTab)) || (item.id === 'week' && ['tasks', 'calendar'].includes(currentTab));
             const isMariluna = item.id === 'mariluna';
             const isPrive = item.id === 'prive';
             return (
@@ -140,28 +132,6 @@ export const Navigation: React.FC<NavigationProps> = ({
             );
           })}
 
-          <div className="h-4 w-px bg-[var(--border-strong)] mx-1"></div>
-
-          {/* Shared tools, filtered to the active world: Taken, Agenda */}
-          <div className="flex items-center gap-0.5">
-            {secondaryNavItems.map((item) => {
-              const isActive = currentTab === item.id || (item.id === 'prive' && ['wellbeing', 'cycle', 'nutrition', 'mylife'].includes(currentTab));
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => onSelectTab(item.id)}
-                  id={`nav-tab-${item.id}`}
-                  className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
-                    isActive
-                      ? 'bg-[var(--surface-raised)] text-[var(--text-primary)] font-semibold'
-                      : 'text-[#BDB3AA] hover:text-[#E8DCC7] hover:bg-[#302B33]'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              );
-            })}
-          </div>
         </nav>
 
         {/* Right Actions: Notifications, AI Assistant, PWA Install, Settings */}
@@ -217,7 +187,7 @@ export const Navigation: React.FC<NavigationProps> = ({
     {/* Mobile Bottom Navigation Bar */}
     <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#1C191E]/96 backdrop-blur-md border-t border-[var(--border-subtle)] px-2 py-1.5 flex items-center justify-around shadow-lg">
       {mobileNavItems.map((item) => {
-        const isActive = currentTab === item.id || (item.id === 'prive' && ['wellbeing', 'cycle', 'nutrition', 'mylife'].includes(currentTab));
+        const isActive = currentTab === item.id || (item.id === 'prive' && ['wellbeing', 'cycle', 'nutrition', 'mylife'].includes(currentTab)) || (item.id === 'week' && ['tasks', 'calendar'].includes(currentTab));
         const Icon = item.icon;
         return (
           <button
