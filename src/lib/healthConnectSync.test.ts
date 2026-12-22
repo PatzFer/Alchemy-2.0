@@ -48,8 +48,10 @@ test('applyHcRecords merges body per day, keeps own measurements, adds sessions 
   assert.deepEqual(day20.measurements, { waistCm: 70 });
   const day21 = out.progressLogs.find((l) => l.date === '2026-12-21')!;
   assert.equal(day21.composition?.hydrationPercentage, 52);
-  assert.equal(out.movementHistory.length, 1);
-  assert.equal(out.movementHistory[0].title, 'Wandelen');
+  // De echte wandeling (40 min) plus de rest van je stappen: 6500 ≈ 65 min, dus nog 25 min.
+  assert.equal(out.movementHistory.length, 2);
+  assert.equal(out.movementHistory.find((m) => m.id === 'hc-ex:1')!.title, 'Wandelen');
+  assert.equal(out.movementHistory.find((m) => m.id === 'steps-2026-12-21')!.actualDurationMins, 25);
   assert.equal(out.todaySteps, 6500);
   assert.deepEqual(out.summary, { weighIns: 2, sessions: 1, stepsDays: 1 });
 });
@@ -57,12 +59,13 @@ test('applyHcRecords merges body per day, keeps own measurements, adds sessions 
 test('applyHcRecords is idempotent and skips manual duplicates', () => {
   const first = applyHcRecords({ progressLogs: [], movementHistory: [], today }, records);
   const second = applyHcRecords({ progressLogs: first.progressLogs, movementHistory: first.movementHistory, today }, records);
-  assert.equal(second.movementHistory.length, 1);
+  assert.equal(second.movementHistory.length, 2);
   assert.equal(second.progressLogs.length, 2);
   const manual: MovementSession = { id: 'm', date: '2026-12-21', title: 'Wandeling', type: 'walking', activityType: 'walking', plannedDurationMins: 45, actualDurationMins: 45, intensity: 'gentle', completed: true, exercises: [] };
   const withManual = applyHcRecords({ progressLogs: [], movementHistory: [manual], today }, records);
-  assert.equal(withManual.movementHistory.length, 1);
+  assert.equal(withManual.movementHistory.filter((m) => !m.id.startsWith('steps-')).length, 1);
   assert.equal(withManual.summary.sessions, 0);
+  assert.equal(withManual.movementHistory.find((m) => m.id === 'steps-2026-12-21')!.actualDurationMins, 20);
 });
 
 test('pair codes', () => {
@@ -70,4 +73,28 @@ test('pair codes', () => {
   assert.equal(normalizePairCode('ABCD-EFG0'), null);
   assert.equal(normalizePairCode('short'), null);
   assert.equal(formatPairCode('ABCDEFGH'), 'ABCD-EFGH');
+});
+
+test('steps count as movement: one walk per day, updated, no double counting', () => {
+  const base = { progressLogs: [], movementHistory: [], today: '2026-12-22' };
+  const r1 = applyHcRecords(base, [
+    { kind: 'steps', date: '2026-12-21', count: 8000 } as any,
+    { kind: 'steps', date: '2026-12-22', count: 2500 } as any,
+  ]);
+  const walk = r1.movementHistory.find((m) => m.id === 'steps-2026-12-21')!;
+  assert.equal(walk.actualDurationMins, 80);
+  assert.equal(walk.type, 'walking');
+  assert.equal(walk.completed, true);
+  assert.equal(r1.movementHistory.some((m) => m.date === '2026-12-22'), false, 'te weinig stappen telt niet');
+
+  // Later meer stappen dezelfde dag: zelfde sessie, langer. Herhalen geeft geen dubbels.
+  const r2 = applyHcRecords({ ...base, movementHistory: r1.movementHistory }, [{ kind: 'steps', date: '2026-12-21', count: 10000 } as any]);
+  const r3 = applyHcRecords({ ...base, movementHistory: r2.movementHistory }, [{ kind: 'steps', date: '2026-12-21', count: 9000 } as any]);
+  assert.equal(r3.movementHistory.filter((m) => m.date === '2026-12-21').length, 1);
+  assert.equal(r3.movementHistory[0].actualDurationMins, 100);
+
+  // Een echte wandeling die dag gaat ervan af.
+  const withWalk = [{ id: 'w', date: '2026-12-21', title: 'Wandeling', type: 'walking', activityType: 'walking', plannedDurationMins: 30, actualDurationMins: 30, intensity: 'gentle', completed: true, exercises: [] } as any];
+  const r4 = applyHcRecords({ ...base, movementHistory: withWalk }, [{ kind: 'steps', date: '2026-12-21', count: 8000 } as any]);
+  assert.equal(r4.movementHistory.find((m) => m.id === 'steps-2026-12-21')!.actualDurationMins, 50);
 });

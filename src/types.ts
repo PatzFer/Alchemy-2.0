@@ -991,6 +991,8 @@ export interface MovementSession {
   equipment?: string[];
   notes?: string;
   adaptationReason?: string; // e.g. "Adapted to 15m restorative due to evening transition"
+  /** Gezet als deze sessie uit je stappen komt. */
+  stepsCount?: number;
 }
 
 export interface WeeklyMovementPlan {
