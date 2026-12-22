@@ -1,5 +1,6 @@
 import { addCustomRecipe, recipeFromJarvis } from './lib/jarvisRecipe';
 import { WeekPlanCard } from './components/WeekPlanCard';
+import { SketchView } from './components/views/SketchView';
 import { planWeek, applyPlan } from './lib/weekPlanner';
 import { checkRecipeAgainstTaste, tasteRulesFromProfile } from './lib/foodTaste';
 import { estimateRecipePerPortion } from './lib/nutritionEstimate';
@@ -1434,6 +1435,18 @@ export default function App() {
             onToggleTask={handleToggleTask}
             onSaveTask={handleSaveTask}
             onDeleteTask={handleDeleteTask}
+          />
+        )}
+
+        {currentTab === 'schets' && (
+          <SketchView
+            tasks={state.tasks}
+            events={state.calendarEvents}
+            projects={state.projects}
+            ideas={state.ideas}
+            body={bodyForToday}
+            schedule={workSchedule}
+            today={getLocalDateString()}
           />
         )}
 

@@ -15,6 +15,7 @@ export type NavTab =
   | 'today'
   | 'mariluna'
   | 'prive'
+  | 'schets'
   | 'ideas'
   | 'tasks'
   | 'calendar'
@@ -63,6 +64,7 @@ export const Navigation: React.FC<NavigationProps> = ({
     { id: 'today', label: isNl ? 'Vandaag' : 'Today', icon: Calendar },
     { id: 'mariluna', label: 'Mariluna', icon: Briefcase },
     { id: 'prive', label: isNl ? 'Privé' : 'Private Life', icon: Heart },
+    { id: 'schets', label: 'Schets ✨', icon: Sparkles },
   ];
 
   // Retained Direct Access modules
@@ -77,6 +79,7 @@ export const Navigation: React.FC<NavigationProps> = ({
     { id: 'today', label: isNl ? 'Vandaag' : 'Today', icon: Calendar },
     { id: 'mariluna', label: 'Mariluna', icon: Briefcase },
     { id: 'prive', label: isNl ? 'Privé' : 'Private', icon: Heart },
+    { id: 'schets', label: 'Schets', icon: Sparkles },
     { id: 'tasks', label: isNl ? 'Taken' : 'Tasks', icon: CheckSquare },
     { id: 'calendar', label: isNl ? 'Agenda' : 'Calendar', icon: Calendar },
   ];
