@@ -2,10 +2,8 @@ import React, { useState } from 'react';
 import { useHistoryState } from '../../lib/useHistoryState';
 import {
   Briefcase,
-  FileText,
   Lightbulb,
   Package,
-  LayoutDashboard,
   Plus,
   CheckCircle2,
   Circle,
@@ -17,6 +15,7 @@ import {
   Search,
   X,
   Compass,
+  Target,
 } from 'lucide-react';
 import {
   ContentPlan,
@@ -116,7 +115,10 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
   lang = 'nl',
 }) => {
   const isNl = lang === 'nl';
-  const [activeSubTab, setActiveSubTab] = useHistoryState<MarilunaSubTab>('mariluna', initialSubTab ?? 'overview');
+  // Vier plekken: Kompas, Ideeën, Nu bezig, Aanbod. Oude tabbladen (overzicht,
+  // content, strategie) leven nu binnen 'Nu bezig'.
+  const [rawSubTab, setActiveSubTab] = useHistoryState<MarilunaSubTab>('mariluna', initialSubTab ?? (compass?.card ? 'projects' : 'compass'));
+  const activeSubTab: MarilunaSubTab = rawSubTab === 'overview' || rawSubTab === 'content' || rawSubTab === 'strategy' ? 'projects' : rawSubTab;
 
   // Use the browser's local calendar date; ISO/UTC can roll over a day
   // early or late for users outside UTC.
@@ -129,32 +131,18 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
     (t) => t.status !== 'completed' && (!t.dueDate || t.dueDate <= todayStr)
   );
   const marilunaProjects = projects.filter((p) => p.realm === 'mariluna');
-  const marilunaIdeas = ideas.filter((i) => i.realm === 'mariluna' && i.status !== 'archived');
   const marilunaGoals = goals.filter((g) => g.realm === 'mariluna');
+  const focusGoals = marilunaGoals.filter((g) => g.status !== 'completed' && g.status !== 'archived').slice(0, 2);
 
-  const activeProject = marilunaProjects.find((p) => p.status === 'active') || null;
-  const currentStrategicGoal =
-    marilunaGoals.find((g) => g.status === 'active') || marilunaGoals[0] || null;
-  const attentionContent =
-    contentPlan.posts.find(
-      (p) => p.status === 'draft' || p.status === 'idea' || p.status === 'in_progress'
-    ) || null;
-
-  const hasAnyStrategicAttention =
-    !!activeProject ||
-    !!currentStrategicGoal ||
-    !!attentionContent;
 
   // Subsections definition
   // Keep Mariluna intentionally lightweight: idea work first, with only the
   // practical destinations needed to develop an idea.
   const subTabs: { id: MarilunaSubTab; label: string; icon: React.FC<{ className?: string }> }[] = [
     { id: 'compass', label: 'Kompas', icon: Compass },
-    { id: 'overview', label: isNl ? 'Overzicht' : 'Overview', icon: LayoutDashboard },
-    { id: 'brainstorm', label: isNl ? 'Braindump & Sparring' : 'Brain dump & Sparring', icon: Lightbulb },
-    { id: 'projects', label: isNl ? 'Projecten' : 'Projects', icon: Briefcase },
-    { id: 'content', label: isNl ? 'Content' : 'Content', icon: FileText },
-    { id: 'offerings', label: isNl ? 'Dienstenlijst' : 'Services list', icon: Package }
+    { id: 'brainstorm', label: 'Ideeën', icon: Lightbulb },
+    { id: 'projects', label: 'Nu bezig', icon: Briefcase },
+    { id: 'offerings', label: 'Aanbod', icon: Package }
   ];
 
   // Content post modal state
@@ -485,162 +473,42 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
       </header>
 
       {/* ============================================================ */}
-      {/* 1. OVERZICHT (Business Command Center)                        */}
+      {/* 3. PROJECTEN                                                 */}
       {/* ============================================================ */}
-      {activeSubTab === 'compass' && (
-        <MarilunaCompassSection compass={compass} onUpdate={onUpdateCompass || (() => {})} />
-      )}
-
-      {activeSubTab === 'overview' && (
-        <div className="space-y-6">
-          {/* Top Business Pulse Bar */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            <div
-              onClick={() => setActiveSubTab('projects')}
-              className="p-3.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-1)] hover:border-[var(--accent-secondary)] transition cursor-pointer space-y-1 shadow-xs"
-            >
-              <div className="flex items-center justify-between text-[10px] text-[var(--accent-secondary)] font-medium uppercase tracking-wider">
-                <span>{isNl ? 'Projecten' : 'Projects'}</span>
-                <Briefcase className="w-3.5 h-3.5" />
-              </div>
-              <div className="font-serif text-lg text-[var(--text-primary)]">
-                {marilunaProjects.filter((p) => p.status === 'active').length} {isNl ? 'actief' : 'active'}
-              </div>
-              <p className="text-[10px] text-[var(--text-secondary)]">
-                {marilunaProjects.length === 0
-                  ? isNl ? 'Nog geen projecten' : 'No projects'
-                  : `${marilunaProjects.length} ${isNl ? 'in totaal' : 'total'}`}
-              </p>
+      {activeSubTab === 'projects' && (
+        <div className="space-y-6" id="mariluna-now">
+          {/* Focus: wat telt nu, met het kompas erbij */}
+          <section id="mariluna-focus" className="rounded-2xl border border-[var(--accent-secondary)]/50 bg-[var(--surface-1)] p-4 sm:p-5 space-y-3 shadow-xs">
+            <div className="flex items-center gap-2">
+              <Target className="w-4 h-4 text-[var(--accent-secondary)]" />
+              <h3 className="font-serif text-base text-[var(--text-primary)] font-medium">Focus</h3>
             </div>
-
-            <div
-              onClick={() => setActiveSubTab('content')}
-              className="p-3.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-1)] hover:border-[var(--accent-secondary)] transition cursor-pointer space-y-1 shadow-xs"
-            >
-              <div className="flex items-center justify-between text-[10px] text-[var(--accent-secondary)] font-medium uppercase tracking-wider">
-                <span>{isNl ? 'Content' : 'Content'}</span>
-                <FileText className="w-3.5 h-3.5" />
+            {focusGoals.length > 0 ? (
+              <ul className="space-y-1.5">
+                {focusGoals.map((g) => (
+                  <li key={g.id} className="flex items-center justify-between gap-3 text-sm">
+                    <span className="text-[var(--text-primary)] font-medium">{g.title}</span>
+                    {g.targetDate && <span className="text-[10px] font-mono text-[var(--accent-secondary)]">{g.targetDate}</span>}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-xs text-[var(--text-secondary)]">Nog geen focus gekozen. Zet er één bij "Doelen" onderaan deze pagina.</p>
+            )}
+            {compass?.card ? (
+              <div className="pt-2 border-t border-[var(--border-subtle)] text-xs text-[var(--text-secondary)] space-y-1">
+                {compass.card.waarom && <p><span className="text-[var(--accent-secondary)] font-medium">Waarom: </span>{compass.card.waarom}</p>}
+                {compass.card.grenzen.length > 0 && <p><span className="text-[var(--accent-secondary)] font-medium">Grenzen: </span>{compass.card.grenzen.join(' · ')}</p>}
               </div>
-              <div className="font-serif text-lg text-[var(--text-primary)]">
-                {contentPlan.posts.length} {isNl ? 'posts' : 'posts'}
-              </div>
-              <p className="text-[10px] text-[var(--text-secondary)]">
-                {contentPlan.posts.filter((p) => p.status === 'ready').length} {isNl ? 'klaar voor publicatie' : 'ready to publish'}
-              </p>
-            </div>
-
-            <div
-              onClick={() => setActiveSubTab('brainstorm')}
-              className="p-3.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-1)] hover:border-[var(--accent-secondary)] transition cursor-pointer space-y-1 shadow-xs"
-            >
-              <div className="flex items-center justify-between text-[10px] text-[var(--accent-secondary)] font-medium uppercase tracking-wider">
-                <span>{isNl ? 'Braindump' : 'Brain dump'}</span>
-                <Lightbulb className="w-3.5 h-3.5" />
-              </div>
-              <div className="font-serif text-lg text-[var(--text-primary)]">
-                {marilunaIdeas.length} {isNl ? (marilunaIdeas.length === 1 ? 'idee' : 'ideeën') : 'ideas'}
-              </div>
-              <p className="text-[10px] text-[var(--text-secondary)] truncate">
-                {isNl ? 'Vang een gedachte of spar verder' : 'Capture a thought or keep sparring'}
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => onOpenAssistantWithPrompt(isNl
-                ? 'Bekijk mijn openstaande Mariluna-taken en help me bepalen wat vandaag de belangrijkste eerstvolgende actie is. Gebruik alleen de gegevens uit mijn Mariluna-werkruimte.'
-                : 'Review my open Mariluna tasks and help me identify the most important next action for today. Use only data from my Mariluna workspace.')}
-              className="text-left p-3.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-1)] hover:border-[var(--accent-secondary)] transition cursor-pointer space-y-1 shadow-xs"
-            >
-              <div className="flex items-center justify-between text-[10px] text-[var(--accent-secondary)] font-medium uppercase tracking-wider">
-                <span>{isNl ? 'Open acties' : 'Open actions'}</span>
-                <CheckCircle2 className="w-3.5 h-3.5" />
-              </div>
-              <div className="font-serif text-lg text-[var(--text-primary)]">
-                {todayMarilunaTasks.length} {isNl ? 'open' : 'open'}
-              </div>
-              <p className="text-[10px] text-[var(--text-secondary)]">
-                {isNl ? 'Laat Jarvis prioriteren' : 'Ask Jarvis to prioritize'}
-              </p>
-            </button>
-          </div>
-
-          <MarilunaWeekFocusCard ideas={ideas} onSaveIdea={onSaveIdea} onAskJarvis={onOpenAssistantWithPrompt} />
-
-          {/* Business Attention Horizon (Only showing items that actually exist) */}
-          {hasAnyStrategicAttention && (
-            <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-4 sm:p-5 space-y-3 shadow-xs">
-              <div className="flex items-center justify-between pb-2 border-b border-[var(--border-subtle)]">
-                <div className="flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-[var(--accent-secondary)]" />
-                  <h3 className="font-serif text-base text-[var(--text-primary)] font-medium">
-                    {isNl ? 'Belangrijke Zakelijke Aandachtspunten' : 'Key Business Focus Items'}
-                  </h3>
-                </div>
-                <span className="text-[10px] text-[var(--accent-secondary)] uppercase tracking-wider font-semibold">
-                  {isNl ? 'Horizon' : 'Horizon'}
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {/* 2. Active Project */}
-                {activeProject && (
-                  <div
-                    onClick={() => setActiveSubTab('projects')}
-                    className="p-3 rounded-xl bg-[var(--surface-2)] border border-[var(--border-subtle)] hover:border-[var(--accent-secondary)] transition cursor-pointer space-y-1"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-[9px] uppercase font-semibold tracking-wider text-[var(--accent-secondary)]">
-                        {isNl ? 'Lopend Project' : 'Active Project'}
-                      </span>
-                      {activeProject.deadline && (
-                        <span className="text-[10px] font-mono text-[var(--text-secondary)]">{activeProject.deadline}</span>
-                      )}
-                    </div>
-                    <div className="text-xs font-medium text-[var(--text-primary)] truncate">
-                      {activeProject.title}
-                    </div>
-                  </div>
-                )}
-
-                {/* 3. Current Strategic Goal */}
-                {currentStrategicGoal && (
-                  <div
-                    onClick={() => setActiveSubTab('strategy')}
-                    className="p-3 rounded-xl bg-[var(--surface-2)] border border-[var(--border-subtle)] hover:border-[var(--accent-secondary)] transition cursor-pointer space-y-1"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-[9px] uppercase font-semibold tracking-wider text-[var(--accent-secondary)]">
-                        {isNl ? 'Strategisch Doel' : 'Strategic Goal'}
-                      </span>
-                      <span className="text-[10px] capitalize text-[var(--text-secondary)]">{currentStrategicGoal.timeHorizon}</span>
-                    </div>
-                    <div className="text-xs font-medium text-[var(--text-primary)] truncate">
-                      {currentStrategicGoal.title}
-                    </div>
-                  </div>
-                )}
-
-                {/* 4. Content Needing Attention */}
-                {attentionContent && (
-                  <div
-                    onClick={() => setActiveSubTab('content')}
-                    className="p-3 rounded-xl bg-[var(--surface-2)] border border-[var(--border-subtle)] hover:border-[var(--accent-secondary)] transition cursor-pointer space-y-1"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-[9px] uppercase font-semibold tracking-wider text-[var(--accent-secondary)]">
-                        {isNl ? 'Content Aandacht' : 'Content Focus'}
-                      </span>
-                      <span className="text-[10px] text-[var(--text-secondary)] capitalize">{attentionContent.status}</span>
-                    </div>
-                    <div className="text-xs font-medium text-[var(--text-primary)] truncate">
-                      {attentionContent.title}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
+            ) : (
+              <button type="button" onClick={() => setActiveSubTab('compass')} className="text-xs text-[var(--accent-secondary)] hover:text-[var(--text-primary)] font-medium flex items-center gap-1 cursor-pointer">
+                <Compass className="w-3 h-3" /> Nog geen kompas. Begin daar eerst <ArrowRight className="w-3 h-3" />
+              </button>
+            )}
+            {marilunaProjects.filter((p) => p.status === 'active').length > 2 && (
+              <p className="mariluna-too-many text-xs text-[#A64A38]">Je hebt {marilunaProjects.filter((p) => p.status === 'active').length} projecten tegelijk actief. Eén of twee is genoeg: zet de rest gerust op pauze.</p>
+            )}
+          </section>
 
           {/* Two Columns: Today's Mariluna Tasks & Upcoming Deadlines */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -725,117 +593,70 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
             </div>
           </div>
 
-          {/* Ideas Waiting for Attention */}
-          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-4 sm:p-5 space-y-3">
-            <div className="flex items-center justify-between pb-2 border-b border-[var(--border-subtle)]">
-              <div className="flex items-center gap-2">
-                <Lightbulb className="w-4 h-4 text-[var(--accent-secondary)]" />
-                <h3 className="font-serif text-base text-[var(--text-primary)] font-medium">
-                  {isNl ? 'Ideeën die nog wachten' : 'Ideas Awaiting Sparring'}
-                </h3>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#D1A9B9] text-[#321F32] font-medium">
-                  {marilunaIdeas.length}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setActiveSubTab('brainstorm')}
-                  className="text-xs text-[var(--accent-secondary)] hover:text-[var(--text-primary)] font-medium flex items-center gap-0.5 ml-1 transition"
-                >
-                  <span>{isNl ? 'Open braindump' : 'Open braindump'}</span>
-                  <ArrowRight className="w-3 h-3" />
-                </button>
-              </div>
+
+          <MarilunaProjectsSection
+            projects={projects}
+            tasks={tasks}
+            goals={goals}
+            ideas={ideas}
+            contentPosts={contentPlan.posts}
+            onSaveProject={onSaveProject || (() => {})}
+            onSaveIdea={onSaveIdea}
+            onDeleteProject={onDeleteProject}
+            onSaveTask={onSaveTask || (() => {})}
+            onToggleTask={onToggleTask || (() => {})}
+            onAddContentPost={onAddContentPost}
+            onOpenAssistantWithPrompt={onOpenAssistantWithPrompt}
+            isNl={isNl}
+          />
+
+          <details id="mariluna-goals" className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-4 sm:p-5">
+            <summary className="cursor-pointer font-serif text-base text-[var(--text-primary)]">Doelen</summary>
+            <div className="mt-4">
+              <MarilunaStrategySection
+                goals={goals}
+                projects={projects}
+                tasks={tasks}
+                contentPosts={contentPlan.posts}
+                ideas={ideas}
+                contentPlan={contentPlan}
+                onSaveGoal={onSaveGoal || (() => {})}
+                onDeleteGoal={onDeleteGoal}
+                onSaveProject={onSaveProject || (() => {})}
+                onToggleTask={onToggleTask || (() => {})}
+                onUpdateContentPlan={onUpdateContentPlan}
+                onOpenAssistantWithPrompt={onOpenAssistantWithPrompt}
+                onSelectProject={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                isNl={isNl}
+              />
             </div>
+          </details>
 
-            {marilunaIdeas.length === 0 ? (
-              <div className="py-6 text-center text-xs text-[var(--text-muted)] italic">
-                {isNl ? 'Geen openstaande zakelijke ideeën.' : 'No raw business ideas pending.'}
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {marilunaIdeas.slice(0, 4).map((idea) => (
-                  <div
-                    key={idea.id}
-                    className="p-3.5 rounded-xl bg-[var(--surface-2)] border border-[var(--border-subtle)] space-y-2 text-xs shadow-xs"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="font-medium text-[var(--text-primary)] truncate">{idea.title}</div>
-                      {idea.contentPillar && (
-                        <span className="text-[9px] px-1.5 py-0.5 rounded-md bg-[var(--surface-2)] text-[var(--accent-secondary)] font-medium shrink-0">
-                          {idea.contentPillar}
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-[11px] text-[var(--text-secondary)] line-clamp-2">{idea.content}</p>
-                    <div className="flex items-center justify-between pt-1">
-                      <button
-                        type="button"
-                        onClick={() => handleSparringOpen(idea)}
-                        className="text-[11px] text-[var(--accent-secondary)] hover:text-[var(--text-primary)] font-medium flex items-center gap-1 cursor-pointer transition"
-                      >
-                        <Sparkles className="w-3 h-3 text-[var(--accent-secondary)]" />
-                        <span>{idea.sparringMessages && idea.sparringMessages.length > 1 ? (isNl ? 'Hervat sparring' : 'Resume sparring') : (isNl ? 'Spar met Jarvis' : 'Think with Jarvis')}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setActiveSubTab('brainstorm')}
-                        className="text-[10px] text-[#A69B8D] hover:text-[var(--text-primary)] transition"
-                      >
-                        {isNl ? 'Details →' : 'Details →'}
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+          <details id="mariluna-content" className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-4 sm:p-5">
+            <summary className="cursor-pointer font-serif text-base text-[var(--text-primary)]">Contentplanner <span className="text-xs text-[var(--text-secondary)] font-sans">({contentPlan.posts.length} posts)</span></summary>
+            <div className="mt-4">
+              <MarilunaContentSection
+                contentPlan={contentPlan}
+                onUpdateContentPlan={onUpdateContentPlan || (() => {})}
+                onAddContentPost={onAddContentPost}
+                projects={projects}
+                ideas={ideas}
+                offerings={offerings}
+                onOpenSparring={handleSparringOpen}
+                cycleHint={cycleHint}
+                isNl={isNl}
+              />
+            </div>
+          </details>
         </div>
-      )}
-
-      {/* ============================================================ */}
-      {/* 2. CONTENT (Editorial Planner & Strategy)                     */}
-      {/* ============================================================ */}
-      {activeSubTab === 'content' && (
-        <MarilunaContentSection
-          contentPlan={contentPlan}
-          onUpdateContentPlan={onUpdateContentPlan || (() => {})}
-          onAddContentPost={onAddContentPost}
-          projects={projects}
-          ideas={ideas}
-          offerings={offerings}
-          onOpenSparring={handleSparringOpen}
-          cycleHint={cycleHint}
-          isNl={isNl}
-        />
-      )}
-
-      {/* ============================================================ */}
-      {/* 3. PROJECTEN                                                 */}
-      {/* ============================================================ */}
-      {activeSubTab === 'projects' && (
-        <MarilunaProjectsSection
-          projects={projects}
-          tasks={tasks}
-          goals={goals}
-          ideas={ideas}
-          contentPosts={contentPlan.posts}
-          onSaveProject={onSaveProject || (() => {})}
-          onSaveIdea={onSaveIdea}
-          onDeleteProject={onDeleteProject}
-          onSaveTask={onSaveTask || (() => {})}
-          onToggleTask={onToggleTask || (() => {})}
-          onAddContentPost={onAddContentPost}
-          onOpenAssistantWithPrompt={onOpenAssistantWithPrompt}
-          isNl={isNl}
-        />
       )}
 
       {/* ============================================================ */}
       {/* 6. BRAINSTORM & SPARRING (Idea Sanctuary)                    */}
       {/* ============================================================ */}
       {activeSubTab === 'brainstorm' && (
+        <div className="space-y-6">
+        <MarilunaWeekFocusCard ideas={ideas} onSaveIdea={onSaveIdea} onAskJarvis={onOpenAssistantWithPrompt} />
         <MarilunaIdeaSanctuary
           ideas={ideas}
           contentPlan={contentPlan}
@@ -858,28 +679,7 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
           onConvertToTask={handleStartConvertToTask}
           isNl={isNl}
         />
-      )}
-
-      {/* ============================================================ */}
-      {/* 7. DOELEN & STRATEGIE                                        */}
-      {/* ============================================================ */}
-      {activeSubTab === 'strategy' && (
-        <MarilunaStrategySection
-          goals={goals}
-          projects={projects}
-          tasks={tasks}
-          contentPosts={contentPlan.posts}
-          ideas={ideas}
-          contentPlan={contentPlan}
-          onSaveGoal={onSaveGoal || (() => {})}
-          onDeleteGoal={onDeleteGoal}
-          onSaveProject={onSaveProject || (() => {})}
-          onToggleTask={onToggleTask || (() => {})}
-          onUpdateContentPlan={onUpdateContentPlan}
-          onOpenAssistantWithPrompt={onOpenAssistantWithPrompt}
-          onSelectProject={(projId) => setActiveSubTab('projects')}
-          isNl={isNl}
-        />
+        </div>
       )}
 
       {/* ============================================================ */}
