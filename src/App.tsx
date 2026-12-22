@@ -55,7 +55,7 @@ import {
   FoundationData,
 } from './types';
 import { evaluateSmartNotifications } from './lib/notificationEngine';
-import { applyFoundationToAppState } from './lib/foundationDefaults';
+import { applyFoundationToAppState, routineSlotFromTitle } from './lib/foundationDefaults';
 import { Sparkles } from 'lucide-react';
 import { CheckInModal } from './components/CheckInModal';
 import { purgeExpiredDailyCheckIns } from './lib/healthUtils';
@@ -1127,6 +1127,16 @@ export default function App() {
     const item = r.items[0];
     return { ...prev, tasks: prev.tasks.map((t) => (t.id === id ? { ...t, dueDate: item?.date || start, plannedTime: item?.time } : t)) };
   });
+
+  // Eenmalig: routines uit je basisprofiel stonden allemaal op 'ochtend'; zet ze op het juiste moment.
+  useEffect(() => {
+    if (!isAppAuthenticated || localStorage.getItem('alchemy_routine_slots') === 'done') return;
+    const routines = state.lifeProfile?.routines || [];
+    if (!routines.length) return;
+    localStorage.setItem('alchemy_routine_slots', 'done');
+    if (!routines.some((r) => r.id.startsWith('fr-lw-') && r.timeOfDay === 'morning' && routineSlotFromTitle(r.title) !== 'morning')) return;
+    setState((prev) => ({ ...prev, lifeProfile: { ...prev.lifeProfile, routines: prev.lifeProfile.routines.map((r) => (r.id.startsWith('fr-lw-') && r.timeOfDay === 'morning' ? { ...r, timeOfDay: routineSlotFromTitle(r.title) } : r)) } }));
+  }, [isAppAuthenticated, state.lifeProfile?.routines?.length]);
 
   // Eenmalig: waterdoel van 4 naar 2 flessen (1,5 L). Een zelf gekozen ander doel blijft.
   useEffect(() => {

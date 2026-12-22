@@ -626,14 +626,21 @@ export function syncFoundationData(
       })),
     ],
     routines: [
-      ...(foundation.lifeWork?.personalRoutines || []).map((r, i) => ({
-        id: `fr-lw-${i + 1}`,
-        title: r,
-        timeOfDay: 'morning' as const,
-        durationMinutes: 20,
-        recurrence: 'recurring' as const,
-        realm: 'personal' as const,
-      })),
+      ...(foundation.lifeWork?.personalRoutines || []).map((r, i) => {
+        // Wat je zelf koos (moment, duur, seintje) blijft staan als de routine dezelfde is.
+        const own = prevLifeProfile.routines?.find((x) => x.id === `fr-lw-${i + 1}` && x.title === r);
+        return {
+          id: `fr-lw-${i + 1}`,
+          title: r,
+          timeOfDay: own?.timeOfDay ?? routineSlotFromTitle(r),
+          durationMinutes: own?.durationMinutes ?? 20,
+          recurrence: 'recurring' as const,
+          realm: 'personal' as const,
+          ...(own?.remind === false ? { remind: false } : {}),
+        };
+      }),
+      // Routines die je zelf in Privé > Routines toevoegde, blijven gewoon staan.
+      ...(prevLifeProfile.routines || []).filter((x) => !x.id.startsWith('fr-lw-')),
     ],
   };
 
@@ -761,4 +768,12 @@ export function applyFoundationToAppState(
     prevCycleProfile || ({} as CycleProfile),
     prevWellbeing || ({} as WellbeingState)
   );
+}
+
+/** Raad het moment uit de naam: 'avond', 'slapen' → avond; 'middag' → namiddag; anders ochtend. */
+export function routineSlotFromTitle(title: string): 'morning' | 'afternoon' | 'evening' {
+  const t = title.toLowerCase();
+  if (/avond|slaap|slapen|nacht|bed\b|schermvrij|ontprikkel/.test(t)) return 'evening';
+  if (/middag|lunch|pauze/.test(t)) return 'afternoon';
+  return 'morning';
 }

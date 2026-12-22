@@ -208,6 +208,8 @@ export interface RoutineItem {
   durationMinutes: number;
   recurrence: 'permanent' | 'recurring' | 'temporary';
   realm: Realm;
+  /** Seintje op je gsm (standaard aan). */
+  remind?: boolean;
 }
 
 export interface LifeCommitment {

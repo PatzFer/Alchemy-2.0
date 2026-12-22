@@ -21,6 +21,8 @@ import {
   Briefcase,
   Moon,
   ArrowLeft,
+  Bell,
+  BellOff,
 } from 'lucide-react';
 import {
   LifeProfile,
@@ -508,13 +510,24 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
                   key={routine.id}
                   className="p-3 rounded-xl bg-[var(--surface-2)] border border-[var(--border-subtle)] flex items-center justify-between text-xs"
                 >
-                  <div className="flex items-center gap-2.5">
-                    <Clock className="w-3.5 h-3.5 text-[var(--accent-secondary)]" />
+                  <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+                    <Clock className="w-3.5 h-3.5 shrink-0 text-[var(--accent-secondary)]" />
                     <span className="font-medium text-[var(--text-primary)]">{routine.title}</span>
-                    <span className="text-[10px] text-[var(--text-secondary)] bg-[var(--surface-2)] px-2 py-0.5 rounded-md capitalize">
-                      {routine.timeOfDay} • {routine.durationMinutes}m
-                    </span>
+                    <select value={routine.timeOfDay} aria-label={`Moment voor ${routine.title}`}
+                      onChange={(e) => onUpdateProfile({ ...lifeProfile, routines: lifeProfile.routines.map((r) => r.id === routine.id ? { ...r, timeOfDay: e.target.value as RoutineItem['timeOfDay'] } : r) })}
+                      className="routine-slot rounded-md border border-[var(--border-subtle)] bg-[var(--surface-1)] px-1.5 py-0.5 text-[11px] text-[var(--text-secondary)]">
+                      <option value="morning">Ochtend</option>
+                      <option value="afternoon">Namiddag</option>
+                      <option value="evening">Avond</option>
+                    </select>
+                    <span className="text-[11px] text-[var(--text-secondary)]">{routine.durationMinutes} min</span>
                   </div>
+                  <div className="flex shrink-0 items-center gap-1">
+                  <button type="button" aria-pressed={routine.remind !== false} title={routine.remind !== false ? 'Seintje staat aan' : 'Seintje staat uit'}
+                    onClick={() => onUpdateProfile({ ...lifeProfile, routines: lifeProfile.routines.map((r) => r.id === routine.id ? { ...r, remind: r.remind === false } : r) })}
+                    className={`routine-bell p-1 transition ${routine.remind !== false ? 'text-[var(--accent-secondary)]' : 'text-[#6F675E]'}`}>
+                    {routine.remind !== false ? <Bell className="w-3.5 h-3.5" /> : <BellOff className="w-3.5 h-3.5" />}
+                  </button>
                   <button
                     type="button"
                     onClick={() => handleRemoveRoutine(routine.id)}
@@ -522,8 +535,12 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
+                  </div>
                 </div>
               ))}
+              {lifeProfile.routines.length > 0 && (
+                <p className="pt-1 text-[11px] text-[var(--text-secondary)]">🔔 Je krijgt een zacht seintje: ochtend op een vrije dag na je stille uren, op een werkdag rond de middag (20 minuutjes). Avond: een uurtje voor je stille uren. Tik op het belletje om het uit te zetten.</p>
+              )}
             </div>
 
             {/* Add Routine Form */}

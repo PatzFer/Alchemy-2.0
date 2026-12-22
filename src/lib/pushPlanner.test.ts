@@ -145,3 +145,28 @@ test('bewaker: vrije dag duwtje, werkdag alleen remmen na het werk', () => {
   // tijdens het werk: niks
   assert.equal(planPushMessage({ clock: clock('2026-12-16', '15:00', 3), workSchedule: schedule, tasks: full })?.kind, undefined);
 });
+
+test('routines: free-day morning, workday lunch 20 min, evening before quiet hours', async () => {
+  const { dueRoutine } = await import('./pushPlanner');
+  const { routineSlotFromTitle } = await import('./foundationDefaults');
+  const routines = [
+    { id: 'm', title: 'Ochtendmoment met warme drank', timeOfDay: 'morning', durationMinutes: 30, recurrence: 'recurring', realm: 'personal' },
+    { id: 'e', title: 'Avondontprikkeling zonder schermen', timeOfDay: 'evening', durationMinutes: 20, recurrence: 'recurring', realm: 'personal' },
+    { id: 'off', title: 'Uit', timeOfDay: 'evening', durationMinutes: 20, recurrence: 'recurring', realm: 'personal', remind: false },
+  ] as any;
+  const schedule = { days: ['tuesday'], start: '08:00', end: '16:30' };
+  const at = (date: string, weekday: number, h: number, m = 5) => ({ date, weekday, minutes: h * 60 + m, hour: h } as any);
+  const base = { routines, workSchedule: schedule, quietEnd: 8 * 60 + 30, quietStart: 21 * 60 };
+  // Maandag 21/12 vrije dag: 's ochtends.
+  assert.equal(dueRoutine({ ...base, clock: at('2026-12-21', 1, 9) })?.dedupeKey, 'routine:m:2026-12-21');
+  // Dinsdag werkdag: niet 's ochtends, wel rond de middag, 20 min.
+  assert.equal(dueRoutine({ ...base, clock: at('2026-12-22', 2, 9) }), null);
+  const lunch = dueRoutine({ ...base, clock: at('2026-12-22', 2, 12) })!;
+  assert.match(lunch.body, /20 minuutjes/);
+  // Avond: 20u, en uitgezet blijft stil.
+  assert.equal(dueRoutine({ ...base, clock: at('2026-12-22', 2, 20) })?.dedupeKey, 'routine:e:2026-12-22');
+  // Al gestuurd: niet nog eens.
+  assert.equal(dueRoutine({ ...base, clock: at('2026-12-22', 2, 20), sentKeys: new Set(['routine:e:2026-12-22']) }), null);
+  assert.equal(routineSlotFromTitle('Avondontprikkeling zonder schermen'), 'evening');
+  assert.equal(routineSlotFromTitle('Ochtendmoment met warme drank'), 'morning');
+});

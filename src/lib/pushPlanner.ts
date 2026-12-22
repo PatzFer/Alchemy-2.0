@@ -9,14 +9,14 @@
  * - NEVER cycle information: this text can show up on a lock screen;
  * - only the kinds she switched on.
  */
-import type { CalendarEvent, DailyCheckIn, DailyIntention, Idea, NotificationSettings, Task } from '../types';
+import type { CalendarEvent, DailyCheckIn, DailyIntention, Idea, NotificationSettings, RoutineItem, Task } from '../types';
 import { evaluateDayGuard, isWorkDay, type WorkSchedule } from './dayGuard';
 import { getUpcomingMoonEvents } from './moonPhase';
 import { getIsoWeekKey, getWeekFocusIdeas } from './weekFocus';
 import { weekOf, type WeekReview } from './weekReview';
 import type { DailyRitual } from './dailyRitual';
 
-export type PushKind = 'morning' | 'calendar' | 'week_choice' | 'moon' | 'ideas' | 'from_earlier' | 'week_review' | 'ritual_evening' | 'day_guard';
+export type PushKind = 'morning' | 'calendar' | 'week_choice' | 'moon' | 'ideas' | 'from_earlier' | 'week_review' | 'ritual_evening' | 'day_guard' | 'routine';
 
 export const PUSH_KIND_OPTIONS: { id: PushKind; label: string; hint: string }[] = [
   { id: 'morning', label: 'Je dag in het kort', hint: "'s Ochtends, na je stille uren: het ene ding van vandaag." },
@@ -27,6 +27,7 @@ export const PUSH_KIND_OPTIONS: { id: PushKind; label: string; hint: string }[] 
   { id: 'from_earlier', label: 'Iets van eerder', hint: 'Hooguit om de paar dagen, zonder lijstje of oordeel.' },
   { id: 'week_review', label: 'Terugblik op zondag', hint: 'Zondag eind van de middag, als je je week nog niet terugblikte.' },
   { id: 'day_guard', label: 'De bewaker', hint: 'Op een werkdag een seintje als je avond te vol staat; op een vrije dag een duwtje als je nog niks deed.' },
+  { id: 'routine', label: 'Je routines', hint: "Een zacht seintje voor je vaste momenten. Op een werkdag: 20 minuutjes rond de middag, niet 's ochtends vroeg." },
   { id: 'ritual_evening', label: 'Avondzin', hint: "'s Avonds, als je die dag je ritueel begon maar je avondzin nog niet schreef." },
 ];
 
@@ -40,6 +41,7 @@ export const DEFAULT_PUSH_KINDS: Record<PushKind, boolean> = {
   week_review: true,
   ritual_evening: true,
   day_guard: true,
+  routine: true,
 };
 
 export const DEFAULT_PUSH_MAX_PER_DAY = 2;
@@ -129,6 +131,8 @@ export interface PlanPushInput {
   /** Vaste werkdagen (zonder: geen bewaker-melding). */
   workSchedule?: WorkSchedule;
   dailyCheckIns?: DailyCheckIn[];
+  /** Privé-routines (Privé > Routines). */
+  routines?: RoutineItem[];
   /** Recent deliveries (at least the last 8 days). */
   deliveries?: PushDeliveryRecord[];
 }
@@ -188,6 +192,12 @@ export function planPushMessage(input: PlanPushInput): PushMessage | null {
           ? `Geen taken vandaag, wel ${nEvents} ${nEvents > 1 ? 'afspraken' : 'afspraak'}. De rest is van jou.`
           : 'Niks dat moet vandaag. Doe waar je zin in hebt, of lekker niks.';
       return fresh({ kind: 'morning', dedupeKey: `morning:${clock.date}`, title: 'Goeiemorgen Patz', body, url: '/?open=vandaag' });
+    },
+    // 2a. Een vaste routine, op een realistisch moment.
+    () => {
+      if (!kinds.routine) return null;
+      const r = dueRoutine({ clock, routines: input.routines, workSchedule: input.workSchedule, quietEnd, quietStart: toMinutes(settings?.quietHoursStart, 21 * 60), sentKeys });
+      return r ? fresh(r) : null;
     },
     // 2b. De bewaker: werkdag na het werk te vol, of vrije dag nog niks gedaan.
     () => {
@@ -328,4 +338,36 @@ export function withMindfulDefaults<T extends Partial<NotificationSettings>>(set
     quietHoursEnd: '08:30',
     mindfulDefaultsVersion: MINDFUL_DEFAULTS_VERSION,
   };
+}
+
+/**
+ * Welke routine nu aan de beurt is. Ochtend: vrije dag na je stille uren; werkdag rond de
+ * middag, 20 minuten (dan is er 's ochtends geen tijd). Namiddag: na het werk of 14–17u.
+ * Avond: het uur vóór je stille uren.
+ */
+export function dueRoutine(input: { clock: LocalClock; routines?: RoutineItem[]; workSchedule?: WorkSchedule; quietEnd: number; quietStart: number; sentKeys?: Set<string> }): PushMessage | null {
+  const { clock } = input;
+  const work = input.workSchedule ? isWorkDay(input.workSchedule, clock.date) : false;
+  const endMin = toMinutes(input.workSchedule?.end, 16 * 60 + 30);
+  const windowOf = (slot: RoutineItem['timeOfDay']): [number, number] =>
+    slot === 'morning' ? (work ? [12 * 60, 14 * 60] : [Math.max(input.quietEnd, 9 * 60), 11 * 60])
+      : slot === 'afternoon' ? (work ? [endMin + 30, endMin + 150] : [14 * 60, 17 * 60])
+      : [input.quietStart - 60, input.quietStart];
+  const due = (input.routines || [])
+    .filter((r) => r && r.realm !== 'mariluna' && r.remind !== false && r.title)
+    .find((r) => {
+      const [a, b] = windowOf(r.timeOfDay);
+      return clock.minutes >= a && clock.minutes < b && !input.sentKeys?.has(`routine:${r.id}:${clock.date}`);
+    });
+  if (!due) return null;
+  const mins = work ? Math.min(20, due.durationMinutes || 20) : due.durationMinutes || 20;
+  const what = due.title.charAt(0).toLowerCase() + due.title.slice(1);
+  const msg = due.timeOfDay === 'morning'
+    ? work
+      ? { title: 'Even pauze? ☕', body: `Vanmorgen was er geen tijd, dus nu: ${mins} minuutjes iets rustig drinken. Meer hoeft niet.` }
+      : { title: 'Je ochtendmoment ☕', body: `${due.title}. ${mins} minuten, geen haast.` }
+    : due.timeOfDay === 'afternoon'
+      ? { title: 'Even voor jezelf', body: `${due.title}. ${mins} minuutjes, dan mag je weer.` }
+      : { title: 'Bijna tijd om te landen 🌙', body: `Over een uurtje: ${what}. Begin gerust al wat zachter.` };
+  return { kind: 'routine', dedupeKey: `routine:${due.id}:${clock.date}`, url: '/?open=vandaag', ...msg };
 }
