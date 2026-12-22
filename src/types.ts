@@ -131,6 +131,8 @@ export interface Idea {
   status: IdeaStatus;
   createdAt: string;
   lastRevisitedAt: string;
+  /** Hoe je je voelde toen je het opschreef (Privé > Gedachten). */
+  mood?: 'down' | 'neutral' | 'blij';
   aiSummary?: string;
   suggestedNextStep?: string;
   followUpQuestions?: string[];

@@ -21,6 +21,7 @@ import {
 import { adaptMovementSession } from '../../lib/wellbeingData';
 import { HomeWorkoutGenerator } from '../health/HomeWorkoutGenerator';
 import { MovementWeekPanel } from './MovementWeekPanel';
+import { DAILY_STEPS_GOAL } from '../../lib/stepsGoal';
 import { movementLabel } from '../../lib/movementPlanner';
 
 interface WellbeingMovementSectionProps {
@@ -219,8 +220,18 @@ export const WellbeingMovementSection: React.FC<WellbeingMovementSectionProps> =
             <div className="font-serif text-base text-[#2C2825] mt-0.5">
               {integrations?.healthConnect?.status === 'connected' ? (
                 <span>
-                  {(integrations.healthConnect.stepsToday ?? integrations.healthConnect.todaySteps ?? 0).toLocaleString('nl-NL')} stappen vandaag
+                  {(integrations.healthConnect.stepsToday ?? integrations.healthConnect.todaySteps ?? 0).toLocaleString('nl-NL')} / {DAILY_STEPS_GOAL.toLocaleString('nl-NL')} stappen vandaag
                 </span>
+              ) : null}
+              {integrations?.healthConnect?.status === 'connected' ? (
+                <span className="mt-1 block h-1.5 w-40 rounded-full bg-[#E8E2D6]"><span className="block h-full rounded-full bg-[#7FA88F]" style={{ width: `${Math.min(100, ((integrations.healthConnect.stepsToday ?? integrations.healthConnect.todaySteps ?? 0) / DAILY_STEPS_GOAL) * 100)}%` }} /></span>
+              ) : null}
+              {integrations?.healthConnect?.status === 'connected' && (integrations.healthConnect.stepsToday ?? integrations.healthConnect.todaySteps ?? 0) >= 1000 ? (
+                <span id="steps-count-note" className="block font-sans text-[11px] text-[#5F7A55]">
+                  👣 Telt mee als ±{Math.min(180, Math.round((integrations.healthConnect.stepsToday ?? integrations.healthConnect.todaySteps ?? 0) / 100))} min wandelen in je week
+                </span>
+              ) : integrations?.healthConnect?.status === 'connected' ? (
+                <span className="block font-sans text-[11px] text-[#8C8377]">Vanaf 1000 stappen telt het mee als beweging</span>
               ) : (
                 <span className="text-[#8C8377] font-sans text-xs italic">
                   Geen stapgegevens beschikbaar

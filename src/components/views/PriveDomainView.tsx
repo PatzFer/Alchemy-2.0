@@ -59,6 +59,22 @@ import { StylingView } from '../styling/StylingView';
 import { getMoonPhase } from '../../lib/moonPhase';
 import { calculateWaterStats } from '../../lib/healthUtils';
 
+const MOODS: { id: NonNullable<Idea['mood']>; emoji: string; label: string }[] = [
+  { id: 'down', emoji: '😔', label: 'Down' },
+  { id: 'neutral', emoji: '😐', label: 'Neutraal' },
+  { id: 'blij', emoji: '😊', label: 'Blij' },
+];
+
+/** '22 dec · 14:17' (met uur als het bekend is). */
+function thoughtWhen(createdAt?: string): string {
+  if (!createdAt) return '';
+  const hasTime = createdAt.includes('T');
+  const d = hasTime ? new Date(createdAt) : new Date(`${createdAt}T12:00:00`);
+  if (Number.isNaN(d.getTime())) return '';
+  const day = d.toLocaleDateString('nl-BE', { day: 'numeric', month: 'short' });
+  return hasTime ? `${day} · ${d.toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' })}` : day;
+}
+
 export type PriveSubTab =
   | 'overview'
   | 'rhythm'
@@ -202,6 +218,7 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
 
   // Forms for Routines & Commitments
   const [thoughtText, setThoughtText] = useState('');
+  const [thoughtMood, setThoughtMood] = useState<Idea['mood']>();
   const [newRoutineTitle, setNewRoutineTitle] = useState('');
   const [newRoutineTime, setNewRoutineTime] = useState<RoutineItem['timeOfDay']>('morning');
   const [newRoutineDuration, setNewRoutineDuration] = useState(30);
@@ -317,17 +334,25 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
                   </div>
                   <span className="text-[10px] px-2 py-0.5 rounded-full bg-[var(--surface-2)] text-[var(--text-secondary)]">{privateThoughts.length}</span>
                 </div>
-                <form id="thought-form" className="flex gap-2" onSubmit={(e) => {
+                <form id="thought-form" className="flex flex-wrap gap-2" onSubmit={(e) => {
                   e.preventDefault();
                   const text = thoughtText.trim();
                   if (!text) return;
                   const [first, ...rest] = text.split('\n');
-                  onSaveIdea?.({ title: first.slice(0, 120), content: rest.join('\n').trim() || (first.length > 120 ? text : ''), realm: 'personal', status: 'raw', createdAt: new Date().toISOString() });
+                  onSaveIdea?.({ title: first.slice(0, 120), content: rest.join('\n').trim() || (first.length > 120 ? text : ''), realm: 'personal', status: 'raw', createdAt: new Date().toISOString(), ...(thoughtMood ? { mood: thoughtMood } : {}) });
                   setThoughtText('');
+                  setThoughtMood(undefined);
                 }}>
                   <input id="thought-input" value={thoughtText} onChange={(e) => setThoughtText(e.target.value)} maxLength={500}
                     placeholder="Wat zit er in je hoofd?" aria-label="Nieuwe gedachte"
                     className="min-w-0 flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-2)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]" />
+                  <div className="flex items-center gap-1" role="group" aria-label="Hoe voel je je?">
+                    {MOODS.map((m) => (
+                      <button key={m.id} type="button" data-mood={m.id} aria-pressed={thoughtMood === m.id} title={m.label}
+                        onClick={() => setThoughtMood((cur) => (cur === m.id ? undefined : m.id))}
+                        className={`rounded-xl border px-2 py-1.5 text-base cursor-pointer ${thoughtMood === m.id ? 'border-[#7FA88F] bg-[var(--surface-2)]' : 'border-[var(--border-subtle)] opacity-70'}`}>{m.emoji}</button>
+                    ))}
+                  </div>
                   <button type="submit" disabled={!thoughtText.trim()} className="rounded-xl bg-[#7FA88F] px-4 py-2 text-xs font-semibold text-[#14201B] disabled:opacity-40 cursor-pointer">Bewaar</button>
                 </form>
                 {privateThoughts.length === 0 ? (
@@ -339,6 +364,10 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
                     {privateThoughts.slice(0, 8).map((idea) => (
                       <li key={idea.id} className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-2)] p-3 space-y-2">
                         <div>
+                          <div className="mb-0.5 flex items-center gap-1.5 text-[10px] text-[var(--text-muted)]">
+                            {idea.mood && <span className="text-sm leading-none">{MOODS.find((m) => m.id === idea.mood)?.emoji}</span>}
+                            <span className="thought-when">{thoughtWhen(idea.createdAt)}</span>
+                          </div>
                           <div className="text-xs font-medium text-[var(--text-primary)]">{idea.title}</div>
                           {idea.content && <p className="text-[11px] text-[var(--text-secondary)] whitespace-pre-wrap line-clamp-3">{idea.content}</p>}
                         </div>

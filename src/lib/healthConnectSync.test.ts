@@ -79,7 +79,7 @@ test('steps count as movement: one walk per day, updated, no double counting', (
   const base = { progressLogs: [], movementHistory: [], today: '2026-12-22' };
   const r1 = applyHcRecords(base, [
     { kind: 'steps', date: '2026-12-21', count: 8000 } as any,
-    { kind: 'steps', date: '2026-12-22', count: 2500 } as any,
+    { kind: 'steps', date: '2026-12-22', count: 800 } as any,
   ]);
   const walk = r1.movementHistory.find((m) => m.id === 'steps-2026-12-21')!;
   assert.equal(walk.actualDurationMins, 80);

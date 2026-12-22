@@ -44,7 +44,7 @@ export const DEFAULT_PUSH_KINDS: Record<PushKind, boolean> = {
   routine: true,
 };
 
-export const DEFAULT_PUSH_MAX_PER_DAY = 2;
+export const DEFAULT_PUSH_MAX_PER_DAY = 5;
 
 export interface PushMessage {
   kind: PushKind;
@@ -323,23 +323,23 @@ export function planPushMessage(input: PlanPushInput): PushMessage | null {
   return null;
 }
 
-export const MINDFUL_DEFAULTS_VERSION = 1;
+export const MINDFUL_DEFAULTS_VERSION = 2;
 
 /**
- * One-time move to the mindful defaults (max 2 a day, quiet 21:00–08:30). After that,
- * whatever she picks herself is kept.
+ * Eenmalige stappen naar de standaard. v1: stille uren 21:00–08:30. v2 (ze vroeg erom):
+ * tot 5 per dag; nooit meer dan één per uur (de server kijkt maar één keer per uur).
+ * Daarna blijft wat ze zelf kiest.
  */
 export function withMindfulDefaults<T extends Partial<NotificationSettings>>(settings: T): T {
-  if (settings?.mindfulDefaultsVersion === MINDFUL_DEFAULTS_VERSION) return settings;
+  const v = settings?.mindfulDefaultsVersion ?? 0;
+  if (v >= MINDFUL_DEFAULTS_VERSION) return settings;
   return {
     ...settings,
     maxDailyFrequency: DEFAULT_PUSH_MAX_PER_DAY,
-    quietHoursStart: '21:00',
-    quietHoursEnd: '08:30',
+    ...(v < 1 ? { quietHoursStart: '21:00', quietHoursEnd: '08:30' } : {}),
     mindfulDefaultsVersion: MINDFUL_DEFAULTS_VERSION,
   };
 }
-
 /**
  * Welke routine nu aan de beurt is. Ochtend: vrije dag na je stille uren; werkdag rond de
  * middag, 20 minuten (dan is er 's ochtends geen tijd). Namiddag: na het werk of 14–17u.

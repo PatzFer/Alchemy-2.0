@@ -47,13 +47,11 @@ test('an appointment in about an hour wins and is sent only once', () => {
   assert.notEqual(again?.kind, 'calendar');
 });
 
-test('never more than the daily maximum (default 2)', () => {
-  const deliveries = [
-    { kind: 'morning', dedupe_key: 'a', local_date: '2026-12-16', sent_at: '' },
-    { kind: 'moon', dedupe_key: 'b', local_date: '2026-12-16', sent_at: '' },
-  ];
+test('never more than the daily maximum (default 5)', () => {
+  const deliveries = ['a', 'b', 'c', 'd', 'e'].map((k) => ({ kind: 'moon', dedupe_key: k, local_date: '2026-12-16', sent_at: '' }));
   assert.equal(planPushMessage({ clock: clock('2026-12-16', '09:30'), calendarEvents: [event({})], deliveries }), null);
-  assert.equal(planPushMessage({ clock: clock('2026-12-16', '09:30'), calendarEvents: [event({})], deliveries, settings: { maxDailyFrequency: 3 } as any })?.kind, 'calendar');
+  assert.equal(planPushMessage({ clock: clock('2026-12-16', '09:30'), calendarEvents: [event({})], deliveries: deliveries.slice(0, 4) })?.kind, 'calendar');
+  assert.equal(planPushMessage({ clock: clock('2026-12-16', '09:30'), calendarEvents: [event({})], deliveries: deliveries.slice(0, 2), settings: { maxDailyFrequency: 2 } as any }), null);
 });
 
 test('only the kinds she switched on', () => {
@@ -98,11 +96,15 @@ test('never any cycle information in a notification', () => {
 
 test('mindful defaults are applied once, then her own choice is kept', () => {
   const migrated = withMindfulDefaults({ maxDailyFrequency: 3, quietHoursStart: '22:00', quietHoursEnd: '07:00' } as any);
-  assert.equal(migrated.maxDailyFrequency, 2);
+  assert.equal(migrated.maxDailyFrequency, 5);
   assert.equal(migrated.quietHoursStart, '21:00');
   assert.equal(migrated.quietHoursEnd, '08:30');
   const own = withMindfulDefaults({ ...migrated, maxDailyFrequency: 1 });
   assert.equal(own.maxDailyFrequency, 1);
+  // Van v1 naar v2: alleen het maximum gaat naar 5, eigen stille uren blijven.
+  const v1 = withMindfulDefaults({ mindfulDefaultsVersion: 1, maxDailyFrequency: 2, quietHoursStart: '22:00', quietHoursEnd: '07:30' } as any);
+  assert.equal(v1.maxDailyFrequency, 5);
+  assert.equal(v1.quietHoursStart, '22:00');
 });
 
 test('sunday review nudge: late afternoon, only once, not when done', () => {

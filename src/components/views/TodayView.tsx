@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { Sparkles, Check, Shuffle, Circle, CheckCircle2, CalendarDays, Droplet, Plus, ArrowRight, Moon } from 'lucide-react';
+import { Sparkles, Check, Shuffle, Circle, CheckCircle2, CalendarDays, Droplet, Plus, ArrowRight, Moon, Footprints } from 'lucide-react';
 import type { CalendarEvent, DailyCheckIn, EnergyLevel, Task, ActiveWorldFilter } from '../../types';
 import { dayEntries, dayLine, ENERGY_TAPS, isLowEnergy } from '../../lib/todayPlan';
 import { greeting } from '../../lib/checkIn';
 import { tarotOf } from '../../lib/tarot';
 import { TarotCardFace } from '../ritual/TarotCardFace';
+import { DAILY_STEPS_GOAL, stepsLine } from '../../lib/stepsGoal';
 import type { WeekRange } from '../../lib/weekReview';
 
 /**
@@ -26,6 +27,8 @@ interface Props {
   waterBottles: number;
   waterTarget: number;
   onAddWater: () => void;
+  /** Stappen van vandaag (Health Connect), als die er zijn. */
+  steps?: number;
   tarot?: number;
   onDrawCard: () => void;
   /** Dagritueel (intentie en avondzin), open als je op je kaart tikt. */
@@ -156,6 +159,16 @@ export const TodayView: React.FC<Props> = (p) => {
           )}
         </section>
       </div>
+      {typeof p.steps === 'number' && (
+        <section id="today-steps" className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-sm font-semibold text-[var(--accent-secondary)]"><Footprints size={16} />Stappen</div>
+            <span className="font-serif text-lg"><span id="today-steps-count">{p.steps.toLocaleString('nl-BE')}</span><span className="text-xs text-[var(--text-muted)]"> / {DAILY_STEPS_GOAL.toLocaleString('nl-BE')}</span></span>
+          </div>
+          <div className="mt-2 h-2 rounded-full bg-[var(--surface-2)]"><div className="h-full rounded-full bg-[#7FA88F] transition-all" style={{ width: `${Math.min(100, (p.steps / DAILY_STEPS_GOAL) * 100)}%` }} /></div>
+          <p id="today-steps-line" className="mt-2 text-xs text-[var(--text-secondary)]">{stepsLine(p.steps)}{p.steps >= 1000 ? ` Telt mee als ±${Math.min(180, Math.round(p.steps / 100))} min beweging.` : ''}</p>
+        </section>
+      )}
       {card && ritualOpen && p.ritual}
       {card && !ritualOpen && p.ritual && <p className="px-2 text-center text-[11px] text-[var(--text-muted)]">Tik op je kaart voor je intentie en je avondzin.</p>}
     </div>

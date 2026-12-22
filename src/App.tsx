@@ -56,6 +56,7 @@ import {
 } from './types';
 import { evaluateSmartNotifications } from './lib/notificationEngine';
 import { applyFoundationToAppState, routineSlotFromTitle } from './lib/foundationDefaults';
+import { upsertStepsSession } from './lib/healthConnectSync';
 import { Sparkles } from 'lucide-react';
 import { CheckInModal } from './components/CheckInModal';
 import { purgeExpiredDailyCheckIns } from './lib/healthUtils';
@@ -1128,6 +1129,16 @@ export default function App() {
     return { ...prev, tasks: prev.tasks.map((t) => (t.id === id ? { ...t, dueDate: item?.date || start, plannedTime: item?.time } : t)) };
   });
 
+  // Je stappen van vandaag tellen meteen als beweging (ook als ze al eerder binnenkwamen).
+  const hcStepsToday = state.integrations?.healthConnect?.stepsDate === todayKey ? state.integrations?.healthConnect?.todaySteps : undefined;
+  useEffect(() => {
+    if (!isAppAuthenticated || hcStepsToday === undefined) return;
+    setState((prev) => {
+      const next = upsertStepsSession(prev.wellbeing.movementHistory || [], todayKey, hcStepsToday);
+      return next === prev.wellbeing.movementHistory ? prev : { ...prev, wellbeing: { ...prev.wellbeing, movementHistory: next } };
+    });
+  }, [isAppAuthenticated, hcStepsToday, todayKey]);
+
   // Eenmalig: routines uit je basisprofiel stonden allemaal op 'ochtend'; zet ze op het juiste moment.
   useEffect(() => {
     if (!isAppAuthenticated || localStorage.getItem('alchemy_routine_slots') === 'done') return;
@@ -1413,6 +1424,7 @@ export default function App() {
             onMoveTasks={(ids) => ids.forEach(moveTaskForward)}
             waterBottles={bodyForToday.waterBottles}
             waterTarget={bodyForToday.waterTarget}
+            steps={activeWorld === 'mariluna' ? undefined : bodyForToday.steps}
             onAddWater={() => setState((prev) => ({ ...prev, wellbeing: { ...prev.wellbeing, waterTracker: addWaterBottles(prev.wellbeing.waterTracker, getLocalDateString(), 1) } }))}
             tarot={todayRitual?.tarot}
             onDrawCard={drawRitualCard}

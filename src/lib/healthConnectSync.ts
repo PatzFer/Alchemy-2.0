@@ -114,13 +114,34 @@ export function mapActivity(activity: string): { type: MovementSession['type']; 
 export const MIN_EXERCISE_MINUTES = 10;
 
 /** Stappen als beweging: vanaf zoveel stappen telt de dag als een wandeling. */
-export const STEPS_MIN_FOR_MOVEMENT = 4000;
+export const STEPS_MIN_FOR_MOVEMENT = 1000;
 /** Ongeveer zoveel stappen per minuut wandelen. */
 export const STEPS_PER_MINUTE = 100;
 /** Meer dan 3 uur wandelen tellen we niet uit stappen. */
 export const STEPS_MAX_MINUTES = 180;
 
 export const stepsSessionId = (date: string) => `steps-${date}`;
+
+/** Zet de stappen van één dag om in (of werk bij) één 'Wandelen (x stappen)'. Nooit dubbel, nooit minder. */
+export function upsertStepsSession(history: MovementSession[], date: string, count: number): MovementSession[] {
+  const out = [...history];
+  const id = stepsSessionId(date);
+  const idx = out.findIndex((m) => m.id === id);
+  const best = Math.max(count, idx >= 0 ? out[idx].stepsCount ?? 0 : 0);
+  // Een echte wandeling van die dag zit al in je stappen: die minuten niet dubbel tellen.
+  const walked = out
+    .filter((m) => m.id !== id && m.completed && m.date === date && (m.activityType ?? m.type) === 'walking')
+    .reduce((sum, m) => sum + (m.actualDurationMins ?? m.durationMins ?? m.plannedDurationMins ?? 0), 0);
+  const mins = Math.min(STEPS_MAX_MINUTES, Math.round(best / STEPS_PER_MINUTE)) - walked;
+  const session = best >= STEPS_MIN_FOR_MOVEMENT && mins >= MIN_EXERCISE_MINUTES ? stepsSession(date, best, mins) : null;
+  if (idx >= 0) {
+    if (!session) out.splice(idx, 1);
+    else if (out[idx].stepsCount === session.stepsCount && out[idx].actualDurationMins === session.actualDurationMins) return history;
+    else out[idx] = session;
+  } else if (session) out.push(session);
+  else return history;
+  return out;
+}
 
 function stepsSession(date: string, count: number, mins: number): MovementSession {
   return {
@@ -209,20 +230,9 @@ export function applyHcRecords(input: HcApplyInput, records: HcRecord[]): HcAppl
   // Stappen tellen als beweging: per dag één 'Wandelen (stappen)', ±100 stappen per minuut.
   const stepsByDate = new Map<string, number>();
   for (const r of steps) stepsByDate.set(r.date, Math.max(stepsByDate.get(r.date) ?? 0, r.count));
-  for (const [date, count] of stepsByDate) {
-    const id = stepsSessionId(date);
-    const idx = movementHistory.findIndex((m) => m.id === id);
-    const best = Math.max(count, idx >= 0 ? movementHistory[idx].stepsCount ?? 0 : 0);
-    // Een echte wandeling van die dag zit al in je stappen: die minuten niet dubbel tellen.
-    const walked = movementHistory
-      .filter((m) => m.id !== id && m.completed && m.date === date && (m.activityType ?? m.type) === 'walking')
-      .reduce((sum, m) => sum + (m.actualDurationMins ?? m.durationMins ?? m.plannedDurationMins ?? 0), 0);
-    const mins = Math.min(STEPS_MAX_MINUTES, Math.round(best / STEPS_PER_MINUTE)) - walked;
-    const session = best >= STEPS_MIN_FOR_MOVEMENT && mins >= MIN_EXERCISE_MINUTES ? stepsSession(date, best, mins) : null;
-    if (idx >= 0) {
-      if (session) movementHistory[idx] = session; else movementHistory.splice(idx, 1);
-    } else if (session) movementHistory.push(session);
-  }
+  let merged = movementHistory;
+  for (const [date, count] of stepsByDate) merged = upsertStepsSession(merged, date, count);
+  movementHistory.splice(0, movementHistory.length, ...merged);
   movementHistory.sort((a, b) => a.date.localeCompare(b.date));
 
   const todayRecord = steps.filter((s) => s.date === input.today).sort((a, b) => b.count - a.count)[0];
