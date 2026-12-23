@@ -1107,6 +1107,23 @@ export default function App() {
   const [reviewSheet, setReviewSheet] = useState<{ range: WeekRange; existing?: WeekReview } | null>(null);
   // Dagritueel (Privé): kaart + intentie 's ochtends, één zin 's avonds.
   const todayKey = getLocalDateString();
+  // Eenmalig (ze vroeg erom): een test-herinnering voor 24 december, in Privé én Mariluna.
+  const cloudReady = isAppAuthenticated && !isPreviewMode && ['synced', 'saving', 'unavailable', 'error', 'offline'].includes(cloudSync.status);
+  useEffect(() => {
+    // Pas na de cloudkopie, anders zou die het overschrijven.
+    if (!cloudReady) return;
+    try {
+      if (localStorage.getItem('alchemy_test_reminder') || todayKey > '2026-12-24') return;
+      localStorage.setItem('alchemy_test_reminder', '1');
+    } catch { return; }
+    setState((prev) => {
+      const lr = prev.lifeReminders || {};
+      if ((lr.custom || []).some((c) => c.id.startsWith('cr-test-'))) return prev;
+      return { ...prev, lifeReminders: { ...lr, custom: [...(lr.custom || []),
+        { id: 'cr-test-prive', realm: 'personal', title: 'test', date: '2026-12-24' },
+        { id: 'cr-test-mariluna', realm: 'mariluna', title: 'test', date: '2026-12-24' }] } };
+    });
+  }, [cloudReady]); // eslint-disable-line react-hooks/exhaustive-deps
   const workSchedule = React.useMemo(() => resolveWorkSchedule(state.foundation?.lifeWork, state.lifeProfile), [state.foundation?.lifeWork, state.lifeProfile]);
   const dailyRituals = state.dailyRituals || [];
   const todayRitual = dailyRituals.find((r) => r.date === todayKey);

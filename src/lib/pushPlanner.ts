@@ -29,7 +29,7 @@ export const PUSH_KIND_OPTIONS: { id: PushKind; label: string; hint: string }[] 
   { id: 'week_review', label: 'Terugblik op zondag', hint: 'Zondag eind van de middag, als je je week nog niet terugblikte.' },
   { id: 'day_guard', label: 'De bewaker', hint: 'Op een werkdag een seintje als je avond te vol staat; op een vrije dag een duwtje als je nog niks deed.' },
   { id: 'routine', label: 'Je routines', hint: "Een zacht seintje voor je vaste momenten. Op een werkdag: 20 minuutjes rond de middag, niet 's ochtends vroeg." },
-  { id: 'life', label: 'Dingen waar je niet aan denkt', hint: 'Sociale bijdragen, belasting, seizoensmomenten, abonnementen die verlengen: een seintje als het tijd is, in de voormiddag.' },
+  { id: 'life', label: 'Dingen waar je niet aan denkt', hint: 'Sociale bijdragen, belasting, seizoensmomenten, abonnementen die verlengen: een seintje als het tijd is, tussen half tien en één uur.' },
   { id: 'ritual_evening', label: 'Avondzin', hint: "'s Avonds, als je die dag je ritueel begon maar je avondzin nog niet schreef." },
 ];
 
@@ -322,7 +322,7 @@ export function planPushMessage(input: PlanPushInput): PushMessage | null {
     // 0. Iets waar je niet aan denkt (belasting, kwartaal, kleerkast), in de voormiddag.
     () => {
       if (!kinds.life) return null;
-      if (clock.minutes < quietEnd + 60 || clock.minutes > 12 * 60) return null;
+      if (clock.minutes < quietEnd + 60 || clock.minutes > 13 * 60) return null;
       const due = dueLifeReminders(clock.date, input.lifeReminders || {});
       for (const r of due) {
         const m = fresh({

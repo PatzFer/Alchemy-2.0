@@ -18,6 +18,14 @@ export const RemindersPanel: React.FC<Props> = ({ realm, state, onChange }) => {
   const dates = state.dates || {};
   const setDates = (patch: Partial<NonNullable<LifeReminderState['dates']>>) => onChange({ ...state, dates: { ...dates, ...patch } });
   const off = new Set(state.off || []);
+  const custom = (state.custom || []).filter((c) => c.realm === realm);
+  const [own, setOwn] = useState({ title: '', date: '' });
+  const addOwn = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!own.title.trim() || !own.date) return;
+    onChange({ ...state, custom: [...(state.custom || []), { id: `cr-${Date.now()}`, realm, title: own.title.trim().slice(0, 120), date: own.date }] });
+    setOwn({ title: '', date: '' });
+  };
 
   const addContract = (e: React.FormEvent) => {
     e.preventDefault();
@@ -131,6 +139,32 @@ export const RemindersPanel: React.FC<Props> = ({ realm, state, onChange }) => {
           </label>
         </section>
       )}
+
+      <section className={card} id="reminder-custom">
+        <div>
+          <h3 className="font-serif text-lg text-[var(--text-primary)]">Zelf iets laten onthouden</h3>
+          <p className="text-xs text-[var(--text-secondary)]">Op die dag staat het op Vandaag en krijg je in de voormiddag een seintje.</p>
+        </div>
+        {custom.length > 0 && (
+          <ul className="space-y-1.5">
+            {[...custom].sort((a, b) => a.date.localeCompare(b.date)).map((c) => (
+              <li key={c.id} className="custom-row flex items-center gap-2 rounded-xl bg-[var(--surface-2)] px-3 py-2 text-sm">
+                <span className="flex-1 min-w-0 truncate text-[var(--text-primary)]">{c.title}</span>
+                <span className="text-[11px] text-[var(--text-muted)]">{niceDate(c.date)}</span>
+                <button type="button" className="p-1 text-[var(--text-muted)] hover:text-[var(--status-danger)]" title="Verwijderen"
+                  onClick={() => onChange({ ...state, custom: (state.custom || []).filter((x) => x.id !== c.id) })}>
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <form onSubmit={addOwn} className="flex gap-2" id="custom-form">
+          <input id="custom-title" className={field} placeholder="Waaraan moet ik denken?" value={own.title} onChange={(e) => setOwn({ ...own, title: e.target.value })} />
+          <input id="custom-date" type="date" className={`${field} w-40`} value={own.date} onChange={(e) => setOwn({ ...own, date: e.target.value })} />
+          <button type="submit" id="custom-add" className="rounded-full px-3 text-xs font-semibold text-[#1E1B1F]" style={{ background: accent }}><Plus className="h-4 w-4" /></button>
+        </form>
+      </section>
 
       <section className={card} id="reminder-catalog">
         <div>

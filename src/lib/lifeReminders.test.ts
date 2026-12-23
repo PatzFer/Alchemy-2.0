@@ -96,3 +96,12 @@ test('melding: in de voormiddag, één keer, en discreet bij gezondheid', () => 
   const evening = planPushMessage({ clock: { ...clock, minutes: 18 * 60 }, settings } as any);
   assert.notEqual(evening?.kind, 'life');
 });
+
+test('zelf iets laten onthouden: op de dag zelf, tot twee dagen erna, per wereld', () => {
+  const state = { custom: [{ id: 'a', realm: 'personal' as const, title: 'test', date: '2026-12-24' }, { id: 'b', realm: 'mariluna' as const, title: 'test', date: '2026-12-24' }] };
+  assert.equal(dueLifeReminders('2026-12-23', state).filter((r) => r.id.startsWith('custom')).length, 0);
+  const p = dueLifeReminders('2026-12-24', state, 'personal').filter((r) => r.id.startsWith('custom'));
+  assert.equal(p.length, 1);
+  assert.equal(p[0].line, 'Je vroeg me hieraan te denken: test.');
+  assert.equal(dueLifeReminders('2026-12-27', state).filter((r) => r.id.startsWith('custom')).length, 0);
+});

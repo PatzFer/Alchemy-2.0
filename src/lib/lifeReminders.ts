@@ -36,6 +36,16 @@ export interface LifeReminderState {
   contracts?: LifeContract[];
   /** Factureert ze aan bedrijven? Dan geldt e-facturatie (Peppol). */
   invoicesCompanies?: boolean;
+  /** Wat ze zelf liet onthouden: naam + datum. */
+  custom?: LifeCustomReminder[];
+}
+
+export interface LifeCustomReminder {
+  id: string;
+  realm: LifeReminderRealm;
+  title: string;
+  /** YYYY-MM-DD: de dag van het seintje. */
+  date: string;
 }
 
 export interface DueLifeReminder {
@@ -339,6 +349,14 @@ export function dueLifeReminders(today: string, state: LifeReminderState = {}, r
     }
   }
   out.push(...contractReminders(today, state).filter((r) => !realm || r.realm === realm));
+  for (const c of state.custom || []) {
+    if ((realm && c.realm !== realm) || !/^\d{4}-\d{2}-\d{2}$/.test(c.date)) continue;
+    const cycleKey = `custom-${c.id}`;
+    const deadline = shiftDays(c.date, 2);
+    if (today < c.date || today > deadline || state.handled?.[cycleKey]) continue;
+    if (state.snooze?.[cycleKey] && today < state.snooze[cycleKey]) continue;
+    out.push({ id: cycleKey, cycleKey, realm: c.realm, title: 'Herinnering', line: `Je vroeg me hieraan te denken: ${c.title}.`, taskTitle: c.title, deadline, daysLeft: daysBetween(today, deadline) });
+  }
   return out.sort((a, b) => a.deadline.localeCompare(b.deadline));
 }
 
