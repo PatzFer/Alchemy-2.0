@@ -29,7 +29,7 @@ export const PUSH_KIND_OPTIONS: { id: PushKind; label: string; hint: string }[] 
   { id: 'week_review', label: 'Terugblik op zondag', hint: 'Zondag eind van de middag, als je je week nog niet terugblikte.' },
   { id: 'day_guard', label: 'De bewaker', hint: 'Op een werkdag een seintje als je avond te vol staat; op een vrije dag een duwtje als je nog niks deed.' },
   { id: 'routine', label: 'Je routines', hint: "Een zacht seintje voor je vaste momenten. Op een werkdag: 20 minuutjes rond de middag, niet 's ochtends vroeg." },
-  { id: 'life', label: 'Dingen waar je niet aan denkt', hint: 'Belastingaangifte, kwartaalboekhouding, kleerkast wisselen: een seintje als het tijd is, in de voormiddag.' },
+  { id: 'life', label: 'Dingen waar je niet aan denkt', hint: 'Sociale bijdragen, belasting, seizoensmomenten, abonnementen die verlengen: een seintje als het tijd is, in de voormiddag.' },
   { id: 'ritual_evening', label: 'Avondzin', hint: "'s Avonds, als je die dag je ritueel begon maar je avondzin nog niet schreef." },
 ];
 
@@ -328,8 +328,8 @@ export function planPushMessage(input: PlanPushInput): PushMessage | null {
         const m = fresh({
           kind: 'life',
           dedupeKey: `life:${r.cycleKey}`,
-          title: `${r.title} 🗂️`,
-          body: `${r.line.split('. ')[0]}. Tik, dan zet ik het in je taken.`,
+          title: r.discreet ? 'Even iets voor jezelf 🌿' : `${r.title} 🗂️`,
+          body: r.discreet ? 'Er komt een datum dichterbij. Open de app, dan zie je wat.' : `${r.line.split('. ')[0]}. Tik, dan zet ik het in je taken.`,
           url: '/?open=vandaag',
         });
         if (m) return m;

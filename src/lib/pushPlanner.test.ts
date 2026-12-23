@@ -80,7 +80,7 @@ test('monday week choice only when nothing is chosen', () => {
   const monday = clock('2026-12-14', '11:00', 1);
   assert.equal(planPushMessage({ clock: monday })?.kind, 'week_choice');
   const chosen = { ...idea(1), weekFocus: '2026-W51' } as Idea;
-  assert.equal(planPushMessage({ clock: monday, ideas: [chosen] }), null);
+  assert.equal(planPushMessage({ clock: monday, ideas: [chosen], settings: { pushKinds: { life: false } } as any }), null);
 });
 
 test('never any cycle information in a notification', () => {

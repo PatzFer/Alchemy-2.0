@@ -15,6 +15,7 @@ import {
   ArrowLeft,
   Target,
   Megaphone,
+  Bell,
   FolderOpen,
 } from 'lucide-react';
 import {
@@ -48,6 +49,8 @@ import {
 import { getLocalCalendarDateString } from '../../lib/calendarDate';
 import { validateOfferingInput } from '../../lib/offeringValidation';
 import { filterMarilunaOfferings } from '../../lib/offeringFilters';
+import { RemindersPanel } from '../reminders/RemindersPanel';
+import type { LifeReminderState } from '../../lib/lifeReminders';
 
 export type MarilunaSubTab =
   | 'compass'
@@ -56,9 +59,12 @@ export type MarilunaSubTab =
   | 'projects'
   | 'brainstorm'
   | 'strategy'
-  | 'offerings';
+  | 'offerings'
+  | 'admin';
 
 interface MarilunaHubViewProps {
+  lifeReminders?: LifeReminderState;
+  onUpdateLifeReminders?: (next: LifeReminderState) => void;
   contentPlan: ContentPlan;
   onAddContentPost: (post: Partial<ContentPost>) => void;
   onUpdateContentPlan?: (plan: ContentPlan) => void;
@@ -94,6 +100,8 @@ interface MarilunaHubViewProps {
 }
 
 export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
+  lifeReminders,
+  onUpdateLifeReminders,
   contentPlan,
   onAddContentPost,
   onUpdateContentPlan,
@@ -412,7 +420,7 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
         ) : (
           <div className="flex items-center gap-3">
             <button type="button" id="mariluna-back" onClick={() => setActiveSubTab('projects')} aria-label="Terug naar de kast" className="rounded-full border border-[#873F5B] p-2 hover:bg-[#563044] cursor-pointer"><ArrowLeft className="h-4 w-4" /></button>
-            <h1 className="font-serif text-2xl font-normal tracking-tight">{({ compass: 'Kompas', brainstorm: 'Braindump', offerings: 'Aanbod & energie', strategy: 'Doelen', content: 'Contentplanner', overview: 'Alle projecten', projects: 'Mariluna' } as Record<string, string>)[activeSubTab]}</h1>
+            <h1 className="font-serif text-2xl font-normal tracking-tight">{({ compass: 'Kompas', brainstorm: 'Braindump', offerings: 'Aanbod & energie', strategy: 'Doelen', content: 'Contentplanner', overview: 'Alle projecten', projects: 'Mariluna', admin: "Abo's & admin" } as Record<string, string>)[activeSubTab]}</h1>
           </div>
         )}
       </header>
@@ -431,6 +439,7 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
               { id: 'overview', label: 'Alle projecten', hint: (() => { const n = projects.filter((p) => p.realm === 'mariluna').length; return n === 1 ? '1 project' : `${n} projecten`; })(), icon: FolderOpen },
               { id: 'strategy', label: 'Doelen', hint: (() => { const n = goals.filter((g) => g.realm === 'mariluna').length; return n === 1 ? '1 doel' : `${n} doelen`; })(), icon: Target },
               { id: 'content', label: 'Contentplanner', hint: `${contentPlan.posts.length} posts`, icon: Megaphone },
+              { id: 'admin', label: "Abo's & admin", hint: 'wat je betaalt, wat Jarvis onthoudt', icon: Bell },
             ] as { id: MarilunaSubTab; label: string; hint: string; icon: React.FC<{ className?: string }> }[]).map((t) => (
               <button key={t.id} type="button" data-shelf={t.id} onClick={() => { setActiveSubTab(t.id); window.scrollTo({ top: 0 }); }}
                 className="flex flex-col items-start gap-1 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-4 text-left hover:border-[#B07AA1] cursor-pointer">
@@ -466,6 +475,10 @@ export const MarilunaHubView: React.FC<MarilunaHubViewProps> = ({
           />
 
         </div>
+      )}
+
+      {activeSubTab === 'admin' && onUpdateLifeReminders && (
+        <RemindersPanel realm="mariluna" state={lifeReminders || {}} onChange={onUpdateLifeReminders} />
       )}
 
       {activeSubTab === 'strategy' && (

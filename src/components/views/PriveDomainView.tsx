@@ -58,6 +58,8 @@ import { latestMeasurementOf, shapeNotice } from '../../lib/styleGuide';
 import { StylingView } from '../styling/StylingView';
 import { getMoonPhase } from '../../lib/moonPhase';
 import { calculateWaterStats } from '../../lib/healthUtils';
+import { RemindersPanel } from '../reminders/RemindersPanel';
+import type { LifeReminderState } from '../../lib/lifeReminders';
 
 const MOODS: { id: NonNullable<Idea['mood']>; emoji: string; label: string }[] = [
   { id: 'down', emoji: '😔', label: 'Down' },
@@ -84,9 +86,12 @@ export type PriveSubTab =
   | 'goals'
   | 'notes'
   | 'routines'
+  | 'reminders'
 ;
 
 interface PriveDomainViewProps {
+  lifeReminders?: LifeReminderState;
+  onUpdateLifeReminders?: (next: LifeReminderState) => void;
   /** Private thoughts and notes (from Quick Capture or moved out of Mariluna). */
   ideas?: Idea[];
   onSaveIdea?: (idea: Partial<Idea>) => void;
@@ -148,6 +153,8 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
   onSaveIdea,
   onArchiveIdea,
   onDeleteIdea,
+  lifeReminders,
+  onUpdateLifeReminders,
   tasks,
   onToggleTask,
   onSaveTask,
@@ -268,7 +275,7 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
         ) : (
           <div className="flex items-center gap-3">
             <button type="button" id="prive-back" onClick={() => setActiveSubTab('overview')} aria-label="Terug naar Privé" className="rounded-full border border-[#39776D] p-2 hover:bg-[#245047] cursor-pointer"><ArrowLeft className="h-4 w-4" /></button>
-            <h1 className="font-serif text-2xl font-normal tracking-tight">{({ overview: 'Privé', rhythm: 'Ritme', wellbeing: 'Gezondheid', nutrition: 'Voeding', style: 'Stijl & kledingcheck', goals: 'Doelen', notes: 'Gedachten', routines: 'Routines' } as Record<string, string>)[activeSubTab] ?? 'Privé'}</h1>
+            <h1 className="font-serif text-2xl font-normal tracking-tight">{({ overview: 'Privé', rhythm: 'Ritme', wellbeing: 'Gezondheid', nutrition: 'Voeding', style: 'Stijl & kledingcheck', goals: 'Doelen', notes: 'Gedachten', routines: 'Routines', reminders: 'Onthoud ik' } as Record<string, string>)[activeSubTab] ?? 'Privé'}</h1>
           </div>
         )}
       </header>
@@ -308,6 +315,7 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
               { id: 'goals', label: 'Doelen', hint: 'wat je wil bereiken', icon: Target },
               { id: 'notes', label: 'Gedachten', hint: `${ideas.filter((idea) => idea.realm === 'personal' && idea.status !== 'archived').length} bewaard`, icon: Lightbulb },
               { id: 'routines', label: 'Routines', hint: `${lifeProfile.routines.length} vaste dingen`, icon: User },
+              { id: 'reminders', label: 'Onthoud ik', hint: 'datums, verzekeringen', icon: Bell },
             ] as { id: string; label: string; hint: string; icon: React.FC<{ className?: string }> }[]).map((t) => (
               <button key={t.id} type="button" data-shelf={t.id} onClick={() => { setActiveSubTab(t.id); window.scrollTo({ top: 0 }); }}
                 className="flex flex-col items-start gap-1 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-4 text-left hover:border-[#7FA88F] cursor-pointer">
@@ -530,6 +538,10 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
       {/* ============================================================ */}
       {/* 7. ROUTINES & LEVENSSTRUCTUUR                                */}
       {/* ============================================================ */}
+      {activeSubTab === 'reminders' && onUpdateLifeReminders && (
+        <RemindersPanel realm="personal" state={lifeReminders || {}} onChange={onUpdateLifeReminders} />
+      )}
+
       {activeSubTab === 'routines' && (
         <div className="space-y-6">
           <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-5 space-y-4">

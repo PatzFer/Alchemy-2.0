@@ -1522,6 +1522,8 @@ export default function App() {
 
         {currentTab === 'mariluna' && (
           <MarilunaHubView
+            lifeReminders={state.lifeReminders}
+            onUpdateLifeReminders={(next) => setState((prev) => ({ ...prev, lifeReminders: next }))}
             initialSubTab={launchTarget === 'braindump' ? 'brainstorm' : undefined}
             cycleHint={getMarilunaCycleHint(state.cycleProfile, getLocalCalendarDateString())}
             contentPlan={state.contentPlan}
@@ -1555,6 +1557,8 @@ export default function App() {
 
         {(currentTab === 'prive' || currentTab === 'mylife' || currentTab === 'meals' || currentTab === 'nutrition') && (
           <PriveDomainView
+            lifeReminders={state.lifeReminders}
+            onUpdateLifeReminders={(next) => setState((prev) => ({ ...prev, lifeReminders: next }))}
             onOpenCheckIn={() => setIsMorningModalOpen(true)}
             weekReviews={weekReviews}
             dailyRituals={dailyRituals}
@@ -1617,6 +1621,8 @@ export default function App() {
 
         {currentTab === 'cycle' && (
           <PriveDomainView
+            lifeReminders={state.lifeReminders}
+            onUpdateLifeReminders={(next) => setState((prev) => ({ ...prev, lifeReminders: next }))}
             onOpenCheckIn={() => setIsMorningModalOpen(true)}
             weekReviews={weekReviews}
             dailyRituals={dailyRituals}
@@ -1678,6 +1684,8 @@ export default function App() {
 
         {currentTab === 'wellbeing' && (
           <PriveDomainView
+            lifeReminders={state.lifeReminders}
+            onUpdateLifeReminders={(next) => setState((prev) => ({ ...prev, lifeReminders: next }))}
             onOpenCheckIn={() => setIsMorningModalOpen(true)}
             weekReviews={weekReviews}
             dailyRituals={dailyRituals}
