@@ -1,3 +1,4 @@
+import { checkInOn } from '../../lib/checkIn';
 import React, { useState } from 'react';
 import { useHistoryState } from '../../lib/useHistoryState';
 import {
@@ -130,7 +131,7 @@ interface PriveDomainViewProps {
   personalBasics?: { age?: number; heightMeters?: number; weightKg?: number };
   integrations?: IntegrationsState;
   /** Opent de ene dagelijkse check-in. */
-  onOpenCheckIn?: () => void;
+  onOpenCheckIn?: (date?: string) => void;
   weekReviews?: WeekReview[];
   dailyRituals?: DailyRitual[];
   intentions?: DailyIntention[];
@@ -222,7 +223,7 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
     checkIns: dailyCheckIns,
     symptomLogs: cycleProfile.symptomLogs,
   };
-  const todayCheckIn = dailyCheckIns.find((c) => c.date === todayStr);
+  const todayCheckIn = checkInOn(dailyCheckIns, todayStr);
   const waterStats = calculateWaterStats(wellbeing.waterTracker, todayStr);
 
   // Forms for Routines & Commitments

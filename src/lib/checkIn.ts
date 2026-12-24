@@ -80,8 +80,28 @@ function addDays(date: string, delta: number): string {
 const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 
 /** Patroon van de laatste dagen, zonder te veel te beweren bij weinig gegevens. */
+/**
+ * Eén check-in per dag. Bestaan er twee voor dezelfde dag (bv. van je gsm en je computer),
+ * dan worden ze samengevoegd: per veld telt de nieuwste ingevulde waarde.
+ */
+export function mergeCheckInsByDate(checkIns: DailyCheckIn[] = []): DailyCheckIn[] {
+  const byDate = new Map<string, DailyCheckIn>();
+  const sorted = [...checkIns].filter(Boolean).sort((a, b) => (a.timestamp || '').localeCompare(b.timestamp || ''));
+  for (const c of sorted) {
+    const prev = byDate.get(c.date);
+    if (!prev) { byDate.set(c.date, { ...c }); continue; }
+    const defined = Object.fromEntries(Object.entries(c).filter(([, v]) => v !== undefined && v !== ''));
+    byDate.set(c.date, { ...prev, ...defined, id: prev.id });
+  }
+  return [...byDate.values()].sort((a, b) => b.date.localeCompare(a.date));
+}
+
+export function checkInOn(checkIns: DailyCheckIn[] = [], date: string): DailyCheckIn | undefined {
+  return mergeCheckInsByDate(checkIns.filter((c) => c?.date === date))[0];
+}
+
 export function rhythmOverview(checkIns: DailyCheckIn[], today: string, span = 14): RhythmOverview {
-  const byDate = new Map(checkIns.map((c) => [c.date, c]));
+  const byDate = new Map(mergeCheckInsByDate(checkIns).map((c) => [c.date, c]));
   const days: RhythmDay[] = [];
   for (let i = span - 1; i >= 0; i -= 1) {
     const date = addDays(today, -i);

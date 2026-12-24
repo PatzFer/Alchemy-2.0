@@ -3,7 +3,7 @@ import { Sparkles } from 'lucide-react';
 import type { DailyCheckIn, DailyIntention } from '../../types';
 import { MoonRhythmStrip } from '../MoonRhythmStrip';
 import { CheckInCard } from '../CheckInModal';
-import { checkInSummary, localDateKey, moodLabel, rhythmOverview } from '../../lib/checkIn';
+import { checkInOn, checkInSummary, localDateKey, moodLabel, rhythmOverview } from '../../lib/checkIn';
 import { formatSleepDuration } from '../../lib/healthUtils';
 import { formatDateNl } from '../../lib/styleGuide';
 import type { WeekRange, WeekReview } from '../../lib/weekReview';
@@ -12,7 +12,7 @@ import { tarotOf } from '../../lib/tarot';
 
 interface Props {
   dailyCheckIns: DailyCheckIn[];
-  onOpenCheckIn?: () => void;
+  onOpenCheckIn?: (date?: string) => void;
   onOpenAssistantWithPrompt?: (prompt: string) => void;
   weekReviews?: WeekReview[];
   onOpenWeekReview?: (range?: WeekRange, existing?: WeekReview) => void;
@@ -33,12 +33,12 @@ export const RhythmView: React.FC<Props> = ({ dailyCheckIns, onOpenCheckIn, onOp
   const intentionOf = (date: string) => intentions.find((i) => i.date === date && i.realm === 'personal');
   const today = localDateKey();
   const r = rhythmOverview(dailyCheckIns, today, 14);
-  const todayCheckIn = dailyCheckIns.find((c) => c.date === today);
+  const todayCheckIn = checkInOn(dailyCheckIns, today);
   const recent = [...dailyCheckIns].filter((c) => c.date <= today).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 7);
 
   return (
     <div className="space-y-5">
-      {onOpenCheckIn && <CheckInCard id="rhythm-checkin" checkIn={todayCheckIn} onOpen={onOpenCheckIn} />}
+      {onOpenCheckIn && <CheckInCard id="rhythm-checkin" checkIn={todayCheckIn} onOpen={() => onOpenCheckIn()} />}
 
       <section id="rhythm-pattern" className="space-y-4 rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-5">
         <div>
@@ -55,12 +55,12 @@ export const RhythmView: React.FC<Props> = ({ dailyCheckIns, onOpenCheckIn, onOp
             const hours = d.sleepMins ? d.sleepMins / 60 : 0;
             const height = d.sleepMins ? Math.max(8, Math.min(100, (hours / 10) * 100)) : d.energy ? 8 : 4;
             return (
-              <div key={d.date} className="flex flex-1 flex-col items-center gap-1" title={`${formatDateNl(d.date)}${d.sleepMins ? ` · ${formatSleepDuration(d.sleepMins)} slaap` : ''}${d.energy ? ` · energie ${d.energy}/5` : ''}`}>
+              <button type="button" key={d.date} data-day={d.date} onClick={() => onOpenCheckIn?.(d.date === today ? undefined : d.date)} className="rhythm-day flex flex-1 flex-col items-center gap-1 cursor-pointer rounded-md hover:bg-[var(--surface-2)]/40" title={`${formatDateNl(d.date)}${d.sleepMins ? ` · ${formatSleepDuration(d.sleepMins)} slaap` : ''}${d.energy ? ` · energie ${d.energy}/5` : ''}`}>
                 <div className="flex h-24 w-full items-end">
                   <div className="w-full rounded-t-md" style={{ height: `${height}%`, background: d.energy ? ENERGY_COLOUR[d.energy] : 'var(--surface-2)' }} />
                 </div>
                 <span className={`text-[9px] ${d.date === today ? 'font-semibold text-[var(--text-primary)]' : 'text-[var(--text-muted)]'}`}>{weekday(d.date)}</span>
-              </div>
+              </button>
             );
           })}
         </div>
@@ -69,7 +69,7 @@ export const RhythmView: React.FC<Props> = ({ dailyCheckIns, onOpenCheckIn, onOp
           <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full" style={{ background: ENERGY_COLOUR[1] }} /> weinig energie</span>
           <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full" style={{ background: ENERGY_COLOUR[5] }} /> veel energie</span>
         </div>
-        <p className="mt-1 text-[11px] text-[var(--text-muted)]">Een laag balkje: die dag gaf je wel je energie, maar geen slaap. Slaap geef je in op Vandaag, onder de smileys: "Slaap en meer ingeven".</p>
+        <p className="mt-1 text-[11px] text-[var(--text-muted)]">Tik op een dag om je slaap (of energie) alsnog in te vullen. Een laag balkje: die dag gaf je wel je energie, maar geen slaap.</p>
 
         {r.checkedIn > 0 && (
           <div className="grid grid-cols-3 gap-2 text-center">

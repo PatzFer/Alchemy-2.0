@@ -10,6 +10,8 @@ interface Props {
   onSave: (checkIn: DailyCheckIn) => void;
   existing?: DailyCheckIn;
   todayIntention?: DailyIntention;
+  /** Een andere dag dan vandaag (YYYY-MM-DD), om iets achteraf in te vullen. */
+  date?: string;
 }
 
 const chip = (active: boolean) =>
@@ -20,8 +22,9 @@ const chip = (active: boolean) =>
   }`;
 
 /** De enige check-in van de dag: 20 seconden, slaap, energie, stemming. */
-export const CheckInModal: React.FC<Props> = ({ onClose, onSave, existing, todayIntention }) => {
-  const today = localDateKey();
+export const CheckInModal: React.FC<Props> = ({ onClose, onSave, existing, todayIntention, date }) => {
+  const today = date || localDateKey();
+  const isToday = today === localDateKey();
   const [sleepTime, setSleepTime] = useState(existing?.sleepTime || '23:00');
   const [wakeTime, setWakeTime] = useState(existing?.wakeTime || '07:30');
   const [energy, setEnergy] = useState<EnergyLevel | undefined>(existing?.energy);
@@ -56,9 +59,9 @@ export const CheckInModal: React.FC<Props> = ({ onClose, onSave, existing, today
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-1">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--accent-secondary)]">Check-in · 20 seconden</p>
-            <h2 id="checkin-title" className="font-serif text-2xl">{greeting()} Patz</h2>
-            <p className="text-xs text-[var(--text-secondary)]">Hoe sliep je, en hoe zit je erbij?</p>
-            {todayIntention?.title && <p className="pt-1 text-[11px] text-[var(--accent-secondary)]">Je intentie vandaag: "{todayIntention.title}"</p>}
+            <h2 id="checkin-title" className="font-serif text-2xl">{isToday ? `${greeting()} Patz` : new Date(today + 'T12:00:00').toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long' })}</h2>
+            <p className="text-xs text-[var(--text-secondary)]">{isToday ? 'Hoe sliep je, en hoe zit je erbij?' : 'Vul alsnog in hoe je die nacht sliep en hoe je erbij zat.'}</p>
+            {isToday && todayIntention?.title && <p className="pt-1 text-[11px] text-[var(--accent-secondary)]">Je intentie vandaag: "{todayIntention.title}"</p>}
           </div>
           <button type="button" onClick={onClose} aria-label="Sluiten" className="shrink-0 rounded-full p-1.5 text-[var(--text-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)]">
             <X className="h-5 w-5" />

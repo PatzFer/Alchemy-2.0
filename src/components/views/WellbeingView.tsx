@@ -1,3 +1,4 @@
+import { checkInOn } from '../../lib/checkIn';
 import React from 'react';
 import { useHistoryState } from '../../lib/useHistoryState';
 import {
@@ -72,7 +73,7 @@ export const WellbeingView: React.FC<WellbeingViewProps> = ({
   const activeSubTab: WellbeingSubTab = ['progress', 'movement', 'water'].includes(storedSubTab) ? storedSubTab : 'progress';
 
   const todayStr = new Date().toISOString().split('T')[0];
-  const todayCheckIn = dailyCheckIns?.find((c) => c.date === todayStr);
+  const todayCheckIn = checkInOn(dailyCheckIns || [], todayStr);
 
   const tabs: { id: WellbeingSubTab; label: string; icon: React.FC<{ className?: string }> }[] = [
     { id: 'progress', label: 'Voortgang', icon: TrendingUp },

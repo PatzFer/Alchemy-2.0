@@ -71,7 +71,7 @@ import { currentWeekChoices, reviewInviteDue, reviewWeekFor, type WeekRange, typ
 import { WeekReviewSheet } from './components/review/WeekReviewSheet';
 import { DailyRitualCard } from './components/ritual/DailyRitualCard';
 import { ritualStreak, upsertRitual, type DailyRitual } from './lib/dailyRitual';
-import { ENERGY_VALUE } from './lib/checkIn';
+import { ENERGY_VALUE, checkInOn } from './lib/checkIn';
 import { useHealthConnectInbox } from './lib/useHealthConnectInbox';
 import { useCloudSync } from './lib/useCloudSync';
 import { CloudConflictDialog } from './components/CloudConflictDialog';
@@ -255,6 +255,8 @@ export default function App() {
   };
 
   const [isMorningModalOpen, setIsMorningModalOpen] = useState(false);
+  /** Voor welke dag de check-in open staat (leeg = vandaag). */
+  const [checkInDate, setCheckInDate] = useState<string | undefined>(undefined);
 
   // Geen ochtend-pop-up meer: de check-in is één tik bovenaan Vandaag; 'Meer vertellen' opent het formulier.
 
@@ -301,9 +303,7 @@ export default function App() {
       ideas: state.ideas || [],
       goals: state.goals || [],
       cycleProfile: state.cycleProfile,
-      todayCheckIn: (state.dailyCheckIns || []).find(
-        (checkIn) => checkIn.date === getLocalDateString()
-      ),
+      todayCheckIn: checkInOn(state.dailyCheckIns || [], getLocalDateString()),
     });
     if (!generated.length) return;
 
@@ -768,18 +768,10 @@ export default function App() {
 
   const handleSaveDailyCheckIn = (checkIn: DailyCheckIn) => {
     setState((prev) => {
-      const existingIndex = prev.dailyCheckIns.findIndex((c) => c.id === checkIn.id || c.date === checkIn.date);
-      let updated: DailyCheckIn[];
-      if (existingIndex >= 0) {
-        updated = [...prev.dailyCheckIns];
-        updated[existingIndex] = {
-          ...updated[existingIndex],
-          ...checkIn,
-          id: updated[existingIndex].id || checkIn.id,
-        };
-      } else {
-        updated = [checkIn, ...prev.dailyCheckIns];
-      }
+      // Eén check-in per dag: wat er al stond voor die dag + het nieuwe, samengevoegd.
+      const sameDay = prev.dailyCheckIns.filter((c) => c.date === checkIn.date || c.id === checkIn.id);
+      const merged = checkInOn([...sameDay, { ...checkIn, timestamp: checkIn.timestamp || new Date().toISOString() }], checkIn.date)!;
+      const updated: DailyCheckIn[] = [merged, ...prev.dailyCheckIns.filter((c) => !(c.date === checkIn.date || c.id === checkIn.id))];
       // Apply 2-month retention purge
       const purged = purgeExpiredDailyCheckIns(updated, 2);
       return { ...prev, dailyCheckIns: purged };
@@ -1094,7 +1086,7 @@ export default function App() {
 
   const [activeContextItem, setActiveContextItem] = useState<any>(null);
 
-  const todayCheckInForView = (state.dailyCheckIns || []).find((c) => c.date === getLocalDateString());
+  const todayCheckInForView = checkInOn(state.dailyCheckIns || [], getLocalDateString());
   // Kledingcheck op de achtergrond: het oordeel wordt hier bewaard, ook als Styling dicht is.
   useEffect(() => garmentJob.setSink((evaluation) => setState((prev) => ({
     ...prev,
@@ -1128,7 +1120,7 @@ export default function App() {
   const dailyRituals = state.dailyRituals || [];
   const todayRitual = dailyRituals.find((r) => r.date === todayKey);
   const todayIntentionPersonal = (state.intentions || []).find((i) => i.date === todayKey && i.realm === 'personal');
-  const todayEnergy = (() => { const e = (state.dailyCheckIns || []).find((c) => c.date === todayKey)?.energy; return e ? ENERGY_VALUE[e] : undefined; })();
+  const todayEnergy = (() => { const e = checkInOn(state.dailyCheckIns || [], todayKey)?.energy; return e ? ENERGY_VALUE[e] : undefined; })();
   const updateRitual = (patch: Partial<DailyRitual>) => setState((prev) => ({ ...prev, dailyRituals: upsertRitual(prev.dailyRituals, getLocalDateString(), patch) }));
   const drawRitualCard = () => {
     const yesterday = dailyRituals.find((r) => r.date < todayKey)?.tarot;
@@ -1436,7 +1428,7 @@ export default function App() {
             restDay={new Date().getDay() === 0}
             checkIn={todayCheckInForView}
             onCheckIn={(energy) => handleSaveDailyCheckIn({ ...(todayCheckInForView || { id: `checkin-${Date.now()}`, date: getLocalDateString() }), energy, timestamp: new Date().toISOString() } as DailyCheckIn)}
-            onOpenCheckInDetails={() => setIsMorningModalOpen(true)}
+            onOpenCheckInDetails={() => { setCheckInDate(undefined); setIsMorningModalOpen(true); }}
             onToggleTask={handleToggleTask}
             onMoveTask={moveTaskForward}
             lifeReminder={dueLifeReminders(todayKey, state.lifeReminders, activeWorld === 'all' ? undefined : activeWorld)[0] || null}
@@ -1576,7 +1568,7 @@ export default function App() {
           <PriveDomainView
             lifeReminders={state.lifeReminders}
             onUpdateLifeReminders={(next) => setState((prev) => ({ ...prev, lifeReminders: next }))}
-            onOpenCheckIn={() => setIsMorningModalOpen(true)}
+            onOpenCheckIn={(date?: string) => { setCheckInDate(date); setIsMorningModalOpen(true); }}
             weekReviews={weekReviews}
             dailyRituals={dailyRituals}
             intentions={state.intentions || []}
@@ -1640,7 +1632,7 @@ export default function App() {
           <PriveDomainView
             lifeReminders={state.lifeReminders}
             onUpdateLifeReminders={(next) => setState((prev) => ({ ...prev, lifeReminders: next }))}
-            onOpenCheckIn={() => setIsMorningModalOpen(true)}
+            onOpenCheckIn={(date?: string) => { setCheckInDate(date); setIsMorningModalOpen(true); }}
             weekReviews={weekReviews}
             dailyRituals={dailyRituals}
             intentions={state.intentions || []}
@@ -1703,7 +1695,7 @@ export default function App() {
           <PriveDomainView
             lifeReminders={state.lifeReminders}
             onUpdateLifeReminders={(next) => setState((prev) => ({ ...prev, lifeReminders: next }))}
-            onOpenCheckIn={() => setIsMorningModalOpen(true)}
+            onOpenCheckIn={(date?: string) => { setCheckInDate(date); setIsMorningModalOpen(true); }}
             weekReviews={weekReviews}
             dailyRituals={dailyRituals}
             intentions={state.intentions || []}
@@ -2029,7 +2021,8 @@ foodProfile={state.foundation?.foodProfile}
         <CheckInModal
           onClose={handleDismissMorningModal}
           onSave={handleSaveDailyCheckIn}
-          existing={state.dailyCheckIns?.find((c) => c.date === getLocalDateString())}
+          date={checkInDate}
+          existing={checkInOn(state.dailyCheckIns || [], checkInDate || getLocalDateString())}
           todayIntention={(state.intentions || []).find((i) => i.date === getLocalDateString())}
         />
       )}

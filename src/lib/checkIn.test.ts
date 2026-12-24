@@ -40,3 +40,17 @@ test('greeting by hour', () => {
   assert.equal(greeting(14), 'Goedemiddag');
   assert.equal(greeting(21), 'Goedenavond');
 });
+
+test('twee check-ins op dezelfde dag worden één: nieuwste waarde per veld', async () => {
+  const { mergeCheckInsByDate, rhythmOverview } = await import('./checkIn');
+  const list = [
+    { id: 'a', date: '2026-12-24', energy: 'good', timestamp: '2026-12-24T08:00:00Z' },
+    { id: 'b', date: '2026-12-24', energy: 'normal', sleepTime: '23:00', wakeTime: '07:00', timestamp: '2026-12-24T09:00:00Z' },
+  ] as any;
+  const m = mergeCheckInsByDate(list);
+  assert.equal(m.length, 1);
+  assert.equal(m[0].energy, 'normal');
+  assert.equal(m[0].sleepTime, '23:00');
+  const reversed = rhythmOverview([...list].reverse(), '2026-12-24', 1);
+  assert.equal(reversed.days[0].sleepMins, 480);
+});

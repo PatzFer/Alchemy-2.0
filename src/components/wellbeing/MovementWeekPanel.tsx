@@ -144,7 +144,6 @@ export const MovementWeekPanel: React.FC<MovementWeekPanelProps> = ({
                   style={{ height: `${day.minutes > 0 ? Math.max(12, (day.minutes / maxDay) * 100) : 6}%` }}
                   title={day.steps ? `${day.minutes} min, waarvan ${day.stepsMinutes} min uit ${day.steps.toLocaleString('nl-BE')} stappen` : `${day.minutes} min`}
                 >
-                  {day.minutes > 0 && <span className="absolute inset-x-0 top-0.5 z-10 text-center text-[9px] font-medium leading-none text-white/90">{day.minutes}</span>}
                   {day.stepsMinutes > 0 && <div className="mt-auto w-full bg-[#7FA8C8]" style={{ height: `${(day.stepsMinutes / day.minutes) * 100}%` }} />}
                 </div>
               </div>
@@ -170,7 +169,7 @@ export const MovementWeekPanel: React.FC<MovementWeekPanelProps> = ({
           {summary.steps > 0 && (
             <p id="week-steps-line" className="text-xs text-[#4E6E86]">👣 {summary.steps.toLocaleString('nl-BE')} stappen deze week, telt mee als {summary.stepsMinutes} min wandelen.</p>
           )}
-          <p className="text-[10px] text-[#8A8175]">Getal in het balkje = minuten. 👣 = je stappen die dag. Groen = kracht of pilates, blauw = je stappen, goud = de rest.</p>
+          <p className="text-[10px] text-[#8A8175]">👣 = je stappen die dag. Groen = kracht of pilates, blauw = je stappen, goud = de rest.</p>
         </div>
       </section>
 
