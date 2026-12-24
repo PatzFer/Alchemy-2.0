@@ -192,14 +192,14 @@ export function isRecipeAllowed(recipe: Pick<Recipe, 'ingredients'>, rules: Tast
 /** Short Dutch instruction for Jarvis / AI recipe prompts. */
 export function tasteRulesForPrompt(rules: TasteRules): string {
   const parts = [
-    rules.neverEat.length ? `Never use (not even hidden): ${rules.neverEat.join(', ')}.` : '',
+    rules.neverEat.length ? `Nooit gebruiken (ook niet verstopt): ${rules.neverEat.join(', ')}.` : '',
     rules.onlyHidden.length
-      ? `Only allowed when pureed or invisible in a soup or sauce, never as visible pieces: ${rules.onlyHidden.join(', ')}.`
+      ? `Alleen gepureerd of onzichtbaar in een soep of saus, nooit als zichtbare stukjes: ${rules.onlyHidden.join(', ')}.`
       : '',
     rules.fruitAllowed.length
-      ? `The only fruit allowed is ${rules.fruitAllowed.join(' or ')}; no other fruit at all, also not in desserts.`
-      : 'No fruit at all.',
-    'No raw vegetables. Rice only as Portuguese rice (arroz carolino) or risotto.',
+      ? `Het enige fruit dat mag is ${rules.fruitAllowed.join(' of ')}; geen ander fruit, ook niet in desserts.`
+      : 'Helemaal geen fruit.',
+    'Geen rauwe groenten. Rijst alleen als Portugese rijst (arroz carolino) of risotto.',
   ];
   return parts.filter(Boolean).join(' ');
 }

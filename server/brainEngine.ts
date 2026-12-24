@@ -259,7 +259,7 @@ export function buildIntentAwareResponse(
   ctx: BrainContext,
   world: string
 ): string {
-  const isDutch = isDutchMessage(userMsg);
+  const isDutch = true; // Ze wil altijd Nederlands, ook als een vraag (of geplakte tekst) Engels is.
   const msgLower = (userMsg || '').toLowerCase();
 
   // Adding to the agenda works without AI too (only after her confirmation in the app).

@@ -9,7 +9,7 @@ import {
   providerConfigured,
   providerSupportsVision,
 } from "./aiProvider";
-import { classifyIntent, buildIntentAwareResponse, isDutchMessage } from "./brainEngine";
+import { classifyIntent, buildIntentAwareResponse } from "./brainEngine";
 import { requireAppAuth, requireAiRateLimit, securityVault } from "./security";
 import { COMPASS_QUESTIONS, sanitizeCompassCard } from "../src/lib/marilunaCompass";
 import { DEFAULT_STRATEGY_MODEL, MemoryBudgetStore, SupabaseBudgetStore, strategyMonthlyLimit, takeStrategyCall, type BudgetStore } from "./aiBudget";
@@ -248,7 +248,7 @@ router.post("/query", requireAppAuth, requireAiRateLimit, async (req: Request, r
       });
     }
 
-    const isDutch = isDutchMessage(safeQuery);
+    const isDutch = true; // Ze wil altijd Nederlands, ook als een vraag (of geplakte tekst) Engels is.
 
     const prompt = `Patricia vraagt: "${safeQuery}"
 
@@ -269,7 +269,7 @@ INTENTIE-SPECIFIEKE REGELS:
 - Indien INTENTIE = PRICING_OFFERING_QUESTION ("Wat kost X?"): Zoek in het opgeslagen Mariluna aanbod in context. Noem de exacte opgeslagen prijs. Als er geen prijs bekend is, zeg dat eerlijk. Verzin NOOIT een prijs.
 - VERZIN NOOIT fictieve afspraken, taken, doelen, intenties of prijzen.
 
-Geef een kort, doordacht, warm en praktisch antwoord in ${isDutch ? "helder Nederlands" : "het Engels"}.`;
+Geef een kort, doordacht, warm en praktisch antwoord in helder Nederlands (Vlaams), ook als de vraag of geplakte tekst in het Engels is.`;
 
     const result = await requestConfiguredAiResponse([
       { role: 'system', content: BRAIN_SYSTEM_PROMPT },

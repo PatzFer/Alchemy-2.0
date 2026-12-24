@@ -41,8 +41,8 @@ test('only apple and orange are fine as fruit', () => {
 test('prompt text names the rules', () => {
   const text = tasteRulesForPrompt(rules);
   assert.match(text, /Mosselen/);
-  assert.match(text, /Appel or Sinaasappel/);
-  assert.match(text, /pureed/);
+  assert.match(text, /Appel of Sinaasappel/);
+  assert.match(text, /gepureerd/);
 });
 
 test('old saved profile is upgraded once, keeping her own edits after that', () => {

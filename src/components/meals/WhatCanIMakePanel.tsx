@@ -51,16 +51,16 @@ export const WhatCanIMakePanel: React.FC<WhatCanIMakePanelProps> = ({
     if (!onOpenAssistantWithPrompt) return;
     const dislikes = (nutrition.dislikes || []).filter(Boolean);
     const prompt = [
-      'Help me make dinner with what I have at home.',
-      request.trim() ? `I still have: ${request.trim()}.` : '',
+      'Help me iets lekkers te koken met wat ik in huis heb.',
+      request.trim() ? `Ik heb nog: ${request.trim()}.` : '',
       useInventory && inventory.length > 0
-        ? `Also in my kitchen: ${inventory.filter((item) => !item.isUsed).map((item) => item.name).slice(0, 30).join(', ')}.`
+        ? `Verder in mijn keuken: ${inventory.filter((item) => !item.isUsed).map((item) => item.name).slice(0, 30).join(', ')}.`
         : '',
-      `Cook for ${portions} ${portions === 1 ? 'person' : 'people'}.`,
-      'Suggest 2 or 3 simple dishes, preferably Portuguese, Belgian or Italian, each with an estimate of kcal and protein per portion.',
-      'When I pick one: give the ingredients for that number of people, short steps, and a shopping list with only what I still need to buy.',
+      `Koken voor ${portions} ${portions === 1 ? 'persoon' : 'personen'}.`,
+      'Stel 2 of 3 eenvoudige gerechten voor, liefst Portugees, Belgisch of Italiaans, elk met een schatting van kcal en eiwit per portie.',
+      'Als ik er een kies: geef de ingrediënten voor dat aantal personen, korte stappen en een boodschappenlijst met alleen wat ik nog moet kopen.',
       tasteRulesForPrompt(rules),
-      dislikes.length ? `Also avoid: ${dislikes.join(', ')}.` : '',
+      dislikes.length ? `Vermijd ook: ${dislikes.join(', ')}.` : '',
     ]
       .filter(Boolean)
       .join(' ');

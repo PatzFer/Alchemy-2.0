@@ -197,6 +197,12 @@ export const WellbeingMovementSection: React.FC<WellbeingMovementSectionProps> =
         todayCheckIn={todayCheckIn}
         cycleProfile={cycleProfile}
         onOpenAssistantWithPrompt={onOpenAssistantWithPrompt}
+        todaySteps={(() => {
+          const hc = integrations?.healthConnect;
+          const d = new Date();
+          const t = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+          return hc?.status === 'connected' && hc.stepsDate === t ? hc.stepsToday ?? hc.todaySteps ?? 0 : 0;
+        })()}
       />
 
       {/* Non-Medical Guidance Disclaimer */}

@@ -17,6 +17,8 @@ interface MovementWeekPanelProps {
   todayCheckIn?: DailyCheckIn;
   cycleProfile?: CycleProfile;
   onOpenAssistantWithPrompt?: (prompt: string) => void;
+  /** Stappen van vandaag van je gsm (ook onder 1000). */
+  todaySteps?: number;
 }
 
 const localToday = () => {
@@ -44,6 +46,7 @@ export const MovementWeekPanel: React.FC<MovementWeekPanelProps> = ({
   todayCheckIn,
   cycleProfile,
   onOpenAssistantWithPrompt,
+  todaySteps,
 }) => {
   const today = localToday();
   const prefs = wellbeing.preferences?.movementPreferences;
@@ -129,19 +132,26 @@ export const MovementWeekPanel: React.FC<MovementWeekPanelProps> = ({
           </div>
         )}
 
-        <div className="flex items-end justify-between gap-1.5 h-20">
+        <div className="flex items-end justify-between gap-1.5 h-28">
           {summary.days.map((day) => (
             <div key={day.date} className="flex-1 h-full flex flex-col items-center gap-1">
               <div className="w-full flex-1 flex items-end">
                 <div
-                  className={`week-bar w-full overflow-hidden rounded-md flex flex-col ${day.minutes > 0 ? (day.strength ? 'bg-[#7C8C5A]' : 'bg-[#B59A6A]') : 'bg-[#EAE3D5]'}`}
+                  className={`week-bar relative w-full overflow-hidden rounded-md flex flex-col ${day.minutes > 0 ? (day.strength ? 'bg-[#7C8C5A]' : 'bg-[#B59A6A]') : 'bg-[#EAE3D5]'}`}
                   style={{ height: `${day.minutes > 0 ? Math.max(12, (day.minutes / maxDay) * 100) : 6}%` }}
                   title={day.steps ? `${day.minutes} min, waarvan ${day.stepsMinutes} min uit ${day.steps.toLocaleString('nl-BE')} stappen` : `${day.minutes} min`}
                 >
+                  {day.minutes > 0 && <span className="absolute inset-x-0 top-0.5 z-10 text-center text-[9px] font-medium leading-none text-white/90">{day.minutes}</span>}
                   {day.stepsMinutes > 0 && <div className="mt-auto w-full bg-[#7FA8C8]" style={{ height: `${(day.stepsMinutes / day.minutes) * 100}%` }} />}
                 </div>
               </div>
               <span className={`text-[10px] ${day.isToday ? 'font-semibold text-[#2C2825]' : 'text-[#8A8175]'}`}>{day.letter}</span>
+              {(() => {
+                const steps = day.isToday ? Math.max(day.steps, todaySteps || 0) : day.steps;
+                return steps > 0
+                  ? <span className="day-steps text-[9px] leading-none text-[#4E6E86]">👣 {steps >= 1000 ? `${(steps / 1000).toLocaleString('nl-BE', { maximumFractionDigits: 1 })}k` : steps}</span>
+                  : <span className="text-[9px] leading-none">&nbsp;</span>;
+              })()}
             </div>
           ))}
         </div>
@@ -157,7 +167,7 @@ export const MovementWeekPanel: React.FC<MovementWeekPanelProps> = ({
           {summary.steps > 0 && (
             <p id="week-steps-line" className="text-xs text-[#4E6E86]">👣 {summary.steps.toLocaleString('nl-BE')} stappen deze week, telt mee als {summary.stepsMinutes} min wandelen.</p>
           )}
-          <p className="text-[10px] text-[#8A8175]">Groen = kracht of pilates, blauw = je stappen, goud = de rest.</p>
+          <p className="text-[10px] text-[#8A8175]">Getal in het balkje = minuten. 👣 = je stappen die dag. Groen = kracht of pilates, blauw = je stappen, goud = de rest.</p>
         </div>
       </section>
 
