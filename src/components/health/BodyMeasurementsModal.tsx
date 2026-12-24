@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { X, Ruler, Camera } from 'lucide-react';
 import { requestMeasurementsReading } from '../../lib/aiService';
 import { resizeImageFile } from '../../lib/imageResize';
+import { HealthAiConsent, isHealthConsentError } from '../wellbeing/HealthAiConsent';
 import { cleanMeasurementReading } from '../../lib/measurementEntry';
 import { BodyMeasurementEntry } from '../../types';
 import { BODY_MEASUREMENT_FIELDS } from '../../lib/healthUtils';
@@ -52,12 +53,14 @@ export const BodyMeasurementsModal: React.FC<BodyMeasurementsModalProps> = ({
   });
 
   const shotRef = useRef<HTMLInputElement>(null);
+  const lastShot = useRef<File | null>(null);
   const [reading, setReading] = useState<{ busy?: boolean; error?: string; done?: string } | null>(null);
   const readShot = async (file?: File) => {
     if (!file) return;
+    lastShot.current = file;
     setReading({ busy: true });
     try {
-      const raw = await requestMeasurementsReading(await resizeImageFile(file, 1400, 0.9), todayStr);
+      const raw = await requestMeasurementsReading(await resizeImageFile(file, 1400, 0.9, true), todayStr);
       const r = cleanMeasurementReading(raw, todayStr);
       if (Object.keys(r.values).length === 0) throw new Error('Ik vond geen centimeters op deze screenshot. Typ ze gerust zelf in.');
       setValues((prev) => ({ ...prev, ...Object.fromEntries(Object.entries(r.values).map(([k, v]) => [k, String(v)])) }));
@@ -132,7 +135,9 @@ export const BodyMeasurementsModal: React.FC<BodyMeasurementsModalProps> = ({
               <Camera className="h-4 w-4" /> {reading?.busy ? 'Jarvis leest je screenshot…' : 'Screenshot van je metingen (ook van vroeger)'}
             </button>
             {reading?.done && <p id="measure-shot-done" className="text-[11px] text-[#4A433A]">✓ {reading.done}</p>}
-            {reading?.error && <p className="text-[11px] text-[#9A4B4B]">{reading.error}</p>}
+            {reading?.error && (isHealthConsentError(reading.error)
+              ? <HealthAiConsent onAllowed={() => { setReading(null); if (lastShot.current) readShot(lastShot.current); }} />
+              : <p className="text-[11px] text-[#9A4B4B]">{reading.error}</p>)}
           </div>
           {/* Top metadata: Date & Weight */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

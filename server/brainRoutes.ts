@@ -838,15 +838,17 @@ router.post("/scale-reading", requireAppAuth, requireAiRateLimit, async (req: Re
     }
     const safeToday = typeof today === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(today) ? today : '';
 
-    const SCALE_PROMPT = `Je leest een screenshot van een slimme weegschaal-app (meestal Renpho). Lees ALLEEN cijfers die echt op de foto staan. Verzin niets. Staat een waarde er niet, laat ze dan weg.
+    const SCALE_PROMPT = `Je leest een screenshot van een slimme weegschaal-app (Renpho, Silvergear Fit of een andere). Het kan een lange screenshot zijn met veel cijfers. Lees ALLEEN cijfers die echt op de foto staan. Verzin niets. Staat een waarde er niet, laat ze dan weg.
 
 Let op:
 - Gewicht in kg; staat er lb of lbs, geef dan het getal en zet weightUnit op "lb".
-- bodyFatPercentage = lichaamsvet / body fat (%).
-- muscleMassPercentage = skeletspier / skeletal muscle (%), NIET spiermassa in kg.
-- hydrationPercentage = lichaamsvocht / body water (%).
+- bodyFatPercentage = lichaamsvet / body fat (%). NIET onderhuids vet, NIET vetmassa in kg.
+- muscleMassPercentage = skeletspier(en) / skeletal muscle (%), NIET spiermassa in kg, NIET spiersnelheid.
+- hydrationPercentage = lichaamsvocht / lichaamswater / body water (%), NIET watergewicht in kg.
 - visceralFat = visceraal vet (een getal zonder eenheid).
 - bmrKcal = BMR / basaal metabolisme (kcal).
+- Negeer de figuurtjes met per arm/been (segmentale analyse, spierbalans).
+- Datums staan meestal als dag/maand/jaar: "20/09/2026" = 2026-09-20.
 - date: de datum van de meting als YYYY-MM-DD als die zichtbaar is${safeToday ? ` (vandaag is ${safeToday}; "vandaag" = die datum)` : ''}, anders weglaten.
 - Zijn er meerdere metingen (een lijst), neem dan de bovenste/nieuwste.
 

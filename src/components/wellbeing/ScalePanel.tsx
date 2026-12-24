@@ -3,6 +3,7 @@ import { Camera, FileSpreadsheet, PencilLine, Loader2, Scale, Check, ChevronDown
 import type { ProgressLog } from '../../types';
 import { SCALE_FIELDS, cleanScaleReading, importSummary, readingToProgressLog, scaleOverview, type ScaleReading } from '../../lib/scaleReading';
 import { mergeRenphoProgressLogs, parseRenphoCsv } from '../../lib/renphoCsv';
+import { HealthAiConsent, isHealthConsentError } from './HealthAiConsent';
 import { requestScaleReading } from '../../lib/aiService';
 import { resizeImageFile } from '../../lib/imageResize';
 import { isCsvFile, takeSharedFiles } from '../../lib/shareInbox';
@@ -42,12 +43,14 @@ export const ScalePanel: React.FC<Props> = ({ progressLogs, onUpdateLogs }) => {
   const csvRef = useRef<HTMLInputElement>(null);
   const overview = scaleOverview(progressLogs, today);
 
+  const lastShot = useRef<File | null>(null);
   const readScreenshot = async (file: File) => {
+    lastShot.current = file;
     setError(null);
     setMessage(null);
     setMode({ kind: 'busy', text: 'Jarvis leest je screenshot…' });
     try {
-      const image = await resizeImageFile(file, 1400, 0.9);
+      const image = await resizeImageFile(file, 1400, 0.9, true);
       const raw = await requestScaleReading(image, today);
       const reading = cleanScaleReading(raw, today);
       if (!reading) throw new Error('Ik vond geen bruikbare cijfers op deze screenshot. Typ ze gerust zelf in.');
@@ -73,7 +76,7 @@ export const ScalePanel: React.FC<Props> = ({ progressLogs, onUpdateLogs }) => {
     if (!file) return;
     if (file.type.startsWith('image/')) readScreenshot(file);
     else if (isCsvFile(file)) readCsv(file);
-    else setError('Dit soort bestand ken ik niet. Deel een screenshot of het Renpho-exportbestand (.csv).');
+    else setError('Dit soort bestand ken ik niet. Deel een screenshot van je weegschaal-app of het Renpho-exportbestand (.csv).');
   };
 
   // Gedeeld via "Delen → Alchemy"? Dan meteen verwerken.
@@ -142,7 +145,7 @@ export const ScalePanel: React.FC<Props> = ({ progressLogs, onUpdateLogs }) => {
       {mode.kind === 'idle' && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <button type="button" onClick={() => imageRef.current?.click()} className="rounded-xl bg-[var(--accent-primary)] text-white px-4 py-3 text-sm font-medium inline-flex items-center justify-center gap-2 min-h-[44px]">
-            <Camera className="w-4 h-4" /> Screenshot van Renpho
+            <Camera className="w-4 h-4" /> Screenshot van je weegschaal
           </button>
           <button type="button" onClick={() => csvRef.current?.click()} className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-2)] text-[var(--text-primary)] px-4 py-3 text-sm inline-flex items-center justify-center gap-2 min-h-[44px]">
             <FileSpreadsheet className="w-4 h-4 text-[var(--accent-secondary)]" /> Renpho-bestand
@@ -220,7 +223,9 @@ export const ScalePanel: React.FC<Props> = ({ progressLogs, onUpdateLogs }) => {
         );
       })()}
 
-      {error && <p className="text-sm text-rose-300">{error}</p>}
+      {error && (isHealthConsentError(error)
+        ? <HealthAiConsent onAllowed={() => { setError(null); if (lastShot.current) readScreenshot(lastShot.current); }} />
+        : <p className="text-sm text-rose-300">{error}</p>)}
       {message && <p role="status" className="text-sm text-emerald-300">{message}</p>}
 
       <div>
@@ -229,8 +234,8 @@ export const ScalePanel: React.FC<Props> = ({ progressLogs, onUpdateLogs }) => {
         </button>
         {helpOpen && (
           <div className="mt-2 space-y-2 text-xs text-[var(--text-secondary)] leading-relaxed">
-            <p><span className="text-[var(--text-primary)] font-medium">Elke weging (aanrader):</span> stap op je Renpho, open het scherm met je cijfers in de Renpho-app en neem een screenshot. Daarna: <span className="text-[var(--text-primary)]">Delen → Alchemy</span>. Alchemy opent hier en leest de cijfers. Jij checkt en drukt op Opslaan.</p>
-            <p className="text-[var(--text-muted)]">Zie je Alchemy niet bij Delen? Dan staat de app nog niet op je beginscherm: open alchemy-2-0.onrender.com in Chrome → menu (⋮) → "App installeren". Of kies hier gewoon "Screenshot van Renpho".</p>
+            <p><span className="text-[var(--text-primary)] font-medium">Elke weging (aanrader):</span> stap op je weegschaal, open het scherm met je cijfers in de app (Renpho of Silvergear Fit, een lange screenshot mag) en neem een screenshot. Daarna: <span className="text-[var(--text-primary)]">Delen → Alchemy</span>. Alchemy opent hier en leest de cijfers. Jij checkt en drukt op Opslaan.</p>
+            <p className="text-[var(--text-muted)]">Zie je Alchemy niet bij Delen? Dan staat de app nog niet op je beginscherm: open alchemy-2-0.onrender.com in Chrome → menu (⋮) → "App installeren". Of kies hier gewoon "Screenshot van je weegschaal".</p>
             <p><span className="text-[var(--text-primary)] font-medium">Alles in één keer (bv. je hele geschiedenis):</span> zoek in de Renpho-app naar "Gegevens exporteren" (meestal via je profiel of instellingen). Renpho maakt een bestand (.csv), vaak via mail. Deel dat bestand naar Alchemy of kies hier "Renpho-bestand".</p>
             <p className="text-[var(--text-muted)]">Je screenshot wordt niet bewaard, alleen de cijfers, en pas als jij op Opslaan drukt.</p>
           </div>
