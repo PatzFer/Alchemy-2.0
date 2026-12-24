@@ -95,7 +95,7 @@ export const TodayView: React.FC<Props> = (p) => {
               <button key={t.level} type="button" data-energy={t.level} onClick={() => p.onCheckIn(t.level)} title={t.label}
                 className={`rounded-xl border px-3 py-2 text-lg cursor-pointer ${energy === t.level ? 'border-[var(--accent-secondary)] bg-[var(--surface-2)]' : 'border-[var(--border-subtle)] opacity-80'}`}>{t.emoji}</button>
             ))}
-            <button type="button" onClick={p.onOpenCheckInDetails} className="text-[11px] text-[var(--text-muted)] underline-offset-2 hover:underline cursor-pointer">Meer vertellen</button>
+            <button type="button" onClick={p.onOpenCheckInDetails} className="text-[11px] text-[var(--text-muted)] underline-offset-2 hover:underline cursor-pointer">😴 Slaap en meer ingeven</button>
           </div>
         </div>
       </section>

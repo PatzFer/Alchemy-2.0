@@ -69,6 +69,7 @@ export const RhythmView: React.FC<Props> = ({ dailyCheckIns, onOpenCheckIn, onOp
           <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full" style={{ background: ENERGY_COLOUR[1] }} /> weinig energie</span>
           <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full" style={{ background: ENERGY_COLOUR[5] }} /> veel energie</span>
         </div>
+        <p className="mt-1 text-[11px] text-[var(--text-muted)]">Een laag balkje: die dag gaf je wel je energie, maar geen slaap. Slaap geef je in op Vandaag, onder de smileys: "Slaap en meer ingeven".</p>
 
         {r.checkedIn > 0 && (
           <div className="grid grid-cols-3 gap-2 text-center">
