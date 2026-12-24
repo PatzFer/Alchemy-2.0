@@ -626,7 +626,7 @@ export const MarilunaContentSection: React.FC<MarilunaContentSectionProps> = ({
                 className="mt-2 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#2C2825] text-[#FAF8F3] text-xs font-medium cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5 text-[#C5A880]" />
-                <span>+ Nieuw contentbericht</span>
+                <span>Nieuw contentbericht</span>
               </button>
             </div>
           ) : (
