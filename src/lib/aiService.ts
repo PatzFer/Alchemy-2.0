@@ -229,6 +229,19 @@ export async function requestScaleReading(imageBase64: string, today: string): P
   return payload as Record<string, unknown>;
 }
 
+/** Leest een screenshot met lichaamsmetingen. Geeft ruwe cijfers; de app vult eerst het formulier in. */
+export async function requestMeasurementsReading(imageBase64: string, today: string): Promise<Record<string, unknown>> {
+  const res = await fetch('/api/brain/measurements-reading', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ imageBase64, mimeType: 'image/jpeg', today }),
+  });
+  const payload = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(payload && typeof payload.error === 'string' ? payload.error : 'De screenshot kon nu niet gelezen worden. Typ de cijfers gerust zelf in.');
+  if (!payload || typeof payload !== 'object') throw new Error('Geen bruikbaar antwoord gekregen.');
+  return payload as Record<string, unknown>;
+}
+
 /** Zondagse terugblik door Jarvis. Krijgt alleen samengevatte cijfers (Privé). */
 export async function requestWeekReview(facts: unknown): Promise<{ story: string; wentWell: string[]; couldBetter: string[]; suggestions: string[] }> {
   let res: Response;

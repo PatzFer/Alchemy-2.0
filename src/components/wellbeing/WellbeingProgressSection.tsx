@@ -1,4 +1,5 @@
 import { gotoPrivate } from '../../lib/garmentCheckJob';
+import { addMeasurement } from '../../lib/measurementEntry';
 import React, { useState, useMemo } from 'react';
 import {
   LineChart,
@@ -130,47 +131,7 @@ export const WellbeingProgressSection: React.FC<WellbeingProgressSectionProps> =
     unit: 'cm' | 'in';
     notes?: string;
   }) => {
-    const newEntry: BodyMeasurementEntry = {
-      id: `bm-${Date.now()}`,
-      date: data.date,
-      unit: data.unit,
-      notes: data.notes,
-      ...data.measurements,
-    };
-
-    // Also synchronize into progressLogs for charts and historical timeline
-    const newLog: ProgressLog = {
-      id: `pl-${Date.now()}`,
-      date: data.date,
-      weightKg: data.weightKg,
-      measurements: {
-        waistCm: data.measurements.waist,
-        hipsCm: data.measurements.hip,
-        chestCm: data.measurements.chest,
-      },
-      feelingNotes: data.notes,
-      recordedFact: `Meting op ${data.date}: ${data.weightKg ? `${data.weightKg} kg` : ''} ${data.measurements.waist ? `| taille ${data.measurements.waist} cm` : ''}`.trim(),
-      aiInterpretation: 'Gegevens nuchter vastgelegd. Patronen actualiseren zich naarmate basismetingen vorderen.',
-    };
-
-    onUpdateWellbeing((prev) => {
-      const updatedHistory = [...(prev.bodyMeasurementHistory || []), newEntry].sort((a, b) =>
-        a.date.localeCompare(b.date)
-      );
-      const updatedLogs = [...prev.progressLogs, newLog].sort((a, b) => a.date.localeCompare(b.date));
-
-      // If weekly reminder was active, record completion date
-      const updatedReminder = prev.weeklyBodyCheckReminder
-        ? { ...prev.weeklyBodyCheckReminder, lastCompletedDate: data.date, snoozedUntil: null }
-        : undefined;
-
-      return {
-        ...prev,
-        bodyMeasurementHistory: updatedHistory,
-        progressLogs: updatedLogs,
-        weeklyBodyCheckReminder: updatedReminder || prev.weeklyBodyCheckReminder,
-      };
-    });
+    onUpdateWellbeing((prev) => addMeasurement(prev, data));
   };
 
 

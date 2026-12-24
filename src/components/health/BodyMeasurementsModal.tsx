@@ -1,5 +1,8 @@
-import React, { useState } from 'react';
-import { X, Ruler } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { X, Ruler, Camera } from 'lucide-react';
+import { requestMeasurementsReading } from '../../lib/aiService';
+import { resizeImageFile } from '../../lib/imageResize';
+import { cleanMeasurementReading } from '../../lib/measurementEntry';
 import { BodyMeasurementEntry } from '../../types';
 import { BODY_MEASUREMENT_FIELDS } from '../../lib/healthUtils';
 
@@ -28,7 +31,8 @@ export const BodyMeasurementsModal: React.FC<BodyMeasurementsModalProps> = ({
   lang = 'nl',
 }) => {
   const isNl = lang === 'nl';
-  const todayStr = new Date().toISOString().split('T')[0];
+  const now = new Date();
+  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
   const [date, setDate] = useState<string>(todayStr);
   const [weightKg, setWeightKg] = useState<string>(
@@ -46,6 +50,24 @@ export const BodyMeasurementsModal: React.FC<BodyMeasurementsModalProps> = ({
     });
     return init;
   });
+
+  const shotRef = useRef<HTMLInputElement>(null);
+  const [reading, setReading] = useState<{ busy?: boolean; error?: string; done?: string } | null>(null);
+  const readShot = async (file?: File) => {
+    if (!file) return;
+    setReading({ busy: true });
+    try {
+      const raw = await requestMeasurementsReading(await resizeImageFile(file, 1400, 0.9), todayStr);
+      const r = cleanMeasurementReading(raw, todayStr);
+      if (Object.keys(r.values).length === 0) throw new Error('Ik vond geen centimeters op deze screenshot. Typ ze gerust zelf in.');
+      setValues((prev) => ({ ...prev, ...Object.fromEntries(Object.entries(r.values).map(([k, v]) => [k, String(v)])) }));
+      if (r.date) setDate(r.date);
+      if (r.neck && !notes.trim()) setNotes(`Nek ${r.neck} cm`);
+      setReading({ done: `${Object.keys(r.values).length} maten ingevuld${r.date ? `, datum ${r.date.split('-').reverse().join('/')}` : ' (datum niet gevonden, kies ze zelf)'}. Kijk ze even na en sla op.` });
+    } catch (e) {
+      setReading({ error: e instanceof Error ? e.message : 'De screenshot kon niet gelezen worden.' });
+    }
+  };
 
   if (!isOpen) return null;
 
@@ -103,6 +125,15 @@ export const BodyMeasurementsModal: React.FC<BodyMeasurementsModalProps> = ({
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-6">
+          <div className="space-y-2 rounded-2xl border border-[#E8E2D6] bg-[#F2ECE1] p-3">
+            <input ref={shotRef} id="measure-shot-input" type="file" accept="image/*" className="hidden" onChange={(e) => { readShot(e.target.files?.[0]); e.target.value = ''; }} />
+            <button type="button" id="measure-shot" disabled={reading?.busy} onClick={() => shotRef.current?.click()}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#2C2825] px-4 py-2.5 text-xs font-medium text-[#FAF8F3] disabled:opacity-60 cursor-pointer">
+              <Camera className="h-4 w-4" /> {reading?.busy ? 'Jarvis leest je screenshot…' : 'Screenshot van je metingen (ook van vroeger)'}
+            </button>
+            {reading?.done && <p id="measure-shot-done" className="text-[11px] text-[#4A433A]">✓ {reading.done}</p>}
+            {reading?.error && <p className="text-[11px] text-[#9A4B4B]">{reading.error}</p>}
+          </div>
           {/* Top metadata: Date & Weight */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>

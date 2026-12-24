@@ -882,4 +882,64 @@ Is het geen weegschaal-screenshot, zet dan notAScale op true.`;
   }
 });
 
+/**
+ * POST /api/brain/measurements-reading
+ * Screenshot van lichaamsmetingen (bv. Renpho meetlint) → cijfers in cm. Niets wordt bewaard: de app vult eerst het formulier in.
+ */
+router.post("/measurements-reading", requireAppAuth, requireAiRateLimit, async (req: Request, res: Response) => {
+  try {
+    const { imageBase64, mimeType = "image/jpeg", today = "" } = req.body;
+    const permissions = securityVault.getPermissions();
+    if (!permissions.allowPersonalDataToAI || !permissions.allowWellbeingDataToAI) {
+      return res.status(403).json({ error: 'Jarvis mag je gezondheidsgegevens nog niet lezen. Zet bij Instellingen → Privacy zowel "AI-toegang persoonlijk" als "welzijn" aan, of typ de cijfers zelf in.' });
+    }
+    if (typeof imageBase64 !== 'string' || !imageBase64.trim()) {
+      return res.status(400).json({ error: 'Voeg eerst een screenshot toe.' });
+    }
+    if (!providerSupportsVision(permissions.activeAiProvider) || !providerConfigured(permissions.activeAiProvider)) {
+      return res.status(503).json({ error: 'Screenshots lezen heeft Gemini of Claude nodig. Typ de cijfers gerust zelf in.' });
+    }
+    const safeToday = typeof today === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(today) ? today : '';
+    const PROMPT = `Je leest een screenshot met lichaamsmetingen (meestal de Renpho-app, meetlint). Lees ALLEEN cijfers die echt op de foto staan. Verzin niets. Staat een waarde er niet of staat er "--", laat ze dan weg.
+
+Namen (Engels of Nederlands) → sleutel:
+- Neck / Nek → neck
+- Shoulder / Schouder → shoulder
+- L-Bicep / linker biceps → bicepLeft; R-Bicep → bicepRight
+- Chest / Borst → chest
+- Waist / Taille → waist
+- Abdomen / Buik → abdomen
+- Hip / Heup → hip
+- L-Thigh → thighLeft; R-Thigh → thighRight
+- L-Calf → calfLeft; R-Calf → calfRight
+Waist-Hip Ratio en Custom Part negeer je. Alles in cm; staat er inch, zet unit op "in".
+date: de datum van de meting als YYYY-MM-DD als die zichtbaar is (bv. "20 sep 2026" → 2026-09-20)${safeToday ? ` (vandaag is ${safeToday})` : ''}, anders weglaten.
+
+STRIKT JSON:
+{ "date": "YYYY-MM-DD", "unit": "cm", "neck": 0, "shoulder": 0, "bicepLeft": 0, "bicepRight": 0, "chest": 0, "waist": 0, "abdomen": 0, "hip": 0, "thighLeft": 0, "thighRight": 0, "calfLeft": 0, "calfRight": 0, "notMeasurements": false }
+Zijn het geen lichaamsmetingen, zet dan notMeasurements op true.`;
+    const result = await requestVisionResponse(permissions.activeAiProvider, {
+      geminiApiKey: process.env.GEMINI_API_KEY,
+      geminiModel: process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL,
+      imageBase64,
+      mimeType,
+      promptText: 'Lees de lichaamsmetingen van deze screenshot.',
+      systemInstruction: PROMPT,
+      responseFormat: 'json',
+      temperature: 0,
+    });
+    if (!result.available || !result.text) {
+      const failure = formatAiFailureResponse(result.reason, { providerLabel: providerLabel(permissions.activeAiProvider), language: 'nl', target: 'vision' });
+      return res.status(failure.statusCode).json({ error: failure.message, providerStatus: result.reason });
+    }
+    const parsed = parseAiJsonResponse<Record<string, unknown>>(result.text);
+    if (!parsed) return res.status(502).json({ error: 'Ik kon de screenshot niet goed lezen. Typ de cijfers gerust zelf in.' });
+    if (parsed.notMeasurements === true) return res.status(422).json({ error: 'Dit lijken geen lichaamsmetingen. Probeer het scherm met je centimeters.' });
+    return res.json({ ...parsed, provider: result.provider, model: result.model });
+  } catch (err: unknown) {
+    console.error("Measurements reading error:", err instanceof Error ? err.name : "UnknownError");
+    return res.status(502).json({ error: 'Het lezen van de screenshot lukte niet. Er is niets bewaard.' });
+  }
+});
+
 export default router;
