@@ -5,7 +5,7 @@
  */
 import { useCallback, useEffect, useRef } from 'react';
 import type { AppState } from './storage';
-import { applyHcRecords } from './healthConnectSync';
+import { applyHcRecords, mergeStepsLog } from './healthConnectSync';
 import { ackInbox, fetchInbox, registerSyncRunner } from './healthConnectClient';
 
 const INTERVAL_MS = 15 * 60 * 1000;
@@ -61,6 +61,7 @@ export function useHealthConnectInbox(setState: (updater: (prev: AppState) => Ap
               todaySteps,
               stepsToday: todaySteps,
               stepsDate: todaySteps !== undefined ? today : undefined,
+              stepsLog: mergeStepsLog(hc.stepsLog, { ...result.stepsByDate, ...(todaySteps !== undefined ? { [today]: todaySteps } : {}) }, today),
               error: undefined,
             },
           },

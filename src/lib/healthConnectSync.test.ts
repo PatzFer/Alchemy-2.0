@@ -98,3 +98,14 @@ test('steps count as movement: one walk per day, updated, no double counting', (
   const r4 = applyHcRecords({ ...base, movementHistory: withWalk }, [{ kind: 'steps', date: '2026-12-21', count: 8000 } as any]);
   assert.equal(r4.movementHistory.find((m) => m.id === 'steps-2026-12-21')!.actualDurationMins, 50);
 });
+
+test('stappenlog: ook kleine aantallen, hoogste wint, laatste 60 dagen', async () => {
+  const { mergeStepsLog, applyHcRecords } = await import('./healthConnectSync');
+  const r = applyHcRecords({ progressLogs: [], movementHistory: [], today: '2026-12-24' }, [
+    { kind: 'steps', key: 'steps-2026-12-22', date: '2026-12-22', count: 100 },
+    { kind: 'steps', key: 'steps-2026-12-23', date: '2026-12-23', count: 2672 },
+  ] as any);
+  assert.deepEqual(r.stepsByDate, { '2026-12-22': 100, '2026-12-23': 2672 });
+  const log = mergeStepsLog({ '2026-10-01': 5000, '2026-12-22': 300 }, r.stepsByDate, '2026-12-24');
+  assert.deepEqual(log, { '2026-12-22': 300, '2026-12-23': 2672 });
+});

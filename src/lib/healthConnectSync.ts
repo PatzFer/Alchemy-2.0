@@ -171,6 +171,8 @@ export interface HcApplyResult {
   progressLogs: ProgressLog[];
   movementHistory: MovementSession[];
   todaySteps?: number;
+  /** Stappen per dag (alle aantallen, ook onder 1000). */
+  stepsByDate: Record<string, number>;
   summary: { weighIns: number; sessions: number; stepsDays: number };
 }
 
@@ -241,6 +243,7 @@ export function applyHcRecords(input: HcApplyInput, records: HcRecord[]): HcAppl
     progressLogs,
     movementHistory,
     todaySteps: todayRecord?.count,
+    stepsByDate: Object.fromEntries(stepsByDate),
     summary: { weighIns: bodyLogs.length, sessions, stepsDays: new Set(steps.map((s) => s.date)).size },
   };
 }
@@ -257,4 +260,14 @@ export function normalizePairCode(input: unknown): string | null {
 
 export function formatPairCode(code: string): string {
   return `${code.slice(0, 4)}-${code.slice(4)}`;
+}
+
+/** Voeg stappen per dag samen (het hoogste aantal wint) en hou de laatste 60 dagen. */
+export function mergeStepsLog(log: Record<string, number> | undefined, add: Record<string, number>, today: string): Record<string, number> {
+  const out: Record<string, number> = { ...(log || {}) };
+  for (const [date, count] of Object.entries(add)) {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(count) && count >= 0) out[date] = Math.max(out[date] ?? 0, Math.round(count));
+  }
+  const cutoff = new Date(Date.parse(today + 'T00:00:00Z') - 60 * 86_400_000).toISOString().slice(0, 10);
+  return Object.fromEntries(Object.entries(out).filter(([d]) => d >= cutoff).sort(([a], [b]) => a.localeCompare(b)));
 }

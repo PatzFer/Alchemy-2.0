@@ -19,6 +19,8 @@ interface MovementWeekPanelProps {
   onOpenAssistantWithPrompt?: (prompt: string) => void;
   /** Stappen van vandaag van je gsm (ook onder 1000). */
   todaySteps?: number;
+  /** Stappen per dag van je gsm (ook kleine aantallen). */
+  stepsLog?: Record<string, number>;
 }
 
 const localToday = () => {
@@ -47,6 +49,7 @@ export const MovementWeekPanel: React.FC<MovementWeekPanelProps> = ({
   cycleProfile,
   onOpenAssistantWithPrompt,
   todaySteps,
+  stepsLog,
 }) => {
   const today = localToday();
   const prefs = wellbeing.preferences?.movementPreferences;
@@ -147,7 +150,7 @@ export const MovementWeekPanel: React.FC<MovementWeekPanelProps> = ({
               </div>
               <span className={`text-[10px] ${day.isToday ? 'font-semibold text-[#2C2825]' : 'text-[#8A8175]'}`}>{day.letter}</span>
               {(() => {
-                const steps = day.isToday ? Math.max(day.steps, todaySteps || 0) : day.steps;
+                const steps = Math.max(day.steps, stepsLog?.[day.date] || 0, day.isToday ? todaySteps || 0 : 0);
                 return steps > 0
                   ? <span className="day-steps text-[9px] leading-none text-[#4E6E86]">👣 {steps >= 1000 ? `${(steps / 1000).toLocaleString('nl-BE', { maximumFractionDigits: 1 })}k` : steps}</span>
                   : <span className="text-[9px] leading-none">&nbsp;</span>;

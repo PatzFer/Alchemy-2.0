@@ -197,6 +197,7 @@ export const WellbeingMovementSection: React.FC<WellbeingMovementSectionProps> =
         todayCheckIn={todayCheckIn}
         cycleProfile={cycleProfile}
         onOpenAssistantWithPrompt={onOpenAssistantWithPrompt}
+        stepsLog={integrations?.healthConnect?.stepsLog}
         todaySteps={(() => {
           const hc = integrations?.healthConnect;
           const d = new Date();
