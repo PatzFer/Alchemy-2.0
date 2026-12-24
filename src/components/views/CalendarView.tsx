@@ -21,8 +21,10 @@ interface CalendarViewProps {
   onToggleTask: (taskId: string) => void;
   lifeProfile: LifeProfile;
   activeWorld: ActiveWorldFilter;
-  onAddEvent: (event: Partial<CalendarEvent>) => void;
+  onAddEvent: (event: Partial<CalendarEvent>) => void | Promise<'google' | 'local' | 'google_failed'>;
   integrations?: IntegrationsState;
+  /** Vraag Google om toestemming om afspraken toe te voegen. */
+  onRequestCalendarWrite?: () => Promise<boolean>;
 }
 
 // Local date helpers to eliminate UTC timezone drift
@@ -49,7 +51,12 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   activeWorld,
   onAddEvent,
   integrations,
+  onRequestCalendarWrite,
 }) => {
+  const gcal = integrations?.calendar;
+  const gAccess: 'write' | 'readonly' | 'none' = gcal?.status === 'connected' ? (gcal.readOnly ? 'readonly' : 'write') : 'none';
+  const [saveNote, setSaveNote] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
   const [viewMode, setViewMode] = useState<'day' | 'week' | 'month'>('day');
   const [currentDateStr, setCurrentDateStr] = useState<string>(
     formatLocalDate(new Date())
@@ -82,7 +89,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   };
 
   // Create Event Handler
-  const handleCreateEvent = (e: React.FormEvent) => {
+  const handleCreateEvent = async (e: React.FormEvent) => {
     e.preventDefault();
     const inputError = validateCalendarEventInput({
       title: newTitle,
@@ -100,7 +107,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
     }
     setFormError(null);
 
-    onAddEvent({
+    const pending = onAddEvent({
       id: 'e-' + Date.now() + '-' + Math.random().toString(36).substr(2, 4),
       title: newTitle.trim(),
       date: newDate,
@@ -117,6 +124,9 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
     setNewLocation('');
     setFormError(null);
     setIsModalOpen(false);
+    const result = await pending;
+    setSaveNote(result === 'google' ? '✓ Staat ook in je Google Agenda.' : result === 'google_failed' ? 'Google Agenda lukte even niet. De afspraak staat wel in Alchemy.' : null);
+    if (result) setTimeout(() => setSaveNote(null), 6000);
   };
 
   // Date shifting according to active view mode
@@ -241,6 +251,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
 
   return (
     <div className="space-y-6 pb-16">
+      {saveNote && <p id="gcal-save-note" className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-1)] px-4 py-2 text-xs text-[var(--text-primary)]">{saveNote}</p>}
       {/* Header & Connection Status */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--border-subtle)] pb-5">
         <div>
@@ -766,12 +777,24 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                 />
               </div>
 
-              {/* Read-Only Google Connection Notice */}
-              <div className="p-3 rounded-xl bg-[var(--surface-2)] border border-[var(--border-subtle)] text-[11px] text-[var(--text-secondary)] flex items-start gap-2">
+              {/* Google Agenda: zegt eerlijk waar de afspraak komt */}
+              <div id="gcal-note" className="p-3 rounded-xl bg-[var(--surface-2)] border border-[var(--border-subtle)] text-[11px] text-[var(--text-secondary)] flex items-start gap-2">
                 <Info className="w-4 h-4 text-[var(--accent-secondary)] shrink-0 mt-0.5" />
-                <span>
-                  Opmerking: De actieve Google Agenda koppeling is momenteel ingesteld op <strong>Alleen-lezen</strong>.
-                  Deze afspraak wordt veilig opgeslagen in je lokale Alchemy OS.
+                <span className="space-y-2">
+                  {gAccess === 'write' && <span className="block">Komt ook in je Google Agenda, met ✦ ervoor.</span>}
+                  {gAccess === 'readonly' && (
+                    <>
+                      <span className="block">Alchemy mag je Google Agenda nu alleen <strong>lezen</strong>. Daarom komt deze afspraak enkel in Alchemy.</span>
+                      {onRequestCalendarWrite && (
+                        <button type="button" id="gcal-allow-write" disabled={asking}
+                          onClick={async () => { setAsking(true); const ok = await onRequestCalendarWrite(); setAsking(false); setFormError(ok ? null : 'Google gaf geen toestemming. Vink in het Google-venster "Afspraken bekijken en bewerken" aan.'); }}
+                          className="rounded-full bg-[var(--accent-secondary)] px-3 py-1.5 text-[11px] font-semibold text-[#1E1B1F] disabled:opacity-60">
+                          {asking ? 'Even geduld…' : 'Geef Alchemy toestemming om toe te voegen'}
+                        </button>
+                      )}
+                    </>
+                  )}
+                  {gAccess === 'none' && <span className="block">Google Agenda is niet gekoppeld, dus deze afspraak komt alleen in Alchemy. Koppelen doe je bij Instellingen → Koppelingen.</span>}
                 </span>
               </div>
 

@@ -260,7 +260,7 @@ export const WellbeingProgressSection: React.FC<WellbeingProgressSectionProps> =
             className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#2C2825] text-[#FAF8F3] text-xs font-medium hover:bg-[#1A1816] transition cursor-pointer shadow-xs min-h-[44px]"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>+ Metingen</span>
+            <span className="whitespace-nowrap">Metingen</span>
           </button>
         </div>
       </div>

@@ -1526,6 +1526,16 @@ export default function App() {
             activeWorld={activeWorld}
             onAddEvent={handleAddCalendarEvent}
             integrations={state.integrations}
+            onRequestCalendarWrite={async () => {
+              try {
+                const auth = await googleSignInForService([CALENDAR_EVENTS_SCOPE], 'calendar');
+                const ok = auth.grantedScopes.includes(CALENDAR_EVENTS_SCOPE);
+                if (ok) setState((prev) => ({ ...prev, integrations: { ...prev.integrations, calendar: { ...prev.integrations.calendar, readOnly: false } } }));
+                return ok;
+              } catch {
+                return false;
+              }
+            }}
           />
         )}
 
