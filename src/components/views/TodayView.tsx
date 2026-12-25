@@ -27,6 +27,9 @@ interface Props {
   waterBottles: number;
   waterTarget: number;
   onAddWater: () => void;
+  /** Geschat lijfritme (Privé), als ze een regeldag aanduidde. */
+  bodyRhythm?: import('../../lib/bodyRhythm').RhythmEstimate | null;
+  onOpenRhythm?: () => void;
   /** Stappen van vandaag (Health Connect), als die er zijn. */
   steps?: number;
   tarot?: number;
@@ -185,6 +188,22 @@ export const TodayView: React.FC<Props> = (p) => {
           <p id="today-steps-line" className="mt-2 text-xs text-[var(--text-secondary)]">{stepsLine(p.steps)}{p.steps >= 1000 ? ` Telt mee als ±${Math.min(180, Math.round(p.steps / 100))} min beweging.` : ''}</p>
         </section>
       )}
+      {p.bodyRhythm && (() => {
+        const r = p.bodyRhythm;
+        const [y, m, d] = p.today.split('-').map(Number);
+        const [ny, nm, nd] = r.nextStart.split('-').map(Number);
+        const left = Math.round((Date.UTC(ny, nm - 1, nd) - Date.UTC(y, m - 1, d)) / 86400000);
+        return (
+          <button type="button" id="today-rhythm" onClick={p.onOpenRhythm} className="w-full rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-4 text-left cursor-pointer hover:bg-[var(--surface-2)]">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-sm font-semibold text-[var(--accent-secondary)]"><Moon size={16} />Lijfritme</div>
+              <span className="text-xs text-[var(--text-muted)]">dag {r.day} · {left <= 0 ? 'regels kunnen nu komen' : left === 1 ? 'regels morgen' : `nog ±${left} dagen`}</span>
+            </div>
+            <p className="mt-1.5 text-sm text-[var(--text-primary)]">Waarschijnlijk <strong>{r.phase.name.toLowerCase()}</strong> ({r.phase.season}).</p>
+            <p className="mt-0.5 text-xs text-[var(--text-secondary)]">{r.phase.plan}</p>
+          </button>
+        );
+      })()}
       {card && ritualOpen && p.ritual}
       {card && !ritualOpen && p.ritual && <p className="px-2 text-center text-[11px] text-[var(--text-muted)]">Tik op je kaart voor je intentie en je avondzin.</p>}
     </div>

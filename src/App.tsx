@@ -70,6 +70,7 @@ import { GarmentCheckToast } from './components/styling/GarmentCheckToast';
 import { currentWeekChoices, reviewInviteDue, reviewWeekFor, type WeekRange, type WeekReview } from './lib/weekReview';
 import { WeekReviewSheet } from './components/review/WeekReviewSheet';
 import { DailyRitualCard } from './components/ritual/DailyRitualCard';
+import { estimateRhythm } from './lib/bodyRhythm';
 import { ritualStreak, upsertRitual, type DailyRitual } from './lib/dailyRitual';
 import { ENERGY_VALUE, checkInOn } from './lib/checkIn';
 import { useHealthConnectInbox } from './lib/useHealthConnectInbox';
@@ -1546,6 +1547,8 @@ export default function App() {
             waterBottles={bodyForToday.waterBottles}
             waterTarget={bodyForToday.waterTarget}
             steps={activeWorld === 'mariluna' ? undefined : bodyForToday.steps}
+            bodyRhythm={activeWorld === 'mariluna' ? null : estimateRhythm(state.wellbeing.bodyRhythm, todayKey)}
+            onOpenRhythm={() => setCurrentTab('cycle')}
             onAddWater={() => setState((prev) => ({ ...prev, wellbeing: { ...prev.wellbeing, waterTracker: addWaterBottles(prev.wellbeing.waterTracker, getLocalDateString(), 1) } }))}
             tarot={todayRitual?.tarot}
             onDrawCard={drawRitualCard}
