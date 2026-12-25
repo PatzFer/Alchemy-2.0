@@ -1,4 +1,5 @@
 import { StepsSyncBar } from './StepsSyncBar';
+import { DAILY_STEPS_GOAL } from '../../lib/stepsGoal';
 import React, { useState } from 'react';
 import { CycleProfile, DailyCheckIn, EnergyLevel, MovementSession, WellbeingState } from '../../types';
 import {
@@ -97,6 +98,7 @@ export const MovementWeekPanel: React.FC<MovementWeekPanelProps> = ({
     }));
   };
 
+  const BAR = { strength: '#4E8A74', steps: '#8FB3AC', other: '#C5A880', empty: 'rgba(197,168,128,0.14)' };
   const pct = Math.min(100, Math.round((summary.minutes / Math.max(1, goal.weeklyMinutes)) * 100));
   const maxDay = Math.max(30, ...summary.days.map((d) => d.minutes));
 
@@ -141,18 +143,18 @@ export const MovementWeekPanel: React.FC<MovementWeekPanelProps> = ({
             <div key={day.date} className="flex-1 h-full flex flex-col items-center gap-1">
               <div className="w-full flex-1 flex items-end">
                 <div
-                  className={`week-bar relative w-full overflow-hidden rounded-md flex flex-col ${day.minutes > 0 ? (day.strength ? 'bg-[#7C8C5A]' : 'bg-[#B59A6A]') : 'bg-[#EAE3D5]'}`}
-                  style={{ height: `${day.minutes > 0 ? Math.max(12, (day.minutes / maxDay) * 100) : 6}%` }}
+                  className="week-bar relative w-full overflow-hidden rounded-lg flex flex-col gap-[2px]"
+                  style={{ height: `${day.minutes > 0 ? Math.max(12, (day.minutes / maxDay) * 100) : 6}%`, background: day.minutes > 0 ? (day.stepsMinutes >= day.minutes ? BAR.steps : day.strength ? BAR.strength : BAR.other) : BAR.empty }}
                   title={day.steps ? `${day.minutes} min, waarvan ${day.stepsMinutes} min uit ${day.steps.toLocaleString('nl-BE')} stappen` : `${day.minutes} min`}
                 >
-                  {day.stepsMinutes > 0 && <div className="mt-auto w-full bg-[#7FA8C8]" style={{ height: `${(day.stepsMinutes / day.minutes) * 100}%` }} />}
+                  {day.stepsMinutes > 0 && day.stepsMinutes < day.minutes && <div className="mt-auto w-full" style={{ background: BAR.steps, height: `${(day.stepsMinutes / day.minutes) * 100}%` }} />}
                 </div>
               </div>
               <span className={`text-[10px] ${day.isToday ? 'font-semibold text-[#2C2825]' : 'text-[#8A8175]'}`}>{day.letter}</span>
               {(() => {
                 const steps = Math.max(day.steps, stepsLog?.[day.date] || 0, day.isToday ? todaySteps || 0 : 0);
                 return steps > 0
-                  ? <span className="day-steps text-[9px] leading-none text-[#4E6E86]">👣 {steps >= 1000 ? `${(steps / 1000).toLocaleString('nl-BE', { maximumFractionDigits: 1 })}k` : steps}</span>
+                  ? <span className="day-steps text-[9px] leading-none text-[#8FB3AC]">👣 {steps >= 1000 ? `${(steps / 1000).toLocaleString('nl-BE', { maximumFractionDigits: 1 })}k` : steps}</span>
                   : <span className="text-[9px] leading-none">&nbsp;</span>;
               })()}
             </div>
@@ -165,12 +167,19 @@ export const MovementWeekPanel: React.FC<MovementWeekPanelProps> = ({
             <span className="text-[#7A7167]">kracht {summary.strengthCount} / {goal.weeklyStrength}×</span>
           </div>
           <div className="h-2 rounded-full bg-[#EAE3D5] overflow-hidden">
-            <div className="h-full rounded-full bg-[#7C8C5A]" style={{ width: `${pct}%` }} />
+            <div className="h-full rounded-full bg-[#4E8A74]" style={{ width: `${pct}%` }} />
           </div>
           {summary.steps > 0 && (
-            <p id="week-steps-line" className="text-xs text-[#4E6E86]">👣 {summary.steps.toLocaleString('nl-BE')} stappen deze week, telt mee als {summary.stepsMinutes} min wandelen.</p>
+            <p id="week-steps-line" className="text-xs text-[#8FB3AC]">👣 {summary.steps.toLocaleString('nl-BE')} stappen deze week, telt mee als {summary.stepsMinutes} min wandelen.</p>
           )}
-          <p className="text-[10px] text-[#8A8175]">👣 = je stappen die dag. Groen = kracht of pilates, blauw = je stappen, goud = de rest.</p>
+          <p id="week-legend" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-[#8A8175]">
+            <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full" style={{ background: BAR.steps }} /> je stappen</span>
+            <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full" style={{ background: BAR.strength }} /> kracht of pilates</span>
+            <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full" style={{ background: BAR.other }} /> ander bewegen (wandeling, fietsen, yoga, dansen…)</span>
+          </p>
+          {(todaySteps ?? 0) > 0 && (
+            <p id="week-today-steps" className="text-xs text-[#8A8175]">Vandaag: <span className="text-[#8FB3AC] font-medium">{(todaySteps ?? 0).toLocaleString('nl-BE')}</span> / {DAILY_STEPS_GOAL.toLocaleString('nl-BE')} stappen{(todaySteps ?? 0) < 1000 ? ' · vanaf 1000 telt het mee als beweging' : ''}</p>
+          )}
           <StepsSyncBar />
         </div>
       </section>
@@ -195,27 +204,20 @@ export const MovementWeekPanel: React.FC<MovementWeekPanelProps> = ({
           <h4 className="font-serif text-lg text-[#2C2825]">{suggestion.kind.emoji} {suggestion.title}</h4>
           <p className="text-xs text-[#70665A]">{suggestion.why}</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {!suggestion.alreadyMoved ? (
-            <button
-              type="button"
-              onClick={() => log(makeMovementEntry({ date: today, kind: suggestion.kind, minutes: suggestion.minutes, title: suggestion.kind.label }))}
-              className="px-3 py-2 rounded-xl bg-[#2C2825] text-white text-xs"
-            >
-              Gedaan ✓
-            </button>
-          ) : null}
-          {suggestion.alternatives.map((alt) => (
-            <button
-              key={alt.title}
-              type="button"
-              onClick={() => log(makeMovementEntry({ date: today, kind: alt.kind, minutes: alt.minutes, title: alt.kind.label }))}
-              className="px-3 py-2 rounded-xl border border-[#DDD4C5] text-[#2C2825] text-xs"
-            >
-              {alt.kind.emoji} {alt.title} gedaan
-            </button>
-          ))}
-        </div>
+        {/* Eén knop voor het voorstel; al de rest noteer je hieronder. */}
+        {!suggestion.alreadyMoved && suggestion.title !== 'Vrije keuze' && (
+          <button
+            type="button"
+            id="suggestion-done"
+            onClick={() => log(makeMovementEntry({ date: today, kind: suggestion.kind, minutes: suggestion.minutes, title: suggestion.kind.label }))}
+            className="px-3 py-2 rounded-xl bg-[#2C2825] text-white text-xs"
+          >
+            Gedaan ✓
+          </button>
+        )}
+        {suggestion.alternatives.length > 0 && (
+          <p className="text-[11px] text-[#8A8175]">Ook goed: {suggestion.alternatives.map((alt) => `${alt.kind.emoji} ${alt.title}`).join(' · ')}</p>
+        )}
         {onOpenAssistantWithPrompt && (
           <button
             type="button"
@@ -233,7 +235,7 @@ export const MovementWeekPanel: React.FC<MovementWeekPanelProps> = ({
 
       {/* Quick log */}
       <section className="rounded-2xl border border-[#E5DDD0] bg-[#FCFAF6] p-4 space-y-3">
-        <h4 className="text-sm font-medium text-[#2C2825]">Iets gedaan? Noteer het snel</h4>
+        <h4 className="text-sm font-medium text-[#2C2825]">Iets gedaan? Noteer het hier</h4>
         <div className="flex flex-wrap gap-1.5">
           {MOVE_KINDS.map((k) => (
             <button

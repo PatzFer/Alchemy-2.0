@@ -7,7 +7,6 @@ import {
   Info,
   Check,
   X,
-  Footprints,
 } from 'lucide-react';
 import {
   WellbeingState,
@@ -21,7 +20,6 @@ import {
 import { adaptMovementSession } from '../../lib/wellbeingData';
 import { HomeWorkoutGenerator } from '../health/HomeWorkoutGenerator';
 import { MovementWeekPanel } from './MovementWeekPanel';
-import { DAILY_STEPS_GOAL } from '../../lib/stepsGoal';
 import { movementLabel } from '../../lib/movementPlanner';
 
 interface WellbeingMovementSectionProps {
@@ -214,60 +212,10 @@ export const WellbeingMovementSection: React.FC<WellbeingMovementSectionProps> =
         </span>
       </div>
 
-      {/* Health Connect Daily Steps Card */}
-      <div className="p-4 rounded-2xl bg-[#FAF8F3] border border-[#E8E2D6] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs shadow-2xs">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-[#FFFFFF] border border-[#E8E2D6] flex items-center justify-center text-[#8C7654] shrink-0">
-            <Footprints className="w-4.5 h-4.5" />
-          </div>
-          <div>
-            <span className="text-[10px] uppercase tracking-wider text-[#8C8377] font-medium block">
-              Health Connect • Stappen vandaag
-            </span>
-            <div className="font-serif text-base text-[#2C2825] mt-0.5">
-              {(() => {
-                const hc = integrations?.healthConnect;
-                if (hc?.status !== 'connected') {
-                  return <span className="text-[#8C8377] font-sans text-xs italic">Geen stapgegevens beschikbaar</span>;
-                }
-                const d = new Date();
-                const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-                const steps = hc.stepsDate === today ? hc.stepsToday ?? hc.todaySteps ?? 0 : undefined;
-                if (steps === undefined) {
-                  return (
-                    <span id="steps-none-today" className="block font-sans text-xs text-[#8C8377]">
-                      Vandaag nog geen stappen ontvangen. Open het Alchemy Gezondheid-appje op je gsm en tik op <strong>Nu bijwerken</strong>, daarna even deze pagina vernieuwen.
-                    </span>
-                  );
-                }
-                return (
-                  <>
-                    <span>{steps.toLocaleString('nl-NL')} / {DAILY_STEPS_GOAL.toLocaleString('nl-NL')} stappen vandaag</span>
-                    <span className="mt-1 block h-1.5 w-40 rounded-full bg-[#E8E2D6]"><span className="block h-full rounded-full bg-[#7FA88F]" style={{ width: `${Math.min(100, (steps / DAILY_STEPS_GOAL) * 100)}%` }} /></span>
-                    {steps >= 1000 ? (
-                      <span id="steps-count-note" className="block font-sans text-[11px] text-[#5F7A55]">👣 Telt mee als ±{Math.min(180, Math.round(steps / 100))} min wandelen in je week en in je logboek</span>
-                    ) : (
-                      <span className="block font-sans text-[11px] text-[#8C8377]">Vanaf 1000 stappen telt het mee als beweging</span>
-                    )}
-                  </>
-                );
-              })()}
-            </div>
-          </div>
-        </div>
-        <div className="text-[11px] text-[#7A7167] self-start sm:self-auto">
-          {integrations?.healthConnect?.status === 'connected' ? (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#E8EFE9] text-[#2D5A3C] border border-[#D0E2D4] font-medium">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#2D5A3C] animate-pulse" />
-              Gekoppeld
-            </span>
-          ) : (
-            <span className="text-[#8C8377]">
-              Koppel je telefoon bij Gezondheid → Voortgang
-            </span>
-          )}
-        </div>
-      </div>
+      {/* Stappen staan in de weekgrafiek; hier enkel een hint als de gsm nog niet gekoppeld is. */}
+      {integrations?.healthConnect?.status !== 'connected' && (
+        <p className="text-[11px] text-[#8C8377]">👣 Wil je je stappen hier zien? Koppel je gsm bij Gezondheid → Voortgang.</p>
+      )}
 
       {/* "Wat kan ik vandaag thuis doen?" Home Workout Generator */}
       <HomeWorkoutGenerator
