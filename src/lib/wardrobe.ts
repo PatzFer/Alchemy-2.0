@@ -10,6 +10,8 @@ export interface WardrobeItem {
   /** Vrije notitie, bv. "korte sjaal, leuk in je haar". */
   note?: string;
   imageUrl?: string;
+  /** Wanneer je het draagt. */
+  season?: 'winter' | 'zomer' | 'tussenseizoen' | 'hele jaar';
   addedAt: string;
 }
 
@@ -40,6 +42,7 @@ export interface WardrobePiece {
   note?: string;
   imageUrl?: string;
   source: 'check' | 'own';
+  season?: string;
   worn: string[];
 }
 
@@ -67,7 +70,7 @@ export function wardrobePieces(style?: PersonalStyleState): WardrobePiece[] {
       note: meta[e.id]?.note, imageUrl: e.imageUrl, source: 'check' as const, worn: meta[e.id]?.worn || [],
     }));
   const own: WardrobePiece[] = (style?.wardrobe || []).map((w) => ({
-    id: w.id, name: w.name, category: w.category, colour: w.colour, note: w.note, imageUrl: w.imageUrl, source: 'own' as const, worn: meta[w.id]?.worn || [],
+    id: w.id, name: w.name, category: w.category, colour: w.colour, note: w.note, imageUrl: w.imageUrl, season: w.season, source: 'own' as const, worn: meta[w.id]?.worn || [],
   }));
   return [...own, ...fromChecks];
 }
@@ -77,6 +80,7 @@ export function piecesForAi(pieces: WardrobePiece[]) {
   return pieces.slice(0, 120).map((p) => ({
     id: p.id, name: p.name.slice(0, 80), category: p.category, colour: p.colour, note: p.note?.slice(0, 120),
     lastWorn: [...p.worn].sort().pop(),
+    season: p.season,
   }));
 }
 

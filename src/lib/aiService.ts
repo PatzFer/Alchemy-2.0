@@ -284,7 +284,7 @@ export async function requestFoodEstimate(label: string): Promise<{ kcal: number
 }
 
 /** "Wat doe ik aan?": één outfit uit je eigen kast (alleen tekst naar Jarvis). */
-export async function requestOutfit(input: unknown): Promise<{ title: string; pieceIds: string[]; howToWear: string[]; why?: string; extra?: string }> {
+export async function requestOutfit(input: unknown): Promise<{ title: string; pieceIds: string[]; howToWear: string[]; why?: string; extra?: string; weather?: string }> {
   let res: Response;
   try {
     res = await fetch('/api/brain/outfit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input) });

@@ -83,6 +83,7 @@ export const WardrobePanel: React.FC<Props> = ({ personalStyle, onUpdateStyle, w
         {outfit && (
           <div id="outfit-result" className="space-y-3 rounded-2xl bg-[var(--surface-2)] p-4">
             <p className="font-serif text-lg text-[var(--text-primary)]">{outfit.title}</p>
+            {outfit.weather && <p className="text-[11px] text-[var(--text-secondary)]">{outfit.weather}</p>}
             <div className="flex flex-wrap gap-2">
               {outfit.pieceIds.map((id) => byId.get(id)).filter(Boolean).map((p) => (
                 <div key={p!.id} className="w-24 text-center">
@@ -117,6 +118,9 @@ export const WardrobePanel: React.FC<Props> = ({ personalStyle, onUpdateStyle, w
             {usedCats.map((c) => <button key={c.id} type="button" className={chip(filter === c.id)} onClick={() => setFilter(c.id)}>{c.label}</button>)}
           </div>
         )}
+        {pieces.length > 0 && seasonNl() === 'winter' && pieces.filter((p) => p.season === 'winter').length < 3 && (
+          <p className="text-xs text-[var(--text-secondary)]">Tip: zet ook je winterstukken erin (truien, warme broeken, jas, laarzen, panty's). Dan kan Jarvis warme outfits maken.</p>
+        )}
         {pieces.length === 0 && !adding && <p className="text-xs text-[var(--text-secondary)]">Nog leeg. Tik op "Iets toevoegen", of tik op "heb ik" bij een check in Past dit bij mij?.</p>}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {shown.map((p) => (
@@ -146,6 +150,7 @@ const AddPiece: React.FC<{ onAdd: (item: NonNullable<PersonalStyleState['wardrob
   const [category, setCategory] = useState<WardrobeCategory>('top');
   const [colour, setColour] = useState('');
   const [note, setNote] = useState('');
+  const [season, setSeason] = useState<'winter' | 'zomer' | 'tussenseizoen' | 'hele jaar'>('hele jaar');
   return (
     <div id="wardrobe-add" className="space-y-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-4">
       <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) setImg(await resizeImageFile(f, 220, 0.7)); }} />
@@ -154,10 +159,11 @@ const AddPiece: React.FC<{ onAdd: (item: NonNullable<PersonalStyleState['wardrob
       </button>
       <input id="piece-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Naam, bv. korte zijden sjaal" className={input} />
       <div className="flex flex-wrap gap-1.5">{WARDROBE_CATEGORIES.map((c) => <button key={c.id} type="button" className={chip(category === c.id)} onClick={() => setCategory(c.id)}>{c.label}</button>)}</div>
+      <div className="flex flex-wrap items-center gap-1.5"><span className="text-xs text-[var(--text-secondary)]">Draag ik in</span>{(['winter', 'tussenseizoen', 'zomer', 'hele jaar'] as const).map((x) => <button key={x} type="button" className={chip(season === x)} onClick={() => setSeason(x)}>{x}</button>)}</div>
       <input value={colour} onChange={(e) => setColour(e.target.value)} placeholder="Kleur (mag leeg)" className={input} />
       <input id="piece-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder='Notitie voor Jarvis, bv. "kort, leuk in je haar"' className={input} />
       <div className="flex gap-2">
-        <button type="button" id="piece-save" disabled={!name.trim()} onClick={() => onAdd({ id: `w-${Date.now().toString(36)}`, name: name.trim().slice(0, 80), category, colour: colour.trim() || undefined, note: note.trim() || undefined, imageUrl: img, addedAt: today })}
+        <button type="button" id="piece-save" disabled={!name.trim()} onClick={() => onAdd({ id: `w-${Date.now().toString(36)}`, name: name.trim().slice(0, 80), category, colour: colour.trim() || undefined, note: note.trim() || undefined, imageUrl: img, season, addedAt: today })}
           className="rounded-xl bg-[var(--accent-secondary)] px-3 py-2 text-xs font-semibold text-[#1E1B1F] disabled:opacity-50">In mijn kast</button>
         <button type="button" onClick={onCancel} className="px-3 py-2 text-xs text-[var(--text-secondary)]">Annuleren</button>
       </div>

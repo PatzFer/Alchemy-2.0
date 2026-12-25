@@ -547,6 +547,7 @@ router.post("/outfit", requireAppAuth, requireAiRateLimit, async (req: Request, 
       id: String(p?.id || '').slice(0, 60), name: String(p?.name || '').slice(0, 80), category: String(p?.category || '').slice(0, 30),
       colour: typeof p?.colour === 'string' ? p.colour.slice(0, 30) : undefined, note: typeof p?.note === 'string' ? p.note.slice(0, 120) : undefined,
       lastWorn: typeof p?.lastWorn === 'string' ? p.lastWorn.slice(0, 10) : undefined,
+      season: typeof p?.season === 'string' ? p.season.slice(0, 20) : undefined,
     })).filter((p) => p.id && p.name);
     if (pieces.length < 2) return res.status(422).json({ error: 'Zet eerst minstens twee stukken in je kast.' });
     const ctx = {
@@ -554,10 +555,22 @@ router.post("/outfit", requireAppAuth, requireAiRateLimit, async (req: Request, 
       bodyRhythm: shortText(body.bodyRhythm, 200), avoidIds: Array.isArray(body.avoidIds) ? body.avoidIds.slice(0, 20).map(String) : [],
       style: body.style && typeof body.style === 'object' ? body.style : undefined,
     };
+    // Het weer van vandaag in België (Brussel, algemeen; geen locatie van haar). Gratis, zonder sleutel.
+    let weather: string | undefined;
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 3000);
+      const w = await fetch('https://api.open-meteo.com/v1/forecast?latitude=50.85&longitude=4.35&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Europe%2FBrussels&forecast_days=1', { signal: ctrl.signal });
+      clearTimeout(t);
+      const j: any = w.ok ? await w.json() : null;
+      const max = j?.daily?.temperature_2m_max?.[0], min = j?.daily?.temperature_2m_min?.[0], rain = j?.daily?.precipitation_probability_max?.[0];
+      if (typeof max === 'number' && typeof min === 'number') weather = `België vandaag: ${Math.round(min)} tot ${Math.round(max)} °C${typeof rain === 'number' ? `, ${rain}% kans op regen` : ''}`;
+    } catch { /* geen weer: dan enkel het seizoen */ }
     const PROMPT = `Je bent Jarvis, de nuchtere, creatieve stylist-vriendin van Patz. Ze heeft keuzestress: geef haar ÉÉN outfit, geen lijst opties.
 
 REGELS
 - Kies ALLEEN uit haar kast (de stukken hieronder, met hun id). Verzin geen kledingstukken die ze niet heeft.
+- WEER EERST: ze woont in België. Kijk naar het weer (of het seizoen als het weer ontbreekt). Onder 12 °C moet de outfit écht warm zijn: laagjes, een panty of legging onder een rok of jurk, een warme trui of vest erover, dichte schoenen of laarzen en een jas. Een luchtige zomerrok mag in de winter, maar dan als laag-outfit (bv. met een dikke panty, een trui erover en laarzen). Heeft haar kast weinig warme stukken, zeg dat eerlijk in extra en noem welke warme basics ze erbij kan nemen (die ze waarschijnlijk heeft: panty, jas, trui) en dat ze winterstukken mag toevoegen aan Mijn kast.
 - Wees CREATIEF: gebruik stukken ook anders dan normaal (een korte sjaal in je haar, om je pols of aan je tas; een blouse open als vestje; een jurk met een top erover als rok). Lees de notities: daar staat wat ze zelf weet over een stuk.
 - Hou rekening met: waar ze naartoe gaat, haar stemming, het seizoen, haar lichaamsvorm (worksWell / lessGood) en kleuren (bestColours / avoidNearFace), en haar geschatte lijfritme als dat er is (bv. vlak voor haar regels: comfortabel en niet knellend rond de buik).
 - Liever iets wat ze al even niet droeg (lastWorn ver weg of leeg), tenzij iets anders echt beter past. Niet de stukken uit avoidIds als het anders kan.
@@ -567,7 +580,7 @@ REGELS
 STRIKT JSON: {"title":"korte naam voor de outfit","pieceIds":["id",...],"howToWear":["max 4 korte, concrete styling-tips, minstens één creatieve"],"why":"1 of 2 zinnen waarom dit vandaag werkt","extra":"optioneel: wat er nog bij past, of leeg"}`;
     const result = await requestConfiguredAiResponse([
       { role: 'system', content: PROMPT },
-      { role: 'user', content: `Vandaag: ${JSON.stringify(ctx)}\nMijn kast: ${JSON.stringify(pieces)}` },
+      { role: 'user', content: `Vandaag: ${JSON.stringify({ ...ctx, weather })}\nMijn kast: ${JSON.stringify(pieces)}` },
     ], {
       provider: permissions.activeAiProvider,
       geminiApiKey: process.env.GEMINI_API_KEY,
@@ -586,6 +599,7 @@ STRIKT JSON: {"title":"korte naam voor de outfit","pieceIds":["id",...],"howToWe
     const pieceIds = [...new Set(textList(parsed?.pieceIds, 8, 60).filter((id) => known.has(id)))];
     if (pieceIds.length === 0) return res.status(502).json({ error: 'Jarvis koos niets uit je kast. Probeer nog eens.' });
     return res.json({
+      weather,
       title: shortText(parsed?.title, 80) || 'Je outfit van vandaag',
       pieceIds, howToWear: textList(parsed?.howToWear, 4, 200), why: shortText(parsed?.why, 300), extra: shortText(parsed?.extra, 200),
     });
