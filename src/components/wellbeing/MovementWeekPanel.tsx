@@ -99,8 +99,8 @@ export const MovementWeekPanel: React.FC<MovementWeekPanelProps> = ({
     }));
   };
 
-  // Workout: fel roze · ander bewegen: fel koraal-oranje · stappen: zacht groen (zoals op Vandaag).
-  const BAR = { strength: '#E0679B', steps: '#7FA88F', other: '#F28C5E', empty: 'rgba(197,168,128,0.14)' };
+  // Drie zachte tinten met dezelfde helderheid, zodat niets vloekt: salie (stappen), oudroze (workout), zacht abrikoos (ander bewegen).
+  const BAR = { strength: '#C48BA3', steps: '#7FA88F', other: '#D6A585', empty: 'rgba(197,168,128,0.14)' };
   const pct = Math.min(100, Math.round((summary.minutes / Math.max(1, goal.weeklyMinutes)) * 100));
   const maxDay = Math.max(30, ...summary.days.map((d) => d.minutes));
 
@@ -169,7 +169,7 @@ export const MovementWeekPanel: React.FC<MovementWeekPanelProps> = ({
             <span className="text-[#7A7167]">workout {summary.strengthCount}{goal.weeklyStrength > 0 ? ` / ${goal.weeklyStrength}` : ''}×</span>
           </div>
           <div className="h-2 rounded-full bg-[#EAE3D5] overflow-hidden">
-            <div className="h-full rounded-full" style={{ width: `${pct}%`, background: BAR.strength }} />
+            <div className="h-full rounded-full" style={{ width: `${pct}%`, background: BAR.steps }} />
           </div>
           {summary.steps > 0 && (
             <p id="week-steps-line" className="text-xs text-[#7FA88F]">👣 {summary.steps.toLocaleString('nl-BE')} stappen deze week, telt mee als {summary.stepsMinutes} min wandelen.</p>
