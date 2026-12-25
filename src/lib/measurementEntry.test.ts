@@ -20,3 +20,9 @@ test('screenshot-cijfers: rare waarden en toekomstige datum vallen weg', () => {
   assert.equal(r.neck, 33.5);
   assert.equal(cleanMeasurementReading({ date: '2027-01-01' }, '2026-12-24').date, undefined);
 });
+
+test('screenshot-cijfers als tekst met komma worden ook gelezen', () => {
+  const r = cleanMeasurementReading({ waist: '87,4 cm', neck: '33,8' }, '2026-12-24');
+  assert.equal(r.values.waist, 87.4);
+  assert.equal(r.neck, 33.8);
+});

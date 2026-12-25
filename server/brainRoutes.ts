@@ -847,7 +847,8 @@ Let op:
 - hydrationPercentage = lichaamsvocht / lichaamswater / body water (%), NIET watergewicht in kg.
 - visceralFat = visceraal vet (een getal zonder eenheid).
 - bmrKcal = BMR / basaal metabolisme (kcal).
-- Negeer de figuurtjes met per arm/been (segmentale analyse, spierbalans).
+- Negeer de figuurtjes met per arm/been (segmentale analyse, spierbalans). De lijst met de belangrijkste cijfers staat vaak ONDERAAN een lange screenshot (bv. "Gewicht 89.2 kg", "Lichaamsvet 48.3 %").
+- Geef elk getal als JSON-getal met een punt (89.2), niet als tekst.
 - Datums staan meestal als dag/maand/jaar: "20/09/2026" = 2026-09-20.
 - date: de datum van de meting als YYYY-MM-DD als die zichtbaar is${safeToday ? ` (vandaag is ${safeToday}; "vandaag" = die datum)` : ''}, anders weglaten.
 - Zijn er meerdere metingen (een lijst), neem dan de bovenste/nieuwste.
@@ -876,7 +877,11 @@ Twijfel je, geef dan toch wat je wel kan lezen.`;
     }
     // Alleen weigeren als er echt geen enkel cijfer gevonden werd (niet op het oordeel "geen weegschaal").
     const anyNumber = ['weightKg', 'bodyFatPercentage', 'muscleMassPercentage', 'hydrationPercentage', 'visceralFat', 'bmrKcal']
-      .some((k) => typeof parsed[k] === 'number' && (parsed[k] as number) > 0);
+      .some((k) => {
+        const v = parsed[k];
+        const n = typeof v === 'number' ? v : typeof v === 'string' ? Number(v.replace(',', '.').replace(/[^\d.]/g, '')) : NaN;
+        return Number.isFinite(n) && n > 0;
+      });
     if (!anyNumber) {
       return res.status(422).json({ error: 'Ik vond geen gewicht op deze screenshot. Neem het scherm waar je gewicht en je andere cijfers op staan.' });
     }

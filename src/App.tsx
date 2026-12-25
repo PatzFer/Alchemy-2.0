@@ -72,9 +72,6 @@ import { WeekReviewSheet } from './components/review/WeekReviewSheet';
 import { DailyRitualCard } from './components/ritual/DailyRitualCard';
 import { ritualStreak, upsertRitual, type DailyRitual } from './lib/dailyRitual';
 import { ENERGY_VALUE, checkInOn } from './lib/checkIn';
-import { addMeasurement } from './lib/measurementEntry';
-import { readingToProgressLog } from './lib/scaleReading';
-import { mergeRenphoProgressLogs } from './lib/renphoCsv';
 import { useHealthConnectInbox } from './lib/useHealthConnectInbox';
 import { useCloudSync } from './lib/useCloudSync';
 import { CloudConflictDialog } from './components/CloudConflictDialog';
@@ -1210,33 +1207,6 @@ export default function App() {
       return { ...prev, lifeReminders: { ...lr, custom: [...(lr.custom || []),
         { id: 'cr-test-prive', realm: 'personal', title: 'test', date: '2026-12-24' },
         { id: 'cr-test-mariluna', realm: 'mariluna', title: 'test', date: '2026-12-24' }] } };
-    });
-  }, [cloudReady]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Eenmalig: de Renpho-meting van 20 september die Patz als screenshot doorstuurde.
-  useEffect(() => {
-    if (!cloudReady) return;
-    try {
-      if (localStorage.getItem('alchemy_add_measure_0920')) return;
-      localStorage.setItem('alchemy_add_measure_0920', '1');
-    } catch { return; }
-    setState((prev) => {
-      if ((prev.wellbeing?.bodyMeasurementHistory || []).some((h) => h.date === '2026-09-20')) return prev;
-      return { ...prev, wellbeing: addMeasurement(prev.wellbeing, { date: '2026-09-20', unit: 'cm', notes: 'Renpho, nek 33,5 cm',
-        measurements: { shoulder: 37.6, bicepLeft: 32.2, bicepRight: 31.0, chest: 104.2, waist: 90.9, abdomen: 105.1, hip: 120.5, thighLeft: 67.1, thighRight: 67.4, calfLeft: 42.5, calfRight: 43.4 } }, 20260920) };
-    });
-  }, [cloudReady]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Eenmalig: de Silvergear-weging van 20 september die Patz als screenshot doorstuurde.
-  useEffect(() => {
-    if (!cloudReady) return;
-    try {
-      if (localStorage.getItem('alchemy_add_weigh_0920')) return;
-      localStorage.setItem('alchemy_add_weigh_0920', '1');
-    } catch { return; }
-    setState((prev) => {
-      const logs = prev.wellbeing?.progressLogs || [];
-      if (logs.some((l) => l.date === '2026-09-20' && l.weightKg)) return prev;
-      const log = readingToProgressLog({ date: '2026-09-20', weightKg: 89.5, bodyFatPercentage: 45.4, muscleMassPercentage: 30.5, hydrationPercentage: 40.0, visceralFat: 18, bmrKcal: 1426 }, 'screenshot');
-      return { ...prev, wellbeing: { ...prev.wellbeing, progressLogs: mergeRenphoProgressLogs(logs, [log]) } };
     });
   }, [cloudReady]); // eslint-disable-line react-hooks/exhaustive-deps
   const workSchedule = React.useMemo(() => resolveWorkSchedule(state.foundation?.lifeWork, state.lifeProfile), [state.foundation?.lifeWork, state.lifeProfile]);

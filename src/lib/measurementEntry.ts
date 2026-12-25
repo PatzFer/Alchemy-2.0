@@ -46,10 +46,11 @@ export function addMeasurement(prev: WellbeingState, data: MeasurementInput, idS
 export function cleanMeasurementReading(raw: Record<string, unknown>, today: string): { date?: string; values: Record<string, number>; neck?: number } {
   const values: Record<string, number> = {};
   for (const k of MEASUREMENT_KEYS) {
-    const n = Number(raw[k]);
+    const v = raw[k];
+    const n = typeof v === 'number' ? v : typeof v === 'string' ? Number(v.replace(',', '.').replace(/[^\d.]/g, '')) : NaN;
     if (Number.isFinite(n) && n >= 10 && n <= 250) values[k] = Math.round(n * 10) / 10;
   }
   const d = typeof raw.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.date) && raw.date <= today ? raw.date : undefined;
-  const neck = Number(raw.neck);
+  const neck = typeof raw.neck === 'string' ? Number(raw.neck.replace(',', '.').replace(/[^\d.]/g, '')) : Number(raw.neck);
   return { date: d, values, neck: Number.isFinite(neck) && neck >= 10 && neck <= 80 ? neck : undefined };
 }
