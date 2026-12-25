@@ -32,7 +32,7 @@ import {
   AppState,
   DEFAULT_INTEGRATIONS_STATE,
 } from './lib/storage';
-import { getCachedAccessToken, createRealCalendarEventInApi, googleSignInForService } from './lib/googleAuthService';
+import { getCachedAccessToken, createRealCalendarEventInApi, deleteRealCalendarEventInApi, googleSignInForService } from './lib/googleAuthService';
 import { validateCalendarEventInput } from './lib/calendarValidation';
 
 const CALENDAR_EVENTS_SCOPE = 'https://www.googleapis.com/auth/calendar.events';
@@ -498,6 +498,34 @@ export default function App() {
     return result;
   };
 
+  /**
+   * Haalt een afspraak weg, in Alchemy en (als ze uit Google komt of erin staat) ook in Google.
+   * Lukt Google niet, dan blijft ze ook in Alchemy staan: anders komt ze bij de volgende sync terug.
+   */
+  const handleDeleteCalendarEvent = async (eventId: string): Promise<'done' | 'readonly' | 'google_failed' | 'missing'> => {
+    const evt = state.calendarEvents.find((e) => e.id === eventId);
+    if (!evt) return 'missing';
+    if (evt.googleEventId) {
+      const cal = state.integrations?.calendar;
+      if (cal?.status !== 'connected' || cal.readOnly) return 'readonly';
+      try {
+        let token = getCachedAccessToken('calendar');
+        if (!token) token = (await googleSignInForService([CALENDAR_EVENTS_SCOPE], 'calendar')).accessToken;
+        try {
+          await deleteRealCalendarEventInApi(token, evt.googleEventId);
+        } catch (err: any) {
+          if (err?.message !== 'AUTHENTICATION_EXPIRED') throw err;
+          await deleteRealCalendarEventInApi((await googleSignInForService([CALENDAR_EVENTS_SCOPE], 'calendar')).accessToken, evt.googleEventId);
+        }
+      } catch (err: any) {
+        console.warn('Could not delete Google Calendar event:', err?.message);
+        return 'google_failed';
+      }
+    }
+    setState((prev) => ({ ...prev, calendarEvents: prev.calendarEvents.filter((e) => e.id !== eventId) }));
+    return 'done';
+  };
+
   // Goals handlers
   const handleSaveGoal = (goalPayload: Partial<Goal>) => {
     setState((prev) => {
@@ -891,37 +919,69 @@ export default function App() {
       }
     } else if (action.type === 'ADD_CALENDAR_EVENT') {
       // Only after she pressed the confirm button; validated like a hand-made event.
-      const candidate = {
-        title: typeof payload.title === 'string' ? payload.title.trim() : '',
-        date: typeof payload.date === 'string' ? payload.date : '',
-        startTime: typeof payload.startTime === 'string' ? payload.startTime : '',
-        endTime: typeof payload.endTime === 'string' ? payload.endTime : '',
-      };
-      const problem = validateCalendarEventInput(candidate);
+      // Meerdere dagen ("26, 27 en 28 december") = één afspraak per dag.
       const reply = (content: string) => handleAddAssistantMessage({
         id: `msg-${Date.now()}-cal`, role: 'assistant', content, timestamp: new Date().toISOString(), world: workspace,
       });
-      const onceKey = `${workspace}|${candidate.title}|${candidate.date}|${candidate.startTime}`;
-      if (!problem && addedCalendarKeys.current.has(onceKey)) return; // double tap
-      if (!problem) addedCalendarKeys.current.add(onceKey);
+      const rawDates = Array.isArray(payload.dates) ? payload.dates : [payload.date];
+      const dates: string[] = [...new Set<string>(rawDates.filter((d: unknown): d is string => typeof d === 'string'))].sort().slice(0, 14);
+      const base = {
+        title: typeof payload.title === 'string' ? payload.title.trim() : '',
+        startTime: typeof payload.startTime === 'string' ? payload.startTime : '',
+        endTime: typeof payload.endTime === 'string' ? payload.endTime : '',
+      };
+      const candidates = (dates.length ? dates : ['']).map((date) => ({ ...base, date }));
+      const problem = candidates.map((c) => validateCalendarEventInput(c)).find(Boolean);
       if (problem) {
         reply(`Hm, dat kon ik niet in je agenda zetten: ${problem.toLowerCase()} Zeg het nog eens met datum en uur?`);
-      } else {
-        void handleAddCalendarEvent({
-          ...candidate,
-          realm: workspace,
-          type: 'appointment',
-          location: typeof payload.location === 'string' ? payload.location : undefined,
-          notes: typeof payload.notes === 'string' ? payload.notes : undefined,
-        }, 'jarvis').then((where) => {
-          const when = `${candidate.date} om ${candidate.startTime}`;
-          reply(where === 'google'
-            ? `Staat erin: "${candidate.title}", ${when}. In je Google Agenda herken je hem aan het ✦.`
-            : where === 'google_failed'
-              ? `"${candidate.title}" staat in Alchemy, maar Google wou niet mee. Verbind je agenda even opnieuw bij Instellingen → Koppelingen.`
-              : `"${candidate.title}" staat in je Alchemy-agenda. Wil je hem ook in Google? Verbind dan je Google Agenda met schrijfrechten.`);
-        });
+        return;
       }
+      const fresh = candidates.filter((c) => {
+        const onceKey = `${workspace}|${c.title}|${c.date}|${c.startTime}`;
+        if (addedCalendarKeys.current.has(onceKey)) return false; // double tap
+        addedCalendarKeys.current.add(onceKey);
+        return true;
+      });
+      if (fresh.length === 0) return;
+      void (async () => {
+        const results: string[] = [];
+        for (const c of fresh) {
+          results.push(await handleAddCalendarEvent({
+            ...c,
+            realm: workspace,
+            type: 'appointment',
+            location: typeof payload.location === 'string' ? payload.location : undefined,
+            notes: typeof payload.notes === 'string' ? payload.notes : undefined,
+          }, 'jarvis'));
+        }
+        const nice = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('nl-BE', { weekday: 'short', day: 'numeric', month: 'short' });
+        const when = fresh.length === 1 ? `${fresh[0].date} om ${fresh[0].startTime}` : `${fresh.map((c) => nice(c.date)).join(', ')}, telkens om ${base.startTime}`;
+        const where = results.includes('google_failed') ? 'google_failed' : results.every((r) => r === 'google') ? 'google' : 'local';
+        reply(where === 'google'
+          ? `Staat erin: "${base.title}", ${when}${fresh.length > 1 ? ` (${fresh.length} aparte afspraken)` : ''}. In je Google Agenda herken je ze aan het ✦.`
+          : where === 'google_failed'
+            ? `"${base.title}" staat in Alchemy, maar Google wou niet mee. Verbind je agenda even opnieuw bij Instellingen → Koppelingen.`
+            : `"${base.title}" staat in je Alchemy-agenda (${when}). Wil je het ook in Google? Geef Alchemy dan toestemming om afspraken toe te voegen.`);
+      })();
+    } else if (action.type === 'DELETE_CALENDAR_EVENT') {
+      const reply = (content: string) => handleAddAssistantMessage({
+        id: `msg-${Date.now()}-caldel`, role: 'assistant', content, timestamp: new Date().toISOString(), world: workspace,
+      });
+      const ids = (Array.isArray(payload.eventIds) ? payload.eventIds : [payload.eventId]).filter((x: unknown): x is string => typeof x === 'string').slice(0, 14);
+      const targets = state.calendarEvents.filter((e) => ids.includes(e.id) && (e.realm || 'personal') === workspace);
+      if (targets.length === 0) {
+        reply('Hm, die afspraak vind ik niet (meer) in je agenda. Zeg eens welke dag en hoe ze heet?');
+        return;
+      }
+      void (async () => {
+        const outcomes = [];
+        for (const t of targets) outcomes.push({ t, r: await handleDeleteCalendarEvent(t.id) });
+        const done = outcomes.filter((o) => o.r === 'done');
+        const nice = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('nl-BE', { weekday: 'short', day: 'numeric', month: 'short' });
+        if (done.length === outcomes.length) reply(`Weg: ${done.map((o) => `"${o.t.title}" (${nice(o.t.date)})`).join(', ')}.${done.some((o) => o.t.googleEventId) ? ' Ook uit je Google Agenda.' : ''}`);
+        else if (outcomes.some((o) => o.r === 'readonly')) reply('Die staat in je Google Agenda, en Alchemy mag daar nog alleen lezen. Open een nieuwe afspraak in de agenda en tik op "Geef Alchemy toestemming", dan kan ik hem weghalen.');
+        else reply(`${done.length ? `${done.length} weg, maar ` : ''}Google wou even niet mee. Probeer het straks nog eens.`);
+      })();
     } else if (action.type === 'SAVE_RECIPE' && workspace === 'personal') {
       const { recipe, problem } = recipeFromJarvis(payload);
       const reply = (content: string) => handleAddAssistantMessage({
@@ -1556,6 +1616,7 @@ export default function App() {
             activeWorld={activeWorld}
             onAddEvent={handleAddCalendarEvent}
             integrations={state.integrations}
+            onDeleteEvent={handleDeleteCalendarEvent}
             onRequestCalendarWrite={async () => {
               try {
                 const auth = await googleSignInForService([CALENDAR_EVENTS_SCOPE], 'calendar');

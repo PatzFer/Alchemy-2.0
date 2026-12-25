@@ -383,5 +383,16 @@ export const createRealCalendarEventInApi = async (
   };
 };
 
+/** Haalt een afspraak uit Google Agenda. Al weg (404/410) telt als gelukt. */
+export const deleteRealCalendarEventInApi = async (accessToken: string, googleEventId: string): Promise<void> => {
+  const res = await fetch(
+    `https://www.googleapis.com/calendar/v3/calendars/primary/events/${encodeURIComponent(googleEventId)}`,
+    { method: 'DELETE', headers: { Authorization: `Bearer ${accessToken}` } },
+  );
+  if (res.ok || res.status === 404 || res.status === 410) return;
+  if (res.status === 401 || res.status === 403) throw new Error('AUTHENTICATION_EXPIRED');
+  throw new Error(`Google Calendar kon de afspraak niet verwijderen (${res.status}).`);
+};
+
 // Fetch it early, so the Google popup opens straight away on tap.
 if (typeof window !== 'undefined' && typeof fetch === 'function') void getGoogleClientId();

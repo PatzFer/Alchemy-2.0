@@ -23,6 +23,8 @@ interface CalendarViewProps {
   activeWorld: ActiveWorldFilter;
   onAddEvent: (event: Partial<CalendarEvent>) => void | Promise<'google' | 'local' | 'google_failed'>;
   integrations?: IntegrationsState;
+  /** Haalt een afspraak weg (ook uit Google). */
+  onDeleteEvent?: (eventId: string) => Promise<'done' | 'readonly' | 'google_failed' | 'missing'>;
   /** Vraag Google om toestemming om afspraken toe te voegen. */
   onRequestCalendarWrite?: () => Promise<boolean>;
 }
@@ -52,6 +54,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   onAddEvent,
   integrations,
   onRequestCalendarWrite,
+  onDeleteEvent,
 }) => {
   const gcal = integrations?.calendar;
   const gAccess: 'write' | 'readonly' | 'none' = gcal?.status === 'connected' ? (gcal.readOnly ? 'readonly' : 'write') : 'none';
@@ -410,6 +413,15 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                           >
                             {evt.realm}
                           </span>
+                          {onDeleteEvent && (
+                            <button type="button" className="event-delete text-[10px] text-[var(--text-muted)] underline cursor-pointer" title="Verwijder deze afspraak"
+                              onClick={async () => {
+                                if (!window.confirm(`"${evt.title}" op ${evt.date.split('-').reverse().join('/')} weghalen${evt.googleEventId ? ', ook uit je Google Agenda' : ''}?`)) return;
+                                const r = await onDeleteEvent(evt.id);
+                                setSaveNote(r === 'done' ? `✓ "${evt.title}" is weg.` : r === 'readonly' ? 'Deze staat in Google, en Alchemy mag daar nog alleen lezen. Open "Nieuwe afspraak" en geef Alchemy toestemming.' : r === 'google_failed' ? 'Google wou even niet mee. Probeer het straks nog eens.' : null);
+                                setTimeout(() => setSaveNote(null), 6000);
+                              }}>Verwijder</button>
+                          )}
                           {evt.isExternalSync || evt.source === 'google' ? (
                             <span className="text-[9px] px-2 py-0.5 rounded-full bg-[var(--surface-1)] text-[var(--status-success)] font-medium border border-[var(--status-success)]/30">
                               Google Agenda
