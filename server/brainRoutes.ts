@@ -821,7 +821,7 @@ router.post("/food-estimate", requireAppAuth, requireAiRateLimit, async (req: Re
 
 /**
  * POST /api/brain/scale-reading
- * Screenshot van de Renpho-app → leesbare cijfers. Niets wordt bewaard: de app toont eerst een voorstel.
+ * Screenshot van een weegschaal-app (welke ook) → leesbare cijfers. Niets wordt bewaard: de app toont eerst een voorstel.
  */
 router.post("/scale-reading", requireAppAuth, requireAiRateLimit, async (req: Request, res: Response) => {
   try {
@@ -838,7 +838,7 @@ router.post("/scale-reading", requireAppAuth, requireAiRateLimit, async (req: Re
     }
     const safeToday = typeof today === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(today) ? today : '';
 
-    const SCALE_PROMPT = `Je leest een screenshot van een slimme weegschaal-app (Renpho, Silvergear Fit of een andere). Het kan een lange screenshot zijn met veel cijfers. Lees ALLEEN cijfers die echt op de foto staan. Verzin niets. Staat een waarde er niet, laat ze dan weg.
+    const SCALE_PROMPT = `Je leest een screenshot van een app van een slimme weegschaal. Dat kan ELKE app zijn (Renpho, Silvergear Fit, Withings, Eufy, Xiaomi, Fitdays, ... of een app die je niet kent), in het Nederlands of Engels, met figuurtjes, kleuren en veel cijfers. Elk scherm met minstens een gewicht in kg of lb is goed. Het kan een lange screenshot zijn met veel cijfers. Lees ALLEEN cijfers die echt op de foto staan. Verzin niets. Staat een waarde er niet, laat ze dan weg.
 
 Let op:
 - Gewicht in kg; staat er lb of lbs, geef dan het getal en zet weightUnit op "lb".
@@ -853,8 +853,8 @@ Let op:
 - Zijn er meerdere metingen (een lijst), neem dan de bovenste/nieuwste.
 
 STRIKT JSON:
-{ "date": "YYYY-MM-DD", "weightKg": 0, "weightUnit": "kg" | "lb", "bodyFatPercentage": 0, "muscleMassPercentage": 0, "hydrationPercentage": 0, "visceralFat": 0, "bmrKcal": 0, "notAScale": false, "unsure": "wat je niet goed kon lezen, of lege string" }
-Is het geen weegschaal-screenshot, zet dan notAScale op true.`;
+{ "date": "YYYY-MM-DD", "weightKg": 0, "weightUnit": "kg" | "lb", "bodyFatPercentage": 0, "muscleMassPercentage": 0, "hydrationPercentage": 0, "visceralFat": 0, "bmrKcal": 0, "unsure": "wat je niet goed kon lezen, of lege string" }
+Twijfel je, geef dan toch wat je wel kan lezen.`;
 
     const result = await requestVisionResponse(permissions.activeAiProvider, {
       geminiApiKey: process.env.GEMINI_API_KEY,
@@ -874,8 +874,11 @@ Is het geen weegschaal-screenshot, zet dan notAScale op true.`;
     if (!parsed) {
       return res.status(502).json({ error: 'Ik kon de screenshot niet goed lezen. Typ de cijfers gerust zelf in.' });
     }
-    if (parsed.notAScale === true) {
-      return res.status(422).json({ error: 'Dit lijkt geen screenshot van je weegschaal. Probeer het scherm met je meting in de Renpho-app.' });
+    // Alleen weigeren als er echt geen enkel cijfer gevonden werd (niet op het oordeel "geen weegschaal").
+    const anyNumber = ['weightKg', 'bodyFatPercentage', 'muscleMassPercentage', 'hydrationPercentage', 'visceralFat', 'bmrKcal']
+      .some((k) => typeof parsed[k] === 'number' && (parsed[k] as number) > 0);
+    if (!anyNumber) {
+      return res.status(422).json({ error: 'Ik vond geen gewicht op deze screenshot. Neem het scherm waar je gewicht en je andere cijfers op staan.' });
     }
     return res.json({ ...parsed, provider: result.provider, model: result.model });
   } catch (err: unknown) {
@@ -886,7 +889,7 @@ Is het geen weegschaal-screenshot, zet dan notAScale op true.`;
 
 /**
  * POST /api/brain/measurements-reading
- * Screenshot van lichaamsmetingen (bv. Renpho meetlint) → cijfers in cm. Niets wordt bewaard: de app vult eerst het formulier in.
+ * Screenshot van lichaamsmetingen (welke app ook) → cijfers in cm. Niets wordt bewaard: de app vult eerst het formulier in.
  */
 router.post("/measurements-reading", requireAppAuth, requireAiRateLimit, async (req: Request, res: Response) => {
   try {
@@ -902,7 +905,7 @@ router.post("/measurements-reading", requireAppAuth, requireAiRateLimit, async (
       return res.status(503).json({ error: 'Screenshots lezen heeft Gemini of Claude nodig. Typ de cijfers gerust zelf in.' });
     }
     const safeToday = typeof today === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(today) ? today : '';
-    const PROMPT = `Je leest een screenshot met lichaamsmetingen (meestal de Renpho-app, meetlint). Lees ALLEEN cijfers die echt op de foto staan. Verzin niets. Staat een waarde er niet of staat er "--", laat ze dan weg.
+    const PROMPT = `Je leest een screenshot met lichaamsmetingen in centimeter, uit ELKE app (een slim meetlint, een fitness-app, een notitie, ...), Nederlands of Engels. Lees ALLEEN cijfers die echt op de foto staan. Verzin niets. Staat een waarde er niet of staat er "--", laat ze dan weg.
 
 Namen (Engels of Nederlands) → sleutel:
 - Neck / Nek → neck
@@ -918,8 +921,8 @@ Waist-Hip Ratio en Custom Part negeer je. Alles in cm; staat er inch, zet unit o
 date: de datum van de meting als YYYY-MM-DD als die zichtbaar is (bv. "20 sep 2026" → 2026-09-20)${safeToday ? ` (vandaag is ${safeToday})` : ''}, anders weglaten.
 
 STRIKT JSON:
-{ "date": "YYYY-MM-DD", "unit": "cm", "neck": 0, "shoulder": 0, "bicepLeft": 0, "bicepRight": 0, "chest": 0, "waist": 0, "abdomen": 0, "hip": 0, "thighLeft": 0, "thighRight": 0, "calfLeft": 0, "calfRight": 0, "notMeasurements": false }
-Zijn het geen lichaamsmetingen, zet dan notMeasurements op true.`;
+{ "date": "YYYY-MM-DD", "unit": "cm", "neck": 0, "shoulder": 0, "bicepLeft": 0, "bicepRight": 0, "chest": 0, "waist": 0, "abdomen": 0, "hip": 0, "thighLeft": 0, "thighRight": 0, "calfLeft": 0, "calfRight": 0 }
+Twijfel je, geef dan toch wat je wel kan lezen.`;
     const result = await requestVisionResponse(permissions.activeAiProvider, {
       geminiApiKey: process.env.GEMINI_API_KEY,
       geminiModel: process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL,
@@ -936,7 +939,6 @@ Zijn het geen lichaamsmetingen, zet dan notMeasurements op true.`;
     }
     const parsed = parseAiJsonResponse<Record<string, unknown>>(result.text);
     if (!parsed) return res.status(502).json({ error: 'Ik kon de screenshot niet goed lezen. Typ de cijfers gerust zelf in.' });
-    if (parsed.notMeasurements === true) return res.status(422).json({ error: 'Dit lijken geen lichaamsmetingen. Probeer het scherm met je centimeters.' });
     return res.json({ ...parsed, provider: result.provider, model: result.model });
   } catch (err: unknown) {
     console.error("Measurements reading error:", err instanceof Error ? err.name : "UnknownError");

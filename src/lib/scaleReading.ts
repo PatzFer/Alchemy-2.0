@@ -1,5 +1,5 @@
 /**
- * Weegschaal (Renpho): een meting uit een screenshot of zelf ingetypt veilig maken,
+ * Weegschaal: een meting uit een screenshot of zelf ingetypt veilig maken,
  * en een kort, vriendelijk overzicht van je laatste metingen.
  */
 import type { ProgressLog } from '../types';
@@ -75,7 +75,7 @@ export function readingToProgressLog(reading: ScaleReading, source: 'screenshot'
       ...(reading.visceralFat !== undefined ? { visceralFat: reading.visceralFat } : {}),
       ...(reading.bmrKcal !== undefined ? { bmrKcal: reading.bmrKcal } : {}),
     },
-    recordedFact: source === 'screenshot' ? 'Van een Renpho-screenshot' : 'Zelf ingetypt',
+    recordedFact: source === 'screenshot' ? 'Van een screenshot' : 'Zelf ingetypt',
   };
 }
 
@@ -116,7 +116,7 @@ export function scaleOverview(logs: ProgressLog[] = [], today: string): ScaleOve
   const withWeight = logs.filter((l) => typeof l.weightKg === 'number').sort((a, b) => a.date.localeCompare(b.date));
   const latest = withWeight[withWeight.length - 1];
   const previous = withWeight[withWeight.length - 2];
-  if (!latest) return { line: 'Nog geen weging. Stap op je Renpho en zet hier een screenshot, dan doe ik de rest.' };
+  if (!latest) return { line: 'Nog geen weging. Stap op je weegschaal en zet hier een screenshot, dan doe ik de rest.' };
   const daysSince = Math.round((Date.parse(today) - Date.parse(latest.date)) / 86_400_000);
   const deltaKg = previous ? Math.round((latest.weightKg! - previous.weightKg!) * 10) / 10 : undefined;
   let change = '';

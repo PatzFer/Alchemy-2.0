@@ -1,3 +1,4 @@
+import { StepsSyncBar } from './StepsSyncBar';
 import React, { useState } from 'react';
 import { CycleProfile, DailyCheckIn, EnergyLevel, MovementSession, WellbeingState } from '../../types';
 import {
@@ -170,6 +171,7 @@ export const MovementWeekPanel: React.FC<MovementWeekPanelProps> = ({
             <p id="week-steps-line" className="text-xs text-[#4E6E86]">👣 {summary.steps.toLocaleString('nl-BE')} stappen deze week, telt mee als {summary.stepsMinutes} min wandelen.</p>
           )}
           <p className="text-[10px] text-[#8A8175]">👣 = je stappen die dag. Groen = kracht of pilates, blauw = je stappen, goud = de rest.</p>
+          <StepsSyncBar />
         </div>
       </section>
 
