@@ -1101,6 +1101,8 @@ export interface WellbeingState {
   /** Welke materialen aangevinkt staan in "Wat kan ik vandaag thuis doen?". */
   homeEquipmentSelected?: string[];
   savedWorkoutVideos?: SavedWorkoutVideo[];
+  /** Geschat lijfritme (hormoonspiraal): dagen die ze zelf aanduidde + signalen. */
+  bodyRhythm?: import('./lib/bodyRhythm').BodyRhythmState;
   photos: ProgressPhotoEntry[];
   goals: WellbeingGoal[];
   milestones: WellbeingMilestone[];

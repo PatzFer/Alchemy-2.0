@@ -46,3 +46,13 @@ test('nudge only when useful, softer on low energy', () => {
   assert.equal(ritualNudge({ hour: 22, intention }), null);
   assert.equal(ritualNudge({ hour: 15 }), null);
 });
+
+test('al vanaf 3 kaarten in een week: de rode draad', () => {
+  const r = [
+    { date: '2026-12-21', card: 12 },
+    { date: '2026-12-22', tarot: 19 },
+    { date: '2026-12-23', tarot: 0 },
+  ];
+  const p = ritualPatterns(r, [], '2026-12-25').map((x) => x.text).join(' ');
+  assert.match(p, /Je kaarten deze week/);
+});

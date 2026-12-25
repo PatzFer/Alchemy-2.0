@@ -147,7 +147,18 @@ export function ritualPatterns(rituals: DailyRitual[] = [], checkIns: DailyCheck
   }
   const top = [...count.values()].sort((a, b) => b.n - a.n)[0];
   if (top && top.n >= 3) out.push({ text: `${top.name} kwam ${top.n} keer langs deze maand. ${top.keyword[0].toUpperCase()}${top.keyword.slice(1)} speelt blijkbaar.` });
-  return out.slice(0, 3);
+  else if (top && top.n === 2) out.push({ text: `${top.name} kwam al 2 keer langs. Hou ${top.keyword} even in het oog.` });
+
+  // Al vanaf 3 kaarten in de laatste 7 dagen: de rode draad van je week.
+  const week = recent
+    .filter((r) => r.date >= addDays(today, -6))
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map((r) => (typeof r.tarot === 'number' ? tarotOf(r.tarot) : r.card ? cardOf(r.card) : undefined))
+    .filter((c): c is NonNullable<typeof c> => Boolean(c));
+  if (week.length >= 3) {
+    out.unshift({ text: `Je kaarten deze week: ${week.map((c) => `${c.name} (${c.keyword})`).join(', ')}. De rode draad: van ${week[0].keyword.split(',')[0]}${week.length > 2 ? ` via ${week[Math.floor(week.length / 2)].keyword.split(',')[0]}` : ''} naar ${week[week.length - 1].keyword.split(',')[0]}.` });
+  }
+  return out.slice(0, 4);
 }
 
 /**

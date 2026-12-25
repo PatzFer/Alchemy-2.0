@@ -1,3 +1,4 @@
+import { estimateRhythm } from '../lib/bodyRhythm';
 import { tasteRulesFromProfile } from '../lib/foodTaste';
 import { totalsForDay } from '../lib/nutritionTargets';
 import { summarizeWeek } from '../lib/movementPlanner';
@@ -143,6 +144,7 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
     setSessionStart(now);
   };
 
+  const addDaysKey = (d: string, n: number) => { const [y, m, dd] = d.split('-').map(Number); const t = new Date(Date.UTC(y, m - 1, dd + n)); return t.toISOString().slice(0, 10); };
   const buildContextPayload = (customContextItem?: any) => {
     // Jarvis receives only the active workspace. The neutral Home context is
     // deliberately not a data scope and must never become a mixed-data prompt.
@@ -173,9 +175,24 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
       currentDate: todayStr,
       currentDayOfWeek: now.toLocaleDateString('nl-NL', { weekday: 'long' }),
       // Without a natural cycle there are no phases: share neither phase nor a made-up cycle day.
-      cyclePhase: cycleProfile && usesCyclePhases(cycleProfile) ? cycleStatus?.activePhase : undefined,
-      cycleDay: cycleProfile && usesCyclePhases(cycleProfile) ? cycleStatus?.cycleDay : undefined,
-      cyclePhaseConfidence: cycleStatus?.phaseConfidence,
+      // Hormoonspiraal: geen bloeding, dus enkel haar eigen geschatte lijfritme (wat zij aanduidde).
+      // De server laat dit alleen door als zij Jarvis cyclusgegevens toeliet.
+      ...(() => {
+        const est = isPersonal ? estimateRhythm(wellbeing?.bodyRhythm, todayStr) : null;
+        if (est) {
+          const recentSigns = (wellbeing?.bodyRhythm?.days || []).filter((d) => d.date >= addDaysKey(todayStr, -3)).flatMap((d) => d.signs);
+          return {
+            cyclePhase: `${est.phase.name} (${est.phase.season}): ${est.phase.meaning} Planning: ${est.phase.plan} Bewegen: ${est.phase.move} Eten: ${est.phase.food}${recentSigns.length ? ` Signalen laatste dagen: ${[...new Set(recentSigns)].join(', ')}.` : ''}`,
+            cycleDay: `${est.day} van ~${est.length}`,
+            cyclePhaseConfidence: `geschat (${est.certainty}), op basis van wat zij zelf voelt; hormoonspiraal, geen bloeding`,
+          };
+        }
+        return {
+          cyclePhase: cycleProfile && usesCyclePhases(cycleProfile) ? cycleStatus?.activePhase : undefined,
+          cycleDay: cycleProfile && usesCyclePhases(cycleProfile) ? cycleStatus?.cycleDay : undefined,
+          cyclePhaseConfidence: cycleStatus?.phaseConfidence,
+        };
+      })(),
       moonPhase: lunarStatus.phaseNameNl,
       moonIlluminationPct: lunarStatus.illuminationPct,
       season: northernSeason,

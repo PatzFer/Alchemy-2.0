@@ -1,3 +1,5 @@
+import { BodyRhythmCard } from '../wellbeing/BodyRhythmCard';
+import type { WellbeingState } from '../../types';
 import React from 'react';
 import { Sparkles } from 'lucide-react';
 import type { DailyCheckIn, DailyIntention } from '../../types';
@@ -17,6 +19,8 @@ interface Props {
   weekReviews?: WeekReview[];
   onOpenWeekReview?: (range?: WeekRange, existing?: WeekReview) => void;
   dailyRituals?: DailyRitual[];
+  wellbeing?: WellbeingState;
+  onUpdateWellbeing?: (updater: (prev: WellbeingState) => WellbeingState) => void;
   intentions?: DailyIntention[];
 }
 
@@ -27,7 +31,7 @@ const weekday = (date: string) => {
 };
 
 /** Ritme: de maan, en hoe je je de laatste weken voelde. Geen cyclusfases. */
-export const RhythmView: React.FC<Props> = ({ dailyCheckIns, onOpenCheckIn, onOpenAssistantWithPrompt, weekReviews = [], onOpenWeekReview, dailyRituals = [], intentions = [] }) => {
+export const RhythmView: React.FC<Props> = ({ dailyCheckIns, onOpenCheckIn, onOpenAssistantWithPrompt, weekReviews = [], onOpenWeekReview, dailyRituals = [], intentions = [], wellbeing, onUpdateWellbeing }) => {
   // Ook dagen met enkel een tarotkaart (0 = De Dwaas telt ook mee).
   const ritualDays = dailyRituals
     .filter((d) => typeof d.tarot === 'number' || d.card || d.eveningLine || d.intentionKept)
@@ -107,6 +111,8 @@ export const RhythmView: React.FC<Props> = ({ dailyCheckIns, onOpenCheckIn, onOp
         )}
       </section>
 
+      {wellbeing && onUpdateWellbeing && <BodyRhythmCard wellbeing={wellbeing} today={localDateKey()} onUpdateWellbeing={onUpdateWellbeing} />}
+
       <section id="rhythm-ritual" className="space-y-3 rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-5">
         <div>
           <h3 className="font-serif text-lg text-[var(--text-primary)]">Je dagritueel</h3>
@@ -118,6 +124,12 @@ export const RhythmView: React.FC<Props> = ({ dailyCheckIns, onOpenCheckIn, onOp
           </ul>
         ) : (
           <p className="text-xs text-[var(--text-secondary)]">Na een week of twee zie je hier wat opvalt. Nu nog gewoon doen.</p>
+        )}
+        {ritualDays.filter((d) => tarotOf(d.tarot) || cardOf(d.card)).length >= 2 && (
+          <button type="button" id="ritual-ask-jarvis" className="text-xs text-[var(--accent-secondary)] underline"
+            onClick={() => onOpenAssistantWithPrompt(`Mijn kaarten van de laatste dagen: ${ritualDays.slice().reverse().map((d) => { const c = tarotOf(d.tarot) || cardOf(d.card); return c ? `${formatDateNl(d.date)}: ${c.name} (${c.keyword})${d.eveningLine ? `, avondzin "${d.eveningLine}"` : ''}` : null; }).filter(Boolean).join('; ')}. Wat valt je op als je ze samen leest? Kort, eerlijk en zoals een vriendin, met één ding om deze week mee te nemen.`)}>
+            Wat zeggen mijn kaarten samen? Vraag het Jarvis
+          </button>
         )}
         {ritualDays.length > 0 && (
           <div className="divide-y divide-[var(--border-subtle)]">

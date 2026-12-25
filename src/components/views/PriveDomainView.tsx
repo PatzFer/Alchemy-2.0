@@ -454,6 +454,8 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
       {/* ============================================================ */}
       {activeSubTab === 'rhythm' && (
         <RhythmView
+          wellbeing={wellbeing}
+          onUpdateWellbeing={onUpdateWellbeing}
           dailyRituals={dailyRituals}
           intentions={intentions}
           weekReviews={weekReviews}
