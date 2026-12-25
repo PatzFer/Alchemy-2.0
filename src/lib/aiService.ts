@@ -282,3 +282,16 @@ export async function requestFoodEstimate(label: string): Promise<{ kcal: number
   }
   return { kcal: payload.kcal, protein: Number(payload.protein) || 0 };
 }
+
+/** "Wat doe ik aan?": één outfit uit je eigen kast (alleen tekst naar Jarvis). */
+export async function requestOutfit(input: unknown): Promise<{ title: string; pieceIds: string[]; howToWear: string[]; why?: string; extra?: string }> {
+  let res: Response;
+  try {
+    res = await fetch('/api/brain/outfit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input) });
+  } catch {
+    throw new Error('Geen verbinding. Probeer zo nog eens.');
+  }
+  const payload = await res.json().catch(() => null);
+  if (!res.ok || !payload || !Array.isArray(payload.pieceIds)) throw new Error(payload && typeof payload.error === 'string' ? payload.error : 'Jarvis kon nu geen outfit maken.');
+  return payload;
+}

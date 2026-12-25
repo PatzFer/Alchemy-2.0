@@ -884,6 +884,7 @@ class SecurityVault {
     // in Privé altijd gebruiken, zonder aparte cyclus-toestemming. Nooit buiten Privé.
     if (!this.permissions.allowPersonalDataToAI || world !== 'personal') {
       delete sanitized.bodyRhythm;
+      delete sanitized.wardrobe;
     }
 
     // Firewall Rule 2: Personal data isolation

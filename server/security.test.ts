@@ -738,3 +738,11 @@ test('geschat lijfritme: alleen in Privé met persoonlijke toestemming, nooit in
   securityVault.updatePermissions({ allowPersonalDataToAI: false });
   assert.equal(securityVault.sanitizeContextForAi(ctx, 'personal').bodyRhythm, undefined);
 });
+
+test('kast gaat alleen mee in Privé', () => {
+  securityVault.updatePermissions({ allowPersonalDataToAI: true });
+  const ctx = { wardrobe: [{ id: 'w1', name: 'Sjaal' }] };
+  assert.ok(securityVault.sanitizeContextForAi(ctx, 'personal').wardrobe);
+  assert.equal(securityVault.sanitizeContextForAi(ctx, 'mariluna').wardrobe, undefined);
+  securityVault.updatePermissions({ allowPersonalDataToAI: false });
+});

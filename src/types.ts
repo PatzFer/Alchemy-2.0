@@ -509,6 +509,10 @@ export interface PersonalStyleState {
   shapePromptDismissed?: boolean;
   bodyDivergenceDismissed?: boolean;
   evaluations?: GarmentEvaluation[];
+  /** Mijn kast: stukken die ze zelf toevoegde (zonder check). */
+  wardrobe?: import('./lib/wardrobe').WardrobeItem[];
+  /** Notities en draagdagen per stuk (ook voor stukken uit een check). */
+  wardrobeMeta?: Record<string, import('./lib/wardrobe').WardrobeMeta>;
   learnedFeedback?: StyleLearnedFeedback[];
   activeMood?: string;
   selectedOccasion?: string;

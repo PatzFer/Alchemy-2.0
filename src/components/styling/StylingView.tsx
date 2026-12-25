@@ -1,5 +1,5 @@
 import React from 'react';
-import { BookOpen, Camera, Palette } from 'lucide-react';
+import { BookOpen, Camera, Palette, Shirt } from 'lucide-react';
 import type { FoundationPersonalStyling, PersonalStyleState, WellbeingState } from '../../types';
 import { useHistoryState } from '../../lib/useHistoryState';
 import { DEFAULT_PERSONAL_STYLING } from '../../lib/foundationDefaults';
@@ -9,8 +9,9 @@ import { localDateKey } from '../meals/FoodDayPanel';
 import { StyleCheatSheet } from './StyleCheatSheet';
 import { GarmentCheckPanel } from './GarmentCheckPanel';
 import { ColourCheckPanel } from './ColourCheckPanel';
+import { WardrobePanel } from './WardrobePanel';
 
-type StylingTab = 'cheatsheet' | 'check' | 'colours';
+type StylingTab = 'cheatsheet' | 'check' | 'wardrobe' | 'colours';
 
 interface Props {
   personalStyle: PersonalStyleState;
@@ -23,7 +24,7 @@ interface Props {
 
 export const StylingView: React.FC<Props> = ({ personalStyle, onUpdateStyle, foundationStyling, wellbeing, heightMeters, fallbackWeightKg }) => {
   const [stored, setTab] = useHistoryState<StylingTab>('styling', 'cheatsheet');
-  const tab: StylingTab = stored === 'check' || stored === 'colours' ? stored : 'cheatsheet';
+  const tab: StylingTab = stored === 'check' || stored === 'colours' || stored === 'wardrobe' ? stored : 'cheatsheet';
   React.useEffect(() => {
     const onGoto = (e: Event) => {
       const sub = (e as CustomEvent<{ styling?: StylingTab }>).detail?.styling;
@@ -44,6 +45,7 @@ export const StylingView: React.FC<Props> = ({ personalStyle, onUpdateStyle, fou
   const tabs: { id: StylingTab; label: string; icon: React.FC<{ className?: string }>; dot?: boolean }[] = [
     { id: 'cheatsheet', label: 'Spiekbrief', icon: BookOpen, dot: hasNotice },
     { id: 'check', label: 'Past dit bij mij?', icon: Camera },
+    { id: 'wardrobe', label: 'Mijn kast', icon: Shirt },
     { id: 'colours', label: 'Kleurencheck', icon: Palette, dot: colourDue },
   ];
 
@@ -99,6 +101,9 @@ export const StylingView: React.FC<Props> = ({ personalStyle, onUpdateStyle, fou
           heightCm={heightCm}
           today={today}
         />
+      )}
+      {tab === 'wardrobe' && (
+        <WardrobePanel personalStyle={personalStyle} onUpdateStyle={onUpdateStyle} wellbeing={wellbeing} today={today} />
       )}
       {tab === 'colours' && (
         <ColourCheckPanel personalStyle={personalStyle} onUpdateStyle={onUpdateStyle} today={today} onDone={() => setTab('cheatsheet')} />

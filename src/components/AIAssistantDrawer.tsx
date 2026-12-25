@@ -1,4 +1,5 @@
 import { estimateRhythm } from '../lib/bodyRhythm';
+import { piecesForAi, wardrobePieces } from '../lib/wardrobe';
 import { tasteRulesFromProfile } from '../lib/foodTaste';
 import { totalsForDay } from '../lib/nutritionTargets';
 import { summarizeWeek } from '../lib/movementPlanner';
@@ -293,6 +294,8 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
           })()
         : undefined,
       // Stijl-spiekbrief alleen in Privé (wordt in Mariluna ook server-side weggefilterd).
+      // Mijn kast: enkel namen, soort en notities (geen foto's).
+      wardrobe: isPersonal && personalStyle ? piecesForAi(wardrobePieces(personalStyle)).slice(0, 60) : undefined,
       stylePreferences: isPersonal && personalStyle
         ? (() => {
             const shape = resolveShape(personalStyle, latestMeasurementOf(wellbeing?.bodyMeasurementHistory), wellbeing?.progressLogs);

@@ -530,6 +530,72 @@ export function sanitizeWeekFacts(raw: any) {
 }
 
 /**
+ * POST /api/brain/outfit
+ * "Wat doe ik aan?": Jarvis kiest één outfit uit haar eigen kast (alleen tekst, geen foto's).
+ */
+router.post("/outfit", requireAppAuth, requireAiRateLimit, async (req: Request, res: Response) => {
+  try {
+    const permissions = securityVault.getPermissions();
+    if (!permissions.allowPersonalDataToAI) {
+      return res.status(403).json({ error: 'Jarvis mag je Privé-gegevens nog niet gebruiken. Zet dat aan bij Instellingen.' });
+    }
+    if (permissions.activeAiProvider === 'local-rules') {
+      return res.status(503).json({ error: 'Jarvis staat op lokaal. Zet bij Instellingen een AI aan om outfits te laten maken.' });
+    }
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const pieces = (Array.isArray(body.pieces) ? body.pieces : []).slice(0, 120).map((p: any) => ({
+      id: String(p?.id || '').slice(0, 60), name: String(p?.name || '').slice(0, 80), category: String(p?.category || '').slice(0, 30),
+      colour: typeof p?.colour === 'string' ? p.colour.slice(0, 30) : undefined, note: typeof p?.note === 'string' ? p.note.slice(0, 120) : undefined,
+      lastWorn: typeof p?.lastWorn === 'string' ? p.lastWorn.slice(0, 10) : undefined,
+    })).filter((p) => p.id && p.name);
+    if (pieces.length < 2) return res.status(422).json({ error: 'Zet eerst minstens twee stukken in je kast.' });
+    const ctx = {
+      occasion: shortText(body.occasion, 160), mood: shortText(body.mood, 80), today: shortText(body.today, 10), season: shortText(body.season, 20),
+      bodyRhythm: shortText(body.bodyRhythm, 200), avoidIds: Array.isArray(body.avoidIds) ? body.avoidIds.slice(0, 20).map(String) : [],
+      style: body.style && typeof body.style === 'object' ? body.style : undefined,
+    };
+    const PROMPT = `Je bent Jarvis, de nuchtere, creatieve stylist-vriendin van Patz. Ze heeft keuzestress: geef haar ÉÉN outfit, geen lijst opties.
+
+REGELS
+- Kies ALLEEN uit haar kast (de stukken hieronder, met hun id). Verzin geen kledingstukken die ze niet heeft.
+- Wees CREATIEF: gebruik stukken ook anders dan normaal (een korte sjaal in je haar, om je pols of aan je tas; een blouse open als vestje; een jurk met een top erover als rok). Lees de notities: daar staat wat ze zelf weet over een stuk.
+- Hou rekening met: waar ze naartoe gaat, haar stemming, het seizoen, haar lichaamsvorm (worksWell / lessGood) en kleuren (bestColours / avoidNearFace), en haar geschatte lijfritme als dat er is (bv. vlak voor haar regels: comfortabel en niet knellend rond de buik).
+- Liever iets wat ze al even niet droeg (lastWorn ver weg of leeg), tenzij iets anders echt beter past. Niet de stukken uit avoidIds als het anders kan.
+- Ontbreekt er iets (bv. geen schoenen in de kast), zeg kort wat erbij past uit wat ze waarschijnlijk heeft, zonder te verzinnen dat het in de kast zit.
+- Toon: je/jij, kort, warm, met een knipoog, geen vleierij.
+
+STRIKT JSON: {"title":"korte naam voor de outfit","pieceIds":["id",...],"howToWear":["max 4 korte, concrete styling-tips, minstens één creatieve"],"why":"1 of 2 zinnen waarom dit vandaag werkt","extra":"optioneel: wat er nog bij past, of leeg"}`;
+    const result = await requestConfiguredAiResponse([
+      { role: 'system', content: PROMPT },
+      { role: 'user', content: `Vandaag: ${JSON.stringify(ctx)}\nMijn kast: ${JSON.stringify(pieces)}` },
+    ], {
+      provider: permissions.activeAiProvider,
+      geminiApiKey: process.env.GEMINI_API_KEY,
+      geminiModel: process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL,
+      openAiApiKey: process.env.OPENAI_API_KEY,
+      openAiModel: process.env.OPENAI_MODEL,
+      temperature: 0.8,
+      responseFormat: 'json',
+    });
+    if (!result.available || !result.text) {
+      const failure = formatAiFailureResponse(result.reason, { providerLabel: providerLabel(permissions.activeAiProvider), language: 'nl', target: 'query' });
+      return res.status(failure.statusCode).json({ error: failure.message, providerStatus: result.reason });
+    }
+    const parsed = parseAiJsonResponse<Record<string, unknown>>(result.text);
+    const known = new Set(pieces.map((p) => p.id));
+    const pieceIds = [...new Set(textList(parsed?.pieceIds, 8, 60).filter((id) => known.has(id)))];
+    if (pieceIds.length === 0) return res.status(502).json({ error: 'Jarvis koos niets uit je kast. Probeer nog eens.' });
+    return res.json({
+      title: shortText(parsed?.title, 80) || 'Je outfit van vandaag',
+      pieceIds, howToWear: textList(parsed?.howToWear, 4, 200), why: shortText(parsed?.why, 300), extra: shortText(parsed?.extra, 200),
+    });
+  } catch (err: unknown) {
+    console.error("Outfit error:", err instanceof Error ? err.name : "UnknownError");
+    return res.status(502).json({ error: 'Jarvis kon nu geen outfit maken. Probeer zo nog eens.' });
+  }
+});
+
+/**
  * POST /api/brain/week-review
  * Zondagse terugblik (Privé). Krijgt alleen samengevatte cijfers, geen notities of Mariluna.
  */
@@ -548,7 +614,7 @@ router.post("/week-review", requireAppAuth, requireAiRateLimit, async (req: Requ
 TOON
 - Gewone, nuchtere vriendin. Je/jij, korte zinnen, warm en echt, mag een droge grap. Spiritueel waar het past (ze werkt met rituelen, kruiden, maan), maar niet zweverig.
 - Niet zakelijk, niet betuttelend, geen vleierij, geen "wat ontzettend goed!". Eerlijk als iets niet lukte, zonder schuldgevoel.
-- Geen medische conclusies. Ze heeft een hormonaal spiraaltje: NOOIT over cyclusfases.
+- Geen medische conclusies. Ze heeft een hormonaal spiraaltje: geen cyclusfases, die staan niet in deze cijfers.
 - Gebruik ALLEEN de cijfers hieronder. Ontbreekt iets, zeg dat niet als falen: dan staat het gewoon niet in de app.
 
 OPDRACHT
