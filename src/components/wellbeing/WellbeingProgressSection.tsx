@@ -229,6 +229,7 @@ export const WellbeingProgressSection: React.FC<WellbeingProgressSectionProps> =
       <ScalePanel
         progressLogs={wellbeing.progressLogs}
         onUpdateLogs={(updater) => onUpdateWellbeing((prev) => ({ ...prev, progressLogs: updater(prev.progressLogs) }))}
+        onSaveMeasurements={(data) => onUpdateWellbeing((prev) => addMeasurement(prev, data))}
       />
 
       <HealthConnectCard healthConnect={healthConnect} onSyncNow={runSyncNow} />

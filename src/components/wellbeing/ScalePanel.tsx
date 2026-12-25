@@ -4,7 +4,8 @@ import type { ProgressLog } from '../../types';
 import { SCALE_FIELDS, cleanScaleReading, readingToProgressLog, scaleOverview, type ScaleReading } from '../../lib/scaleReading';
 import { mergeRenphoProgressLogs } from '../../lib/renphoCsv';
 import { HealthAiConsent, isHealthConsentError } from './HealthAiConsent';
-import { requestScaleReading } from '../../lib/aiService';
+import { requestMeasurementsReading, requestScaleReading } from '../../lib/aiService';
+import { cleanMeasurementReading, type MeasurementInput } from '../../lib/measurementEntry';
 import { resizeImageFile } from '../../lib/imageResize';
 import { takeSharedFiles } from '../../lib/shareInbox';
 import { localDateKey } from '../meals/FoodDayPanel';
@@ -13,6 +14,8 @@ import { formatDateNl } from '../../lib/styleGuide';
 interface Props {
   progressLogs: ProgressLog[];
   onUpdateLogs: (updater: (prev: ProgressLog[]) => ProgressLog[]) => void;
+  /** Blijkt de screenshot je centimeters te zijn (geen weging)? Dan bewaren we die bij Metingen. */
+  onSaveMeasurements?: (data: MeasurementInput) => void;
 }
 
 type Mode =
@@ -23,7 +26,7 @@ type Mode =
 
 const fieldInput = 'w-full rounded-xl bg-[var(--surface-2)] border border-[var(--border-subtle)] px-3 py-2 text-sm text-[var(--text-primary)]';
 
-export const ScalePanel: React.FC<Props> = ({ progressLogs, onUpdateLogs }) => {
+export const ScalePanel: React.FC<Props> = ({ progressLogs, onUpdateLogs, onSaveMeasurements }) => {
   const today = localDateKey();
   const [mode, setMode] = useState<Mode>({ kind: 'idle' });
   const [message, setMessage] = useState<string | null>(() => {
@@ -50,10 +53,33 @@ export const ScalePanel: React.FC<Props> = ({ progressLogs, onUpdateLogs }) => {
     setMode({ kind: 'busy', text: 'Jarvis leest je screenshot…' });
     try {
       const image = await resizeImageFile(file, 1400, 0.9, true);
-      const raw = await requestScaleReading(image, today);
-      const reading = cleanScaleReading(raw, today);
-      if (!reading) throw new Error('Ik vond geen bruikbare cijfers op deze screenshot. Typ ze gerust zelf in.');
-      setMode({ kind: 'reading', reading, source: 'screenshot', unsure: typeof raw.unsure === 'string' ? raw.unsure : undefined });
+      let raw: Record<string, unknown> | null = null;
+      let scaleError: unknown = null;
+      try {
+        raw = await requestScaleReading(image, today);
+      } catch (e) {
+        scaleError = e;
+      }
+      const reading = raw ? cleanScaleReading(raw, today) : null;
+      if (raw && reading) {
+        setMode({ kind: 'reading', reading, source: 'screenshot', unsure: typeof raw.unsure === 'string' ? raw.unsure : undefined });
+        return;
+      }
+      if (isHealthConsentError(scaleError instanceof Error ? scaleError.message : '')) throw scaleError;
+      // Geen weging gevonden: misschien zijn het je centimeters (bv. een meetlint-app).
+      if (onSaveMeasurements) {
+        setMode({ kind: 'busy', text: 'Geen weging… even kijken of het je metingen zijn…' });
+        const m = cleanMeasurementReading(await requestMeasurementsReading(image, today).catch(() => ({})), today);
+        const count = Object.keys(m.values).length;
+        if (count > 0) {
+          const date = m.date || today;
+          onSaveMeasurements({ date, unit: 'cm', measurements: m.values, notes: m.neck ? `Nek ${m.neck} cm` : undefined });
+          setMessage(`Dit waren je metingen, geen weging. Ik heb ${count} maten bewaard bij Metingen, op ${formatDateNl(date)}${m.date ? '' : ' (datum niet gevonden, dus vandaag)'}.`);
+          setMode({ kind: 'idle' });
+          return;
+        }
+      }
+      throw scaleError instanceof Error ? scaleError : new Error('Ik vond geen bruikbare cijfers op deze screenshot. Typ ze gerust zelf in.');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'De screenshot kon niet gelezen worden.');
       setMode({ kind: 'idle' });

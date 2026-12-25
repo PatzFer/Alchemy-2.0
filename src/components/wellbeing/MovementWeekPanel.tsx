@@ -99,8 +99,8 @@ export const MovementWeekPanel: React.FC<MovementWeekPanelProps> = ({
     }));
   };
 
-  // Workout: fel roze · ander bewegen: fel koraal-oranje · stappen: zacht perzik (zelfde familie).
-  const BAR = { strength: '#E0679B', steps: '#F3C2AE', other: '#F28C5E', empty: 'rgba(197,168,128,0.14)' };
+  // Workout: fel roze · ander bewegen: fel koraal-oranje · stappen: zacht groen (zoals op Vandaag).
+  const BAR = { strength: '#E0679B', steps: '#7FA88F', other: '#F28C5E', empty: 'rgba(197,168,128,0.14)' };
   const pct = Math.min(100, Math.round((summary.minutes / Math.max(1, goal.weeklyMinutes)) * 100));
   const maxDay = Math.max(30, ...summary.days.map((d) => d.minutes));
 
@@ -156,7 +156,7 @@ export const MovementWeekPanel: React.FC<MovementWeekPanelProps> = ({
               {(() => {
                 const steps = Math.max(day.steps, stepsLog?.[day.date] || 0, day.isToday ? todaySteps || 0 : 0);
                 return steps > 0
-                  ? <span className="day-steps text-[9px] leading-none text-[#F3C2AE]">👣 {steps >= 1000 ? `${(steps / 1000).toLocaleString('nl-BE', { maximumFractionDigits: 1 })}k` : steps}</span>
+                  ? <span className="day-steps text-[9px] leading-none text-[#7FA88F]">👣 {steps >= 1000 ? `${(steps / 1000).toLocaleString('nl-BE', { maximumFractionDigits: 1 })}k` : steps}</span>
                   : <span className="text-[9px] leading-none">&nbsp;</span>;
               })()}
             </div>
@@ -172,7 +172,7 @@ export const MovementWeekPanel: React.FC<MovementWeekPanelProps> = ({
             <div className="h-full rounded-full" style={{ width: `${pct}%`, background: BAR.strength }} />
           </div>
           {summary.steps > 0 && (
-            <p id="week-steps-line" className="text-xs text-[#F3C2AE]">👣 {summary.steps.toLocaleString('nl-BE')} stappen deze week, telt mee als {summary.stepsMinutes} min wandelen.</p>
+            <p id="week-steps-line" className="text-xs text-[#7FA88F]">👣 {summary.steps.toLocaleString('nl-BE')} stappen deze week, telt mee als {summary.stepsMinutes} min wandelen.</p>
           )}
           <p id="week-legend" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-[#8A8175]">
             <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full" style={{ background: BAR.steps }} /> je stappen</span>
@@ -180,7 +180,7 @@ export const MovementWeekPanel: React.FC<MovementWeekPanelProps> = ({
             <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full" style={{ background: BAR.other }} /> ander bewegen (wandeling, fietsen, yoga, dansen…)</span>
           </p>
           {(todaySteps ?? 0) > 0 && (
-            <p id="week-today-steps" className="text-xs text-[#8A8175]">Vandaag: <span className="text-[#F3C2AE] font-medium">{(todaySteps ?? 0).toLocaleString('nl-BE')}</span> / {DAILY_STEPS_GOAL.toLocaleString('nl-BE')} stappen{(todaySteps ?? 0) < 1000 ? ' · vanaf 1000 telt het mee als beweging' : ''}</p>
+            <p id="week-today-steps" className="text-xs text-[#8A8175]">Vandaag: <span className="text-[#7FA88F] font-medium">{(todaySteps ?? 0).toLocaleString('nl-BE')}</span> / {DAILY_STEPS_GOAL.toLocaleString('nl-BE')} stappen{(todaySteps ?? 0) < 1000 ? ' · vanaf 1000 telt het mee als beweging' : ''}</p>
           )}
           <StepsSyncBar />
         </div>
