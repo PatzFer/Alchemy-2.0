@@ -238,6 +238,13 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
         content: m.content, category: m.category, realm: m.realm,
         type: m.type, status: m.status, confidence: m.confidence, expiresAt: m.expiresAt,
       })),
+      // Materiaal thuis en bewaarde workout-video's: geen gezondheidscijfers, enkel Privé.
+      homeMovement: isPersonal && wellbeing
+        ? {
+            equipment: ['Pilates ring', 'Weerstandsbanden', 'Gewichten 1–3 kg', 'Lichaamsgewicht / mat', ...(wellbeing.homeEquipment || [])],
+            savedVideos: (wellbeing.savedWorkoutVideos || []).slice(0, 15).map((v) => ({ title: v.title, minutes: v.minutes, kind: v.kindId })),
+          }
+        : undefined,
       wellbeing: isPersonal && wellbeing?.preferences?.allowWellbeingDataToAI
         ? {
             focusTheme: wellbeing.currentWeeklyMovement?.focusTheme,

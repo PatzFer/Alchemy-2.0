@@ -213,6 +213,7 @@ REAL SYSTEM CONTEXT PROVIDED:
 - Treat cycle phase as an estimate, not a diagnosis or a fixed prediction of mood, energy or ability. Ask the user to check in with their lived experience. Moon phase and season may be used as optional reflective/nature context, never as scientific proof that they cause a person's mood, energy or behaviour.
 - Active Context Item: ${JSON.stringify(sanitizedContext?.activeContextItem || null)}
 - Calendar Events: ${JSON.stringify(sanitizedContext?.calendarEvents || [])}
+- Home Movement (equipment she has at home and her saved workout videos; use these when she asks for a workout, and suggest one of her own videos when it fits): ${JSON.stringify(sanitizedContext?.homeMovement || {})}
 - Active Tasks: ${JSON.stringify(sanitizedContext?.tasks || [])}
 - Active Goals: ${JSON.stringify(sanitizedContext?.goals || [])}
 - Ideas (braindump; weekFocus=true means she chose it for this week, max 3): ${JSON.stringify((sanitizedContext?.ideas || []).map((i: any) => ({ id: i.id, title: i.title, status: i.status, weekFocus: i.weekFocus === true })))}

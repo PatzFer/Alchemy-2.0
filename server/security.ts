@@ -642,6 +642,7 @@ class SecurityVault {
   public sanitizeContextForAi(rawContext: any, world?: string): any {
     if (!rawContext || typeof rawContext !== 'object') return rawContext;
     const sanitized = JSON.parse(JSON.stringify(rawContext));
+    if (!this.permissions.allowPersonalDataToAI) delete sanitized.homeMovement;
 
     // Filter every mixed-realm collection using server-owned consent settings.
     // Missing realm metadata is ambiguous and therefore excluded from AI context.
@@ -735,6 +736,7 @@ class SecurityVault {
       delete sanitized.workingHours;
       delete sanitized.preferences;
       delete sanitized.wellbeing;
+      delete sanitized.homeMovement;
       delete sanitized.dailyCheckIns;
       delete sanitized.personalRoutines;
       delete sanitized.lifestyle;

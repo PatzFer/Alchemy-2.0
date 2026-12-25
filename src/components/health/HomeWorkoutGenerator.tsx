@@ -14,6 +14,8 @@ import {
   AVAILABLE_HOME_EQUIPMENT,
   WorkoutDuration,
 } from '../../lib/healthUtils';
+import { equipmentCategory } from '../../lib/workoutVideos';
+import { ENERGY_OPTIONS } from '../../lib/energyCheckIn';
 import { calculateCycleStatus } from '../../lib/cycleUtils';
 import { usesCyclePhases } from '../../lib/cycleInsights';
 
@@ -22,6 +24,11 @@ interface HomeWorkoutGeneratorProps {
   cycleProfile?: CycleProfile;
   onLogCompletedWorkout: (session: Partial<MovementSession>) => void;
   lang?: 'nl' | 'en';
+  /** Eigen materiaal (bv. "Halters 5 kg") en wat aangevinkt staat; bewaard in Gezondheid. */
+  customEquipment?: string[];
+  savedSelection?: string[];
+  onUpdateEquipment?: (next: { custom: string[]; selected: string[] }) => void;
+  onAskJarvis?: (prompt: string) => void;
 }
 
 export const HomeWorkoutGenerator: React.FC<HomeWorkoutGeneratorProps> = ({
@@ -29,9 +36,20 @@ export const HomeWorkoutGenerator: React.FC<HomeWorkoutGeneratorProps> = ({
   cycleProfile,
   onLogCompletedWorkout,
   lang = 'nl',
+  customEquipment = [],
+  savedSelection,
+  onUpdateEquipment,
+  onAskJarvis,
 }) => {
+  const [newItem, setNewItem] = useState('');
+  const equipmentList = [
+    ...AVAILABLE_HOME_EQUIPMENT.map((eq) => ({ id: eq.id, label: eq.nameNl, custom: false })),
+    ...customEquipment.map((name) => ({ id: `custom:${name}`, label: name, custom: true })),
+  ];
+  const labelOf = (id: string) => equipmentList.find((e) => e.id === id)?.label || id;
   const isNl = lang === 'nl';
-  const todayStr = new Date().toISOString().split('T')[0];
+  const now = new Date();
+  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
   const cycleStatus = cycleProfile && usesCyclePhases(cycleProfile)
     ? calculateCycleStatus(cycleProfile, todayStr)
@@ -39,7 +57,7 @@ export const HomeWorkoutGenerator: React.FC<HomeWorkoutGeneratorProps> = ({
 
   // Selected parameters
   const [duration, setDuration] = useState<WorkoutDuration>(15);
-  const [selectedEquipment, setSelectedEquipment] = useState<string[]>([
+  const [selectedEquipment, setSelectedEquipment] = useState<string[]>(savedSelection && savedSelection.length ? savedSelection : [
     'bodyweight',
     'pilates_ring',
   ]);
@@ -69,19 +87,38 @@ export const HomeWorkoutGenerator: React.FC<HomeWorkoutGeneratorProps> = ({
       : 'good');
 
   const handleToggleEquipment = (eqId: string) => {
-    setSelectedEquipment((prev) =>
-      prev.includes(eqId) ? prev.filter((id) => id !== eqId) : [...prev, eqId]
-    );
+    const next = selectedEquipment.includes(eqId) ? selectedEquipment.filter((id) => id !== eqId) : [...selectedEquipment, eqId];
+    setSelectedEquipment(next);
+    onUpdateEquipment?.({ custom: customEquipment, selected: next });
+  };
+  const addItem = () => {
+    const name = newItem.trim().slice(0, 40);
+    if (!name || customEquipment.some((c) => c.toLowerCase() === name.toLowerCase())) { setNewItem(''); return; }
+    const selected = [...selectedEquipment, `custom:${name}`];
+    setSelectedEquipment(selected);
+    onUpdateEquipment?.({ custom: [...customEquipment, name], selected });
+    setNewItem('');
+  };
+  const removeItem = (name: string) => {
+    const selected = selectedEquipment.filter((id) => id !== `custom:${name}`);
+    setSelectedEquipment(selected);
+    onUpdateEquipment?.({ custom: customEquipment.filter((c) => c !== name), selected });
+  };
+  const askJarvis = () => {
+    const energyWord = effectiveEnergy === 'good' ? 'goede' : effectiveEnergy === 'lower' ? 'wat lagere' : effectiveEnergy === 'sick' ? 'zieke' : 'zware';
+    const items = selectedEquipment.map(labelOf).join(', ') || 'enkel mijn eigen lichaam';
+    onAskJarvis?.(`Maak een thuisworkout van ${duration} minuten voor iemand met ${energyWord} energie vandaag. Ik heb dit bij de hand: ${items}. Geef per oefening: naam, hoe lang of hoeveel keer, en één korte tip. Hou het haalbaar.`);
   };
 
   const handleGenerateWorkout = () => {
     // Map selected equipment IDs to names matching healthUtils
-    const equipNames = selectedEquipment.map((id) => {
+    const equipNames: string[] = [...new Set<string>(selectedEquipment.map((id) => {
       if (id === 'pilates_ring') return 'Pilates ring';
       if (id === 'resistance_bands') return 'Resistance bands';
       if (id === 'light_dumbbells') return 'Dumbbells (1-3 kg)';
+      if (id.startsWith('custom:')) return equipmentCategory(id.slice(7)) || 'Bodyweight / Mat';
       return 'Bodyweight / Mat';
-    });
+    }))];
 
     const mockCheckIn: DailyCheckIn | undefined = manualEnergyOverride
       ? {
@@ -185,8 +222,7 @@ export const HomeWorkoutGenerator: React.FC<HomeWorkoutGeneratorProps> = ({
           {todayCheckIn ? (
             <span className="text-[#3E3832]">
               {isNl ? 'Check-in vandaag:' : 'Today check-in:'}{' '}
-              <strong>{todayCheckIn.energy} energie</strong>
-              {todayCheckIn.feeling && <span> • {todayCheckIn.feeling}</span>}
+              <strong>{(ENERGY_OPTIONS.find((o) => o.id === todayCheckIn.energy)?.label || 'normale').toLowerCase()} energie</strong>
             </span>
           ) : (
             <span className="text-[#8C8377] italic">
@@ -265,12 +301,13 @@ export const HomeWorkoutGenerator: React.FC<HomeWorkoutGeneratorProps> = ({
             {isNl ? 'Wat heb je bij de hand?' : 'Available Equipment'}
           </label>
           <div className="grid grid-cols-2 gap-2">
-            {AVAILABLE_HOME_EQUIPMENT.map((eq) => {
+            {equipmentList.map((eq) => {
               const isChecked = selectedEquipment.includes(eq.id);
               return (
                 <button
                   key={eq.id}
                   type="button"
+                  title={eq.label}
                   onClick={() => handleToggleEquipment(eq.id)}
                   className={`px-3 py-2 rounded-xl text-xs font-medium border flex items-center justify-between transition cursor-pointer min-h-[44px] ${
                     isChecked
@@ -278,7 +315,11 @@ export const HomeWorkoutGenerator: React.FC<HomeWorkoutGeneratorProps> = ({
                       : 'bg-[#FFFFFF] text-[#7A7167] border-[#DED6C7] hover:bg-[#FAF8F4]'
                   }`}
                 >
-                  <span className="truncate">{isNl ? eq.nameNl : eq.name}</span>
+                  <span className="truncate">{eq.label}</span>
+                  {eq.custom && (
+                    <span role="button" tabIndex={0} aria-label={`${eq.label} weghalen`} className="equip-remove ml-auto mr-1 px-1 text-[#9E958B]"
+                      onClick={(e) => { e.stopPropagation(); if (window.confirm(`"${eq.label}" weghalen uit je materiaal?`)) removeItem(eq.label); }}>×</span>
+                  )}
                   <span
                     className={`w-4 h-4 rounded-md border flex items-center justify-center shrink-0 ml-1.5 ${
                       isChecked
@@ -292,6 +333,18 @@ export const HomeWorkoutGenerator: React.FC<HomeWorkoutGeneratorProps> = ({
               );
             })}
           </div>
+          {onUpdateEquipment && (
+            <div className="flex gap-2">
+              <input id="equip-new" value={newItem} onChange={(e) => setNewItem(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addItem(); } }}
+                placeholder="Nieuw materiaal, bv. halters 5 kg" className="min-w-0 flex-1 rounded-xl border border-[#DED6C7] bg-white px-3 py-2 text-xs text-[#2C2825]" />
+              <button type="button" id="equip-add" onClick={addItem} disabled={!newItem.trim()} className="rounded-xl bg-[#2C2825] px-3 py-2 text-xs text-[#FAF8F3] disabled:opacity-50">Toevoegen</button>
+            </div>
+          )}
+          {onAskJarvis && (
+            <button type="button" id="equip-ask-jarvis" onClick={askJarvis} className="text-[11px] text-[#8C7654] underline">
+              Laat Jarvis een workout maken met al dit materiaal
+            </button>
+          )}
         </div>
       </div>
 

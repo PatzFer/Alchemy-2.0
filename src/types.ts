@@ -1084,8 +1084,23 @@ export interface WellbeingPreferences {
   };
 }
 
+/** Een workout-video die ze zelf bewaarde (bv. YouTube). */
+export interface SavedWorkoutVideo {
+  id: string;
+  title: string;
+  url: string;
+  minutes: number;
+  kindId: string;
+  createdAt: string;
+}
+
 export interface WellbeingState {
   progressLogs: ProgressLog[];
+  /** Eigen materiaal thuis (bv. "Halters 5 kg"), naast de vaste lijst. */
+  homeEquipment?: string[];
+  /** Welke materialen aangevinkt staan in "Wat kan ik vandaag thuis doen?". */
+  homeEquipmentSelected?: string[];
+  savedWorkoutVideos?: SavedWorkoutVideo[];
   photos: ProgressPhotoEntry[];
   goals: WellbeingGoal[];
   milestones: WellbeingMilestone[];

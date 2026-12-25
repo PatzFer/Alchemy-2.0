@@ -223,6 +223,10 @@ export const WellbeingMovementSection: React.FC<WellbeingMovementSectionProps> =
         cycleProfile={cycleProfile}
         onLogCompletedWorkout={handleLogFromGenerator}
         lang="nl"
+        customEquipment={wellbeing.homeEquipment}
+        savedSelection={wellbeing.homeEquipmentSelected}
+        onUpdateEquipment={({ custom, selected }) => onUpdateWellbeing((prev) => ({ ...prev, homeEquipment: custom, homeEquipmentSelected: selected }))}
+        onAskJarvis={onOpenAssistantWithPrompt}
       />
 
       {/* Planned Weekly Movement Session */}

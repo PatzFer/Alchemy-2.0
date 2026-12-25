@@ -1,4 +1,5 @@
 import { StepsSyncBar } from './StepsSyncBar';
+import { WorkoutVideosPanel } from './WorkoutVideosPanel';
 import { DAILY_STEPS_GOAL } from '../../lib/stepsGoal';
 import React, { useState } from 'react';
 import { CycleProfile, DailyCheckIn, EnergyLevel, MovementSession, WellbeingState } from '../../types';
@@ -232,6 +233,13 @@ export const MovementWeekPanel: React.FC<MovementWeekPanelProps> = ({
           </button>
         )}
       </section>
+
+      <WorkoutVideosPanel
+        videos={wellbeing.savedWorkoutVideos || []}
+        today={today}
+        onChange={(next) => onUpdateWellbeing((prev) => ({ ...prev, savedWorkoutVideos: next }))}
+        onLog={log}
+      />
 
       {/* Quick log */}
       <section className="rounded-2xl border border-[#E5DDD0] bg-[#FCFAF6] p-4 space-y-3">
