@@ -28,7 +28,11 @@ const weekday = (date: string) => {
 
 /** Ritme: de maan, en hoe je je de laatste weken voelde. Geen cyclusfases. */
 export const RhythmView: React.FC<Props> = ({ dailyCheckIns, onOpenCheckIn, onOpenAssistantWithPrompt, weekReviews = [], onOpenWeekReview, dailyRituals = [], intentions = [] }) => {
-  const ritualDays = dailyRituals.filter((d) => d.card || d.eveningLine || d.intentionKept).slice(0, 7);
+  // Ook dagen met enkel een tarotkaart (0 = De Dwaas telt ook mee).
+  const ritualDays = dailyRituals
+    .filter((d) => typeof d.tarot === 'number' || d.card || d.eveningLine || d.intentionKept)
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .slice(0, 7);
   const patterns = ritualPatterns(dailyRituals, dailyCheckIns, localDateKey());
   const intentionOf = (date: string) => intentions.find((i) => i.date === date && i.realm === 'personal');
   const today = localDateKey();
@@ -122,7 +126,7 @@ export const RhythmView: React.FC<Props> = ({ dailyCheckIns, onOpenCheckIn, onOp
               const it = intentionOf(d.date);
               return (
                 <div key={d.date} className="py-2 text-xs">
-                  <p className="text-[var(--text-secondary)]">{formatDateNl(d.date)}{c ? ` · ${c.name}` : ''}</p>
+                  <p className="text-[var(--text-secondary)]">{formatDateNl(d.date)}{c ? <> · <span className="text-[var(--text-primary)]">{c.name}</span>{c.keyword ? ` · ${c.keyword}` : ''}</> : ''}</p>
                   {it && <p className="text-[var(--text-primary)]">Intentie: {it.title}{d.intentionKept ? ` · ${d.intentionKept === 'ja' ? 'gelukt' : d.intentionKept === 'half' ? 'half' : 'niet'}` : it.completed ? ' · gelukt' : ''}</p>}
                   {d.eveningLine && <p className="italic text-[var(--text-secondary)]">"{d.eveningLine}"</p>}
                 </div>
