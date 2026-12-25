@@ -364,3 +364,6 @@
     background-color: #6F5C3E !important;
   }
 }
+
+/* Ingeklapte blokken: alleen de kop blijft staan. */
+.is-collapsed > :not(:first-child) { display: none !important; }

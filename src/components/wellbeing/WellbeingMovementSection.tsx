@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   Activity,
+  ChevronDown,
   CheckCircle2,
   Sliders,
   RotateCcw,
@@ -8,6 +9,7 @@ import {
   Check,
   X,
 } from 'lucide-react';
+import { useCollapsed } from '../../lib/useCollapsed';
 import {
   WellbeingState,
   MovementSession,
@@ -52,6 +54,7 @@ export const WellbeingMovementSection: React.FC<WellbeingMovementSectionProps> =
   const [manualNotes, setManualNotes] = useState('');
 
   // Find today's session or the primary pending session in the weekly movement plan
+  const [logbookOpen, toggleLogbook] = useCollapsed('movement_log');
   const todaySession = wellbeing.currentWeeklyMovement.sessions[0] || null;
 
   const handleToggleComplete = (sessionId: string) => {
@@ -321,7 +324,7 @@ export const WellbeingMovementSection: React.FC<WellbeingMovementSectionProps> =
       )}
 
       {/* Movement History Log */}
-      <div className="bg-[#FFFFFF] border border-[#E8E2D6] rounded-3xl p-6 sm:p-7 shadow-xs space-y-4">
+      <div id="movement-log" className={`bg-[#FFFFFF] border border-[#E8E2D6] rounded-3xl p-6 sm:p-7 shadow-xs space-y-4 ${logbookOpen ? '' : 'is-collapsed'}`}>
         <div className="flex items-center justify-between pb-3 border-b border-[#F0EBE1]">
           <div>
             <div className="flex items-center gap-2">
@@ -331,9 +334,9 @@ export const WellbeingMovementSection: React.FC<WellbeingMovementSectionProps> =
               <span className="w-1 h-1 rounded-full bg-[#C5A880]" />
               <span className="text-[10px] text-[#7A7167]">Genoteerde sessies</span>
             </div>
-            <h3 className="text-lg font-serif text-[#2C2825] mt-0.5">
-              Bewegingslogboek
-            </h3>
+            <button type="button" id="movement-log-toggle" onClick={toggleLogbook} aria-expanded={logbookOpen} className="mt-0.5 flex items-center gap-1.5 text-lg font-serif text-[#2C2825]">
+              <ChevronDown className={`h-4 w-4 transition-transform ${logbookOpen ? '' : '-rotate-90'}`} /> Bewegingslogboek
+            </button>
           </div>
 
           <span className="text-xs text-[#7A7167] bg-[#FAF8F3] px-3 py-1 rounded-full border border-[#ECE5D8]">

@@ -3,7 +3,8 @@ import { MinutePicker } from './MinutePicker';
 import { WorkoutVideosPanel } from './WorkoutVideosPanel';
 import { DAILY_STEPS_GOAL } from '../../lib/stepsGoal';
 import React, { useState } from 'react';
-import { Footprints } from 'lucide-react';
+import { ChevronDown, Footprints } from 'lucide-react';
+import { useCollapsed } from '../../lib/useCollapsed';
 import { CycleProfile, DailyCheckIn, EnergyLevel, MovementSession, WellbeingState } from '../../types';
 import {
   DEFAULT_MOVEMENT_GOAL,
@@ -81,6 +82,7 @@ export const MovementWeekPanel: React.FC<MovementWeekPanelProps> = ({
   );
   const suggestion = suggestMovementToday({ history, today, energy: effectiveEnergy, goal, takeItEasy: recentBody });
 
+  const [logOpen, toggleLog] = useCollapsed('quick_log');
   const log = (entry: MovementSession) => {
     onUpdateWellbeing((prev) => ({ ...prev, movementHistory: [entry, ...(prev.movementHistory || [])] }));
     setJustLogged(`${entry.title} · ${entry.actualDurationMins} min`);
@@ -245,8 +247,10 @@ export const MovementWeekPanel: React.FC<MovementWeekPanelProps> = ({
       />
 
       {/* Quick log */}
-      <section className="rounded-2xl border border-[#E5DDD0] bg-[#FCFAF6] p-4 space-y-3">
-        <h4 className="text-sm font-medium text-[#2C2825]">Iets gedaan? Noteer het hier</h4>
+      <section id="quick-log" className={`rounded-2xl border border-[#E5DDD0] bg-[#FCFAF6] p-4 space-y-3 ${logOpen ? '' : 'is-collapsed'}`}>
+        <button type="button" id="quick-log-toggle" onClick={toggleLog} aria-expanded={logOpen} className="flex items-center gap-1.5 text-sm font-medium text-[#2C2825]">
+          <ChevronDown className={`h-4 w-4 transition-transform ${logOpen ? '' : '-rotate-90'}`} /> Iets gedaan? Noteer het hier
+        </button>
         <div className="flex flex-wrap gap-1.5">
           {MOVE_KINDS.map((k) => (
             <button

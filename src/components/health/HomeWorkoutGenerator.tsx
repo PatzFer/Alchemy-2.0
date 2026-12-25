@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   Sparkles,
   CheckCircle2,
+  ChevronDown,
   Check,
 } from 'lucide-react';
 import {
@@ -15,7 +16,7 @@ import {
   WorkoutDuration,
 } from '../../lib/healthUtils';
 import { equipmentCategory } from '../../lib/workoutVideos';
-import { ENERGY_OPTIONS } from '../../lib/energyCheckIn';
+import { useCollapsed } from '../../lib/useCollapsed';
 import { calculateCycleStatus } from '../../lib/cycleUtils';
 import { usesCyclePhases } from '../../lib/cycleInsights';
 
@@ -42,6 +43,7 @@ export const HomeWorkoutGenerator: React.FC<HomeWorkoutGeneratorProps> = ({
   onAskJarvis,
 }) => {
   const [newItem, setNewItem] = useState('');
+  const [flowOpen, toggleFlow] = useCollapsed('home_flow');
   const equipmentList = [
     ...AVAILABLE_HOME_EQUIPMENT.map((eq) => ({ id: eq.id, label: eq.nameNl, custom: false })),
     ...customEquipment.map((name) => ({ id: `custom:${name}`, label: name, custom: true })),
@@ -186,7 +188,7 @@ export const HomeWorkoutGenerator: React.FC<HomeWorkoutGeneratorProps> = ({
   };
 
   return (
-    <div className="bg-[#FFFFFF] border border-[#E8E2D6] rounded-3xl p-6 sm:p-7 shadow-xs space-y-6">
+    <div id="home-flow" className={`bg-[#FFFFFF] border border-[#E8E2D6] rounded-3xl p-6 sm:p-7 shadow-xs space-y-6 ${flowOpen ? '' : 'is-collapsed'}`}>
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[#F0EBE1] pb-4">
         <div>
@@ -199,15 +201,16 @@ export const HomeWorkoutGenerator: React.FC<HomeWorkoutGeneratorProps> = ({
               {isNl ? 'Afgestemd op je energie' : 'Energy aware'}
             </span>
           </div>
-          <h3 className="text-xl font-serif text-[#2C2825] mt-1">
+          <button type="button" id="home-flow-toggle" onClick={toggleFlow} aria-expanded={flowOpen} className="mt-1 flex items-center gap-1.5 text-left text-xl font-serif text-[#2C2825]">
+            <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${flowOpen ? '' : '-rotate-90'}`} />
             {isNl ? 'Wat kan ik vandaag thuis doen?' : 'What can I do at home today?'}
-          </h3>
+          </button>
         </div>
 
         {/* Quick Trigger Button (Mobile First) */}
         <button
           type="button"
-          onClick={handleGenerateWorkout}
+          onClick={() => { if (!flowOpen) toggleFlow(); handleGenerateWorkout(); }}
           className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-[#2C2825] text-[#FAF8F3] text-xs font-medium hover:bg-[#1A1816] transition cursor-pointer shadow-xs min-h-[44px]"
         >
           <Sparkles className="w-3.5 h-3.5 text-[#C5A880]" />
@@ -222,7 +225,7 @@ export const HomeWorkoutGenerator: React.FC<HomeWorkoutGeneratorProps> = ({
           {todayCheckIn ? (
             <span className="text-[#3E3832]">
               {isNl ? 'Check-in vandaag:' : 'Today check-in:'}{' '}
-              <strong>{(ENERGY_OPTIONS.find((o) => o.id === todayCheckIn.energy)?.label || 'normale').toLowerCase()} energie</strong>
+              <strong>{({ very_low: 'heel weinig', low: 'weinig', normal: 'normale', good: 'goede', high: 'veel' } as Record<string, string>)[todayCheckIn.energy || 'normal'] || 'normale'} energie</strong>
             </span>
           ) : (
             <span className="text-[#8C8377] italic">
