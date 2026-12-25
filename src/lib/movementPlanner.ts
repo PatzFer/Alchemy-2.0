@@ -16,7 +16,7 @@ export interface MoveKind {
 
 export const MOVE_KINDS: MoveKind[] = [
   { id: 'walking', label: 'Wandelen', emoji: '🚶‍♀️', type: 'walking', activityType: 'walking' },
-  { id: 'strength', label: 'Kracht thuis', emoji: '💪', type: 'strength', activityType: 'strength', isStrength: true },
+  { id: 'strength', label: 'Workout thuis', emoji: '💪', type: 'strength', activityType: 'strength', isStrength: true },
   { id: 'pilates', label: 'Pilates', emoji: '🧘‍♀️', type: 'pilates', activityType: 'pilates', isStrength: true },
   { id: 'yoga_stretch', label: 'Yoga / stretchen', emoji: '🌿', type: 'yoga_stretch', activityType: 'yoga_stretch' },
   { id: 'cycling', label: 'Fietsen', emoji: '🚲', type: 'cardio', activityType: 'other' },
@@ -119,7 +119,7 @@ export function weekLine(summary: WeekSummary, goal: MovementGoal, today: string
   if (summary.minutes === 0) return daysLeft >= 5 ? 'Nieuwe week, rustig beginnen. Een wandeling telt ook.' : 'Nog niets deze week. Geen stress: elk kwartiertje telt.';
   const parts: string[] = [];
   if (minutesLeft > 0) parts.push(`nog ${minutesLeft} min`);
-  if (strengthLeft > 0) parts.push(`${strengthLeft}× kracht`);
+  if (strengthLeft > 0) parts.push(`${strengthLeft}× workout`);
   return `Lekker bezig. Te gaan deze week: ${parts.join(' en ')}.`;
 }
 
@@ -175,7 +175,7 @@ export function suggestMovementToday(input: {
     return {
       kind: kind('strength'),
       minutes: 20,
-      title: '20 min kracht thuis',
+      title: '20 min workout thuis',
       why: 'Kracht helpt je spieren houden terwijl je afvalt. Twintig minuten is genoeg.',
       alternatives: [
         { kind: kind('pilates'), minutes: 25, title: '25 min pilates' },
@@ -190,7 +190,7 @@ export function suggestMovementToday(input: {
       title: '30 min stevig wandelen',
       why: strengthToday
         ? 'Kracht zit er vandaag al in. Als je nog zin hebt: lekker lopen, je spieren herstellen intussen.'
-        : strengthYesterday ? 'Gisteren kracht gedaan: vandaag je spieren laten herstellen en lekker lopen.' : 'Een stevige wandeling: goed voor je hoofd, je hart en je energie.',
+        : strengthYesterday ? 'Gisteren een workout gedaan: vandaag je spieren laten herstellen en lekker lopen.' : 'Een stevige wandeling: goed voor je hoofd, je hart en je energie.',
       alternatives: [
         { kind: kind('cycling'), minutes: 30, title: '30 min fietsen' },
         { kind: kind('dance'), minutes: 15, title: '15 min dansen in de keuken' },
