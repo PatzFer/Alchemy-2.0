@@ -1,10 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Moon } from 'lucide-react';
 import type { WellbeingState } from '../../types';
-import { BODY_SIGNS, estimateRhythm, periodStarts, setPeriodFeel, toggleSign } from '../../lib/bodyRhythm';
+import { BODY_SIGNS, daysUntil, estimateRhythm, periodStarts, phaseSegments, setPeriodFeel, toggleSign, upcomingPhases, type RhythmPhaseId } from '../../lib/bodyRhythm';
 import { getAstronomicalMoonPhase } from '../../lib/celestialUtils';
 import { formatDateNl } from '../../lib/styleGuide';
-import { HealthAiConsent } from './HealthAiConsent';
 
 interface Props {
   wellbeing: WellbeingState;
@@ -13,25 +12,18 @@ interface Props {
 }
 
 const chip = (on: boolean) => `rounded-full border px-3 py-1.5 text-xs ${on ? 'border-[var(--accent-secondary)] bg-[var(--surface-2)] text-[var(--text-primary)]' : 'border-[var(--border-subtle)] text-[var(--text-secondary)]'}`;
+const PHASE_COLOUR: Record<RhythmPhaseId, string> = { menstrual: '#A9677C', follicular: '#E3CDB8', ovulation: '#E8B4A0', luteal: '#CF9A94', premenstrual: '#B98A9A' };
 const shift = (d: string, n: number) => { const [y, m, dd] = d.split('-').map(Number); return new Date(Date.UTC(y, m - 1, dd + n)).toISOString().slice(0, 10); };
 
 /** Geschat lijfritme met een hormoonspiraal: jij duidt aan wanneer het als je regels voelt. */
 export const BodyRhythmCard: React.FC<Props> = ({ wellbeing, today, onUpdateWellbeing }) => {
   const [day, setDay] = useState(today);
-  const [jarvisAllowed, setJarvisAllowed] = useState<boolean | null>(null);
-  const [askConsent, setAskConsent] = useState(false);
   const state = wellbeing.bodyRhythm;
   const est = estimateRhythm(state, today);
   const entry = (state?.days || []).find((d) => d.date === day);
   const moon = getAstronomicalMoonPhase(new Date());
   const starts = periodStarts(state);
 
-  useEffect(() => {
-    fetch('/api/security/permissions', { credentials: 'same-origin' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((p) => setJarvisAllowed(Boolean(p?.allowCycleDataToAI && p?.allowPersonalDataToAI)))
-      .catch(() => setJarvisAllowed(null));
-  }, []);
 
   const update = (fn: (s: WellbeingState['bodyRhythm']) => WellbeingState['bodyRhythm']) =>
     onUpdateWellbeing((prev) => ({ ...prev, bodyRhythm: fn(prev.bodyRhythm) }));
@@ -45,6 +37,17 @@ export const BodyRhythmCard: React.FC<Props> = ({ wellbeing, today, onUpdateWell
 
       {est ? (
         <div id="rhythm-estimate" className="space-y-2 rounded-2xl bg-[var(--surface-2)] p-4 text-sm">
+          <div className="mb-3 space-y-1.5">
+            <div className="relative flex h-2.5 overflow-hidden rounded-full" aria-hidden>
+              {phaseSegments(est.length).map((seg) => (
+                <div key={seg.id} style={{ flex: seg.to - seg.from + 1, background: PHASE_COLOUR[seg.id], opacity: seg.id === est.phase.id ? 1 : 0.45 }} />
+              ))}
+              <div className="absolute top-[-3px] h-4 w-1 rounded-full bg-[var(--text-primary)]" style={{ left: `calc(${((est.day - 0.5) / est.length) * 100}% - 2px)` }} />
+            </div>
+            <p id="rhythm-next" className="text-xs text-[var(--text-primary)]">
+              {(() => { const n = daysUntil(today, est.nextStart); return n <= 0 ? 'Je regels kunnen nu elk moment komen.' : n === 1 ? 'Morgen waarschijnlijk je regels.' : `Nog ongeveer ${n} dagen tot je regels (rond ${formatDateNl(est.nextStart)}).`; })()}
+            </p>
+          </div>
           <p className="text-[var(--text-primary)]"><strong>Dag {est.day}</strong> · waarschijnlijk <strong>{est.phase.name}</strong> <span className="text-[var(--text-secondary)]">({est.phase.season})</span></p>
           <p className="text-[var(--text-primary)]">{est.phase.meaning}</p>
           <ul className="space-y-1 text-xs text-[var(--text-secondary)]">
@@ -52,7 +55,14 @@ export const BodyRhythmCard: React.FC<Props> = ({ wellbeing, today, onUpdateWell
             <li><span className="text-[var(--text-primary)]">Bewegen:</span> {est.phase.move}</li>
             <li><span className="text-[var(--text-primary)]">Eten:</span> {est.phase.food}</li>
           </ul>
-          <p className="text-[11px] text-[var(--text-secondary)]">{est.certaintyText} Volgende keer rond {formatDateNl(est.nextStart)}. Voelt het anders? Dan wint wat jij voelt.</p>
+          {upcomingPhases(est).length > 0 && (
+            <ul id="rhythm-upcoming" className="space-y-0.5 pt-1 text-xs text-[var(--text-secondary)]">
+              {upcomingPhases(est).map((u) => (
+                <li key={u.id} className="flex items-center gap-2"><span className="h-2 w-2 rounded-full" style={{ background: PHASE_COLOUR[u.id] }} />{u.name} vanaf {formatDateNl(u.date)}</li>
+              ))}
+            </ul>
+          )}
+          <p className="text-[11px] text-[var(--text-secondary)]">{est.certaintyText} Voelt het anders? Dan wint wat jij voelt.</p>
         </div>
       ) : (
         <p className="rounded-2xl bg-[var(--surface-2)] p-4 text-xs text-[var(--text-secondary)]">Nog geen schatting. Duid hieronder de dag aan waarop het voelde als je regels{starts.length ? ' (je laatste aanduiding is te lang geleden)' : ''}.</p>
@@ -80,20 +90,7 @@ export const BodyRhythmCard: React.FC<Props> = ({ wellbeing, today, onUpdateWell
         <p className="text-[11px] text-[var(--text-secondary)]">Maan nu: {moon.phaseNameNl.toLowerCase()}. Valt je gevoel vaak samen met volle maan, dan zie je dat hier na een paar keer vanzelf.</p>
       </div>
 
-      {jarvisAllowed === false && !askConsent && (
-        <button type="button" id="rhythm-allow-jarvis" onClick={() => setAskConsent(true)} className="text-xs text-[var(--accent-secondary)] underline">
-          Laat Jarvis hier rekening mee houden (planning, workout, eten)
-        </button>
-      )}
-      {askConsent && (
-        <HealthAiConsent
-          permissions={{ allowPersonalDataToAI: true, allowCycleDataToAI: true }}
-          title="Mag Jarvis je geschatte fase gebruiken?"
-          detail="Dan krijgt Jarvis enkel de fase, de dag en je signalen van de laatste dagen, alleen in Privé. Nooit in meldingen. Uitzetten kan bij Instellingen. Voor de zekerheid vraag ik even je wachtwoord."
-          onAllowed={() => { setAskConsent(false); setJarvisAllowed(true); }}
-        />
-      )}
-      {jarvisAllowed && <p className="text-[11px] text-[var(--text-secondary)]">Jarvis houdt hier rekening mee in Privé.</p>}
+      <p className="text-[11px] text-[var(--text-secondary)]">Jarvis houdt hier zelf rekening mee in Privé (planning, workout, eten). Nooit in meldingen.</p>
     </section>
   );
 };

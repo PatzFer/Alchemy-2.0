@@ -729,3 +729,12 @@ test('restored durable sessions reject malformed or expired timestamps', () => {
     new Date(Date.now() - 1).toISOString(),
   ), /timestamps are invalid or expired/);
 });
+
+test('geschat lijfritme: alleen in Privé met persoonlijke toestemming, nooit in Mariluna', () => {
+  securityVault.updatePermissions({ allowPersonalDataToAI: true, allowCycleDataToAI: false });
+  const ctx = { bodyRhythm: { phase: 'Afbouwfase', day: 20 } };
+  assert.ok(securityVault.sanitizeContextForAi(ctx, 'personal').bodyRhythm);
+  assert.equal(securityVault.sanitizeContextForAi(ctx, 'mariluna').bodyRhythm, undefined);
+  securityVault.updatePermissions({ allowPersonalDataToAI: false });
+  assert.equal(securityVault.sanitizeContextForAi(ctx, 'personal').bodyRhythm, undefined);
+});

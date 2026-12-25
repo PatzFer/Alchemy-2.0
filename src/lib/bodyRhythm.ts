@@ -160,3 +160,24 @@ export function setPeriodFeel(state: BodyRhythmState | undefined, date: string, 
   if (i >= 0) days[i] = { ...days[i], periodFeel: on }; else days.push({ date, periodFeel: on, signs: [] });
   return { days: days.filter((d) => d.periodFeel || d.signs.length).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 400) };
 }
+
+/** De fases als blokjes over één cyclus: [eerste dag, laatste dag]. */
+export function phaseSegments(length: number): { id: RhythmPhaseId; from: number; to: number }[] {
+  const out: { id: RhythmPhaseId; from: number; to: number }[] = [];
+  for (let d = 1; d <= length; d++) {
+    const id = phaseForDay(d, length);
+    const last = out[out.length - 1];
+    if (last && last.id === id) last.to = d; else out.push({ id, from: d, to: d });
+  }
+  return out;
+}
+
+/** Wat komt er nog deze cyclus: de volgende fases met hun startdatum. */
+export function upcomingPhases(est: RhythmEstimate): { id: RhythmPhaseId; name: string; date: string }[] {
+  const cycleStart = addDays(est.nextStart, -est.length);
+  return phaseSegments(est.length)
+    .filter((seg) => seg.from > est.day)
+    .map((seg) => ({ id: seg.id, name: PHASES[seg.id].name, date: addDays(cycleStart, seg.from - 1) }));
+}
+
+export const daysUntil = (from: string, to: string) => diff(from, to);

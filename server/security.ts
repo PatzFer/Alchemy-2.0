@@ -880,6 +880,12 @@ class SecurityVault {
       delete sanitized.dailyRituals;
     }
 
+    // Geschat lijfritme (hormoonspiraal, door haarzelf aangeduid): op haar eigen vraag mag Jarvis dit
+    // in Privé altijd gebruiken, zonder aparte cyclus-toestemming. Nooit buiten Privé.
+    if (!this.permissions.allowPersonalDataToAI || world !== 'personal') {
+      delete sanitized.bodyRhythm;
+    }
+
     // Firewall Rule 2: Personal data isolation
     if (!this.permissions.allowPersonalDataToAI) {
       delete sanitized.weekReviews;

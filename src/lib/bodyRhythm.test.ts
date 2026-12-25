@@ -39,3 +39,16 @@ test('signalen aan- en uitvinken', () => {
   s = toggleSign(s, '2026-12-25', 'pimples');
   assert.equal(s.days.length, 0);
 });
+
+test('wat komt er nog: fases met datum in deze cyclus', async () => {
+  const { upcomingPhases, phaseSegments } = await import('./bodyRhythm');
+  const est = estimateRhythm(setPeriodFeel(undefined, '2026-12-24', true), '2026-12-25')!;
+  const next = upcomingPhases(est);
+  assert.equal(next[0].id, 'follicular');
+  assert.equal(next[0].date, '2026-12-29');
+  assert.equal(phaseSegments(30).length, 5);
+  // Een cyclus verder: datums schuiven mee.
+  const later = estimateRhythm(setPeriodFeel(undefined, '2026-12-24', true), '2027-01-25')!;
+  assert.equal(later.day, 3);
+  assert.equal(upcomingPhases(later)[0].date, '2027-01-28');
+});

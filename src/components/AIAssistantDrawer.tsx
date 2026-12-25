@@ -175,22 +175,18 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
       currentDate: todayStr,
       currentDayOfWeek: now.toLocaleDateString('nl-NL', { weekday: 'long' }),
       // Without a natural cycle there are no phases: share neither phase nor a made-up cycle day.
+      cyclePhase: cycleProfile && usesCyclePhases(cycleProfile) ? cycleStatus?.activePhase : undefined,
+      cycleDay: cycleProfile && usesCyclePhases(cycleProfile) ? cycleStatus?.cycleDay : undefined,
+      cyclePhaseConfidence: cycleStatus?.phaseConfidence,
       // Hormoonspiraal: geen bloeding, dus enkel haar eigen geschatte lijfritme (wat zij aanduidde).
-      // De server laat dit alleen door als zij Jarvis cyclusgegevens toeliet.
-      ...(() => {
+      bodyRhythm: (() => {
         const est = isPersonal ? estimateRhythm(wellbeing?.bodyRhythm, todayStr) : null;
-        if (est) {
-          const recentSigns = (wellbeing?.bodyRhythm?.days || []).filter((d) => d.date >= addDaysKey(todayStr, -3)).flatMap((d) => d.signs);
-          return {
-            cyclePhase: `${est.phase.name} (${est.phase.season}): ${est.phase.meaning} Planning: ${est.phase.plan} Bewegen: ${est.phase.move} Eten: ${est.phase.food}${recentSigns.length ? ` Signalen laatste dagen: ${[...new Set(recentSigns)].join(', ')}.` : ''}`,
-            cycleDay: `${est.day} van ~${est.length}`,
-            cyclePhaseConfidence: `geschat (${est.certainty}), op basis van wat zij zelf voelt; hormoonspiraal, geen bloeding`,
-          };
-        }
+        if (!est) return undefined;
+        const recentSigns = [...new Set((wellbeing?.bodyRhythm?.days || []).filter((d) => d.date >= addDaysKey(todayStr, -3)).flatMap((d) => d.signs))];
         return {
-          cyclePhase: cycleProfile && usesCyclePhases(cycleProfile) ? cycleStatus?.activePhase : undefined,
-          cycleDay: cycleProfile && usesCyclePhases(cycleProfile) ? cycleStatus?.cycleDay : undefined,
-          cyclePhaseConfidence: cycleStatus?.phaseConfidence,
+          phase: `${est.phase.name} (${est.phase.season})`, day: est.day, cycleLength: est.length, nextPeriodAround: est.nextStart,
+          certainty: est.certainty, meaning: est.phase.meaning, planning: est.phase.plan, movement: est.phase.move, food: est.phase.food,
+          recentSigns,
         };
       })(),
       moonPhase: lunarStatus.phaseNameNl,
