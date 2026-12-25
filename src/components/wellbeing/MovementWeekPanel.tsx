@@ -1,4 +1,5 @@
 import { StepsSyncBar } from './StepsSyncBar';
+import { MinutePicker } from './MinutePicker';
 import { WorkoutVideosPanel } from './WorkoutVideosPanel';
 import { DAILY_STEPS_GOAL } from '../../lib/stepsGoal';
 import React, { useState } from 'react';
@@ -268,11 +269,7 @@ export const MovementWeekPanel: React.FC<MovementWeekPanelProps> = ({
         )}
         <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#5C5346]">
           <span className="w-16">Minuten</span>
-          {[10, 15, 20, 30, 45, 60, 90].map((m) => (
-            <button key={m} type="button" onClick={() => setLogMinutes(m)} className={`px-2.5 py-1 rounded-full border ${logMinutes === m ? 'bg-[#2C2825] text-white border-[#2C2825]' : 'bg-white border-[#DDD4C5]'}`}>
-              {m}
-            </button>
-          ))}
+          <MinutePicker id="log-minutes-custom" value={logMinutes} onChange={setLogMinutes} chipClass={(on) => `px-2.5 py-1 rounded-full border ${on ? 'bg-[#2C2825] text-white border-[#2C2825]' : 'bg-white border-[#DDD4C5]'}`} />
         </div>
         <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#5C5346]">
           <span className="w-16">Voelde</span>

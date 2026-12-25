@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ChevronDown, ExternalLink, Pencil, Plus, Trash2 } from 'lucide-react';
 import type { MovementSession, SavedWorkoutVideo } from '../../types';
 import { MOVE_KINDS, makeMovementEntry } from '../../lib/movementPlanner';
+import { MinutePicker } from './MinutePicker';
 import { addVideo, cleanVideoUrl, fetchVideoTitle } from '../../lib/workoutVideos';
 
 interface Props {
@@ -103,9 +104,7 @@ export const WorkoutVideosPanel: React.FC<Props> = ({ videos, today, onChange, o
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="w-16">Minuten</span>
-            {[10, 15, 20, 30, 45, 60].map((m) => (
-              <button key={m} type="button" onClick={() => setMinutes(m)} className={chip(minutes === m)}>{m}</button>
-            ))}
+            <MinutePicker id="video-minutes-custom" value={minutes} onChange={setMinutes} chipClass={chip} />
           </div>
           {error && <p className="text-[#9A4B4B]">{error}</p>}
           <div className="flex gap-2">
