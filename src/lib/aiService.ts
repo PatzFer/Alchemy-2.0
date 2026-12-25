@@ -10,6 +10,7 @@ const ALLOWED_ACTION_TYPES = new Set<AssistantAction['type']>([
   'MOVE_IDEA_TO_PRIVE',
   'ADD_CALENDAR_EVENT',
   'DELETE_CALENDAR_EVENT',
+  'ADD_GOAL_STEPS',
   'SAVE_RECIPE',
   'SAVE_NOTE',
 ]);

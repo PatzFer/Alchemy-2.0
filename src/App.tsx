@@ -963,6 +963,39 @@ export default function App() {
             ? `"${base.title}" staat in Alchemy, maar Google wou niet mee. Verbind je agenda even opnieuw bij Instellingen → Koppelingen.`
             : `"${base.title}" staat in je Alchemy-agenda (${when}). Wil je het ook in Google? Geef Alchemy dan toestemming om afspraken toe te voegen.`);
       })();
+    } else if (action.type === 'ADD_GOAL_STEPS') {
+      // Kleine stappen bij een bestaand doel, pas na haar tik.
+      const reply = (content: string) => handleAddAssistantMessage({
+        id: `msg-${Date.now()}-goal`, role: 'assistant', content, timestamp: new Date().toISOString(), world: workspace,
+      });
+      const goal = state.goals.find((g) => g.id === payload.goalId && g.realm === workspace);
+      const titles: string[] = (Array.isArray(payload.steps) ? payload.steps : [])
+        .filter((x: unknown): x is string => typeof x === 'string')
+        .map((x: string) => x.trim().slice(0, 140)).filter(Boolean).slice(0, 10);
+      if (!goal || titles.length === 0) {
+        reply('Hm, ik weet niet goed bij welk doel dat hoort. Zeg eens de naam van het doel?');
+      } else {
+        const now = new Date();
+        const thisMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        const nm = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+        const month = payload.when === 'later' ? `${nm.getFullYear()}-${String(nm.getMonth() + 1).padStart(2, '0')}` : thisMonth;
+        const existing = new Set((goal.milestones || []).map((m) => m.title.toLowerCase()));
+        const fresh = titles.filter((t) => !existing.has(t.toLowerCase()));
+        if (fresh.length === 0) {
+          reply(`Die stappen staan al bij "${goal.title}".`);
+        } else {
+          setState((prev) => ({
+            ...prev,
+            goals: prev.goals.map((g) => {
+              if (g.id !== goal.id) return g;
+              const milestones = [...(g.milestones || []), ...fresh.map((title, i) => ({ id: `m-${Date.now()}-${i}`, title, completed: false, month }))];
+              const done = milestones.filter((m) => m.completed).length;
+              return { ...g, milestones, progress: Math.round((done / milestones.length) * 100) };
+            }),
+          }));
+          reply(`Staat erbij: ${fresh.length} stap${fresh.length === 1 ? '' : 'pen'} bij "${goal.title}" (${payload.when === 'later' ? 'voor later' : 'deze maand'}). Vink ze af wanneer je ze doet.`);
+        }
+      }
     } else if (action.type === 'DELETE_CALENDAR_EVENT') {
       const reply = (content: string) => handleAddAssistantMessage({
         id: `msg-${Date.now()}-caldel`, role: 'assistant', content, timestamp: new Date().toISOString(), world: workspace,
