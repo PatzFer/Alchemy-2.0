@@ -20,9 +20,10 @@ interface Props {
   wellbeing?: WellbeingState;
   heightMeters?: number;
   fallbackWeightKg?: number;
+  onOpenAssistantWithPrompt?: (prompt: string) => void;
 }
 
-export const StylingView: React.FC<Props> = ({ personalStyle, onUpdateStyle, foundationStyling, wellbeing, heightMeters, fallbackWeightKg }) => {
+export const StylingView: React.FC<Props> = ({ personalStyle, onUpdateStyle, foundationStyling, wellbeing, heightMeters, fallbackWeightKg, onOpenAssistantWithPrompt }) => {
   const [stored, setTab] = useHistoryState<StylingTab>('styling', 'cheatsheet');
   const tab: StylingTab = stored === 'check' || stored === 'colours' || stored === 'wardrobe' ? stored : 'cheatsheet';
   React.useEffect(() => {
@@ -103,7 +104,7 @@ export const StylingView: React.FC<Props> = ({ personalStyle, onUpdateStyle, fou
         />
       )}
       {tab === 'wardrobe' && (
-        <WardrobePanel personalStyle={personalStyle} onUpdateStyle={onUpdateStyle} wellbeing={wellbeing} today={today} />
+        <WardrobePanel personalStyle={personalStyle} onUpdateStyle={onUpdateStyle} wellbeing={wellbeing} today={today} onAskJarvis={onOpenAssistantWithPrompt} />
       )}
       {tab === 'colours' && (
         <ColourCheckPanel personalStyle={personalStyle} onUpdateStyle={onUpdateStyle} today={today} onDone={() => setTab('cheatsheet')} />

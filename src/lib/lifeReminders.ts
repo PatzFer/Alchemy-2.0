@@ -249,7 +249,7 @@ export const LIFE_REMINDERS: ReminderDef[] = [
     title: 'Kleerkast nakijken',
     about: 'In het voorjaar: wat draag je nog, wat niet?',
     taskTitle: () => 'Kleerkast nakijken: wat draag ik nog?',
-    line: () => 'Zin om je kast eens na te kijken? Wat je een jaar niet droeg, mag weg of naar iemand die het wel draagt.',
+    line: () => 'Zin om je kast eens na te kijken? In Styling, Mijn kast, staat Kast opruimen klaar: stuk per stuk houden, twijfel of mag weg.',
     windows: (y) => [{ cycleKey: `kleerkast-${y}`, start: ymd(y, 3, 20), deadline: ymd(y, 4, 20) }],
   },
   {

@@ -1,17 +1,18 @@
 import React, { useRef, useState } from 'react';
 import { Camera, Check, Loader2, Pencil, Plus, Shirt, Sparkles, Trash2 } from 'lucide-react';
 import type { PersonalStyleState, WellbeingState } from '../../types';
-import { WARDROBE_CATEGORIES, markWorn, piecesForAi, seasonNl, setPieceNote, styleSummary, wardrobePieces, type WardrobeCategory, type WardrobePiece } from '../../lib/wardrobe';
+import { WARDROBE_CATEGORIES, markWorn, piecesForAi, wornText, seasonNl, setPieceNote, styleSummary, wardrobePieces, type WardrobeCategory, type WardrobePiece } from '../../lib/wardrobe';
 import { estimateRhythm } from '../../lib/bodyRhythm';
 import { requestOutfit } from '../../lib/aiService';
 import { resizeImageFile } from '../../lib/imageResize';
-import { formatDateNl } from '../../lib/styleGuide';
+import { WardrobeCleanup } from './WardrobeCleanup';
 
 interface Props {
   personalStyle: PersonalStyleState;
   onUpdateStyle: (style: PersonalStyleState) => void;
   wellbeing?: WellbeingState;
   today: string;
+  onAskJarvis?: (prompt: string) => void;
 }
 
 const OCCASIONS = ['Thuis', 'Werk / afspraak', 'Mariluna-sessie', 'Boodschappen', 'Etentje', 'Uitgaan', 'Feest', 'Wandelen'];
@@ -21,8 +22,8 @@ const input = 'w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--
 
 type Outfit = Awaited<ReturnType<typeof requestOutfit>>;
 
-export const WardrobePanel: React.FC<Props> = ({ personalStyle, onUpdateStyle, wellbeing, today }) => {
-  const pieces = wardrobePieces(personalStyle);
+export const WardrobePanel: React.FC<Props> = ({ personalStyle, onUpdateStyle, wellbeing, today, onAskJarvis }) => {
+  const pieces = wardrobePieces(personalStyle).filter((p) => p.decision !== 'out');
   const [occasion, setOccasion] = useState('Thuis');
   const [occasionText, setOccasionText] = useState('');
   const [mood, setMood] = useState('Comfy');
@@ -106,6 +107,8 @@ export const WardrobePanel: React.FC<Props> = ({ personalStyle, onUpdateStyle, w
         )}
       </section>
 
+      <WardrobeCleanup personalStyle={personalStyle} onUpdateStyle={onUpdateStyle} today={today} onAskJarvis={onAskJarvis} />
+
       <section id="wardrobe" className="space-y-3">
         <div className="flex items-center justify-between gap-2">
           <h3 className="font-serif text-lg text-[var(--text-primary)]">Mijn kast <span className="text-xs font-sans text-[var(--text-secondary)]">· {pieces.length}</span></h3>
@@ -129,8 +132,9 @@ export const WardrobePanel: React.FC<Props> = ({ personalStyle, onUpdateStyle, w
               <div className="space-y-1 p-2.5">
                 <p className="line-clamp-2 text-xs text-[var(--text-primary)]">{p.name}</p>
                 {p.note && <p className="text-[11px] italic text-[var(--text-secondary)]">{p.note}</p>}
-                <p className="text-[10px] text-[var(--text-muted)]">{p.worn.length ? `Laatst gedragen ${formatDateNl([...p.worn].sort().pop()!)}` : 'Nog niet gedragen via de app'}</p>
-                <div className="flex justify-end gap-2 text-[var(--text-muted)]">
+                <p className="text-[10px] text-[var(--text-muted)]">{wornText(p, today)}</p>
+                <div className="flex items-center justify-end gap-2 text-[var(--text-muted)]">
+                  {!p.worn.includes(today) && <button type="button" className="piece-worn mr-auto text-[10px] text-[var(--accent-secondary)] underline" onClick={() => onUpdateStyle(markWorn(personalStyle, [p.id], today))}>vandaag gedragen</button>}
                   <button type="button" aria-label="Notitie" className="piece-note" onClick={() => editNote(p)}><Pencil className="h-3.5 w-3.5" /></button>
                   <button type="button" aria-label="Uit kast" onClick={() => removePiece(p)}><Trash2 className="h-3.5 w-3.5" /></button>
                 </div>

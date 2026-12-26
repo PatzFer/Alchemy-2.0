@@ -516,6 +516,7 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
           wellbeing={wellbeing}
           heightMeters={personalBasics?.heightMeters}
           fallbackWeightKg={personalBasics?.weightKg}
+          onOpenAssistantWithPrompt={onOpenAssistantWithPrompt}
         />
       )}
 

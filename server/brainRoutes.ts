@@ -548,6 +548,7 @@ router.post("/outfit", requireAppAuth, requireAiRateLimit, async (req: Request, 
       colour: typeof p?.colour === 'string' ? p.colour.slice(0, 30) : undefined, note: typeof p?.note === 'string' ? p.note.slice(0, 120) : undefined,
       lastWorn: typeof p?.lastWorn === 'string' ? p.lastWorn.slice(0, 10) : undefined,
       season: typeof p?.season === 'string' ? p.season.slice(0, 20) : undefined,
+      doubt: p?.doubt === true ? true : undefined,
     })).filter((p) => p.id && p.name);
     if (pieces.length < 2) return res.status(422).json({ error: 'Zet eerst minstens twee stukken in je kast.' });
     const ctx = {
@@ -573,6 +574,7 @@ REGELS
 - WEER EERST: ze woont in België. Kijk naar het weer (of het seizoen als het weer ontbreekt). Onder 12 °C moet de outfit écht warm zijn: laagjes, een panty of legging onder een rok of jurk, een warme trui of vest erover, dichte schoenen of laarzen en een jas. Een luchtige zomerrok mag in de winter, maar dan als laag-outfit (bv. met een dikke panty, een trui erover en laarzen). Heeft haar kast weinig warme stukken, zeg dat eerlijk in extra en noem welke warme basics ze erbij kan nemen (die ze waarschijnlijk heeft: panty, jas, trui) en dat ze winterstukken mag toevoegen aan Mijn kast.
 - Wees CREATIEF: gebruik stukken ook anders dan normaal (een korte sjaal in je haar, om je pols of aan je tas; een blouse open als vestje; een jurk met een top erover als rok). Lees de notities: daar staat wat ze zelf weet over een stuk.
 - Hou rekening met: waar ze naartoe gaat, haar stemming, het seizoen, haar lichaamsvorm (worksWell / lessGood) en kleuren (bestColours / avoidNearFace), en haar geschatte lijfritme als dat er is (bv. vlak voor haar regels: comfortabel en niet knellend rond de buik).
+- Stukken met doubt:true liggen in haar twijfelmand: verwerk er graag één in de outfit (als het past), zodat ze voelt of ze het nog graag draagt. Zeg dat er dan kort bij.
 - Liever iets wat ze al even niet droeg (lastWorn ver weg of leeg), tenzij iets anders echt beter past. Niet de stukken uit avoidIds als het anders kan.
 - Ontbreekt er iets (bv. geen schoenen in de kast), zeg kort wat erbij past uit wat ze waarschijnlijk heeft, zonder te verzinnen dat het in de kast zit.
 - Toon: je/jij, kort, warm, met een knipoog, geen vleierij.
