@@ -1549,7 +1549,7 @@ export default function App() {
             steps={activeWorld === 'mariluna' ? undefined : bodyForToday.steps}
             bodyRhythm={activeWorld === 'mariluna' ? null : estimateRhythm(state.wellbeing.bodyRhythm, todayKey)}
             onOpenRhythm={() => setCurrentTab('cycle')}
-            onAddWater={() => setState((prev) => ({ ...prev, wellbeing: { ...prev.wellbeing, waterTracker: addWaterBottles(prev.wellbeing.waterTracker, getLocalDateString(), 1) } }))}
+            onAddWater={(n) => setState((prev) => ({ ...prev, wellbeing: { ...prev.wellbeing, waterTracker: addWaterBottles(prev.wellbeing.waterTracker, getLocalDateString(), n) } }))}
             tarot={todayRitual?.tarot}
             onDrawCard={drawRitualCard}
             ritual={

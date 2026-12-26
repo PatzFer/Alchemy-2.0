@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Sparkles, Check, Shuffle, Circle, CheckCircle2, CalendarDays, Droplet, Plus, ArrowRight, Moon, Footprints } from 'lucide-react';
+import { formatBottles } from '../../lib/todayDashboard';
 import type { CalendarEvent, DailyCheckIn, EnergyLevel, Task, ActiveWorldFilter } from '../../types';
 import { dayEntries, dayLine, ENERGY_TAPS, isLowEnergy } from '../../lib/todayPlan';
 import { greeting } from '../../lib/checkIn';
@@ -26,7 +27,7 @@ interface Props {
   onMoveTasks: (ids: string[]) => void;
   waterBottles: number;
   waterTarget: number;
-  onAddWater: () => void;
+  onAddWater: (bottles: number) => void;
   /** Geschat lijfritme (Privé), als ze een regeldag aanduidde. */
   bodyRhythm?: import('../../lib/bodyRhythm').RhythmEstimate | null;
   onOpenRhythm?: () => void;
@@ -157,9 +158,12 @@ export const TodayView: React.FC<Props> = (p) => {
       <div className="grid grid-cols-2 gap-3">
         <section id="today-water" className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-4">
           <div className="flex items-center gap-2 text-sm font-semibold text-[var(--accent-secondary)]"><Droplet size={16} />Water</div>
-          <p className="mt-2 font-serif text-2xl"><span id="today-water-count">{p.waterBottles}</span><span className="text-sm text-[var(--text-muted)]"> / {p.waterTarget} flessen</span></p>
+          <p className="mt-2 font-serif text-2xl"><span id="today-water-count">{formatBottles(p.waterBottles)}</span><span className="text-sm text-[var(--text-muted)]"> / {p.waterTarget} flessen</span></p>
           <div className="mt-2 h-1.5 rounded-full bg-[var(--surface-2)]"><div className="h-full rounded-full bg-[#7FA8C8]" style={{ width: `${Math.min(100, (p.waterBottles / Math.max(1, p.waterTarget)) * 100)}%` }} /></div>
-          <button type="button" id="today-water-add" onClick={p.onAddWater} className="mt-3 inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] px-3 py-1.5 text-xs cursor-pointer hover:bg-[var(--surface-2)]"><Plus size={13} /> Fles</button>
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            <button type="button" id="today-water-add" onClick={() => p.onAddWater(1)} className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] px-3 py-1.5 text-xs cursor-pointer hover:bg-[var(--surface-2)]"><Plus size={13} /> Fles</button>
+            <button type="button" id="today-water-glass" onClick={() => p.onAddWater(1 / 3)} className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] px-3 py-1.5 text-xs cursor-pointer hover:bg-[var(--surface-2)]"><Plus size={13} /> Glas</button>
+          </div>
         </section>
         <section id="today-card" className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-4">
           <div className="flex items-center gap-2 text-sm font-semibold text-[var(--accent-secondary)]"><Sparkles size={16} />Kaart van de dag</div>

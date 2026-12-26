@@ -135,16 +135,36 @@ export function todayFocus(f: FocusInput): Focus {
 }
 
 /** Eén fles erbij (of eraf) op de gegeven dag. */
+export const GLASS_ML = 250;
+
+/** delta in flessen; een glas is GLASS_ML / bottleMl (⅓ fles). Telt in ml, dus geen afrondfoutjes. */
 export function addWaterBottles(prev: WaterTrackerState | undefined, date: string, delta: number, bottleMl = 750): WaterTrackerState {
   const history = [...(prev?.history || [])];
   const target = prev?.defaultTargetBottles || 2;
   const idx = history.findIndex((h) => h.date === date);
-  const current = idx >= 0 ? history[idx].bottles : 0;
-  const bottles = Math.max(0, Math.min(20, current + delta));
-  const entry = { ...(idx >= 0 ? history[idx] : { date, targetBottles: target }), bottles, volumeMl: bottles * bottleMl };
+  const cur = idx >= 0 ? history[idx] : undefined;
+  const curMl = cur ? (typeof cur.volumeMl === 'number' ? cur.volumeMl : cur.bottles * bottleMl) : 0;
+  const volumeMl = Math.max(0, Math.min(20 * bottleMl, Math.round(curMl + delta * bottleMl)));
+  const bottles = Math.round((volumeMl / bottleMl) * 100) / 100;
+  const entry = { ...(cur || { date, targetBottles: target }), bottles, volumeMl };
   if (idx >= 0) history[idx] = entry;
   else history.push(entry);
   return { bottleVolumeMl: bottleMl, defaultTargetBottles: target, history };
+}
+
+/** Haal het laatste weg: eerst een glas als er een losse rest is, anders een fles. */
+export function removeLastWater(prev: WaterTrackerState | undefined, date: string, bottleMl = 750): WaterTrackerState {
+  const cur = prev?.history?.find((h) => h.date === date);
+  const ml = cur ? (typeof cur.volumeMl === 'number' ? cur.volumeMl : cur.bottles * bottleMl) : 0;
+  return addWaterBottles(prev, date, ml % bottleMl > 0 ? -GLASS_ML / bottleMl : -1, bottleMl);
+}
+
+/** 1.33 → "1⅓", 0.67 → "⅔", 2 → "2". */
+export function formatBottles(b: number): string {
+  const whole = Math.floor(b + 0.01);
+  const thirds = Math.round((b - whole) * 3);
+  const frac = thirds === 1 ? '⅓' : thirds === 2 ? '⅔' : '';
+  return whole === 0 && frac ? frac : `${whole}${frac}`;
 }
 
 /**

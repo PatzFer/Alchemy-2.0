@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Droplet, Plus, Minus } from 'lucide-react';
 import { WaterTrackerState } from '../../types';
 import { BOTTLE_VOLUME_ML, calculateWaterStats } from '../../lib/healthUtils';
-import { addWaterBottles } from '../../lib/todayDashboard';
+import { addWaterBottles, formatBottles, removeLastWater } from '../../lib/todayDashboard';
 import { localDateKey } from '../../lib/checkIn';
 
 interface WaterTrackerSectionProps {
@@ -25,7 +25,8 @@ export const WaterTrackerSection: React.FC<WaterTrackerSectionProps> = ({
   const currentBottles = stats.todayBottles;
 
   const handleAddBottle = () => onUpdateWaterTracker((prev) => addWaterBottles(prev, todayStr, 1));
-  const handleRemoveBottle = () => onUpdateWaterTracker((prev) => addWaterBottles(prev, todayStr, -1));
+  const handleRemoveBottle = () => onUpdateWaterTracker((prev) => removeLastWater(prev, todayStr));
+  const handleAddGlass = () => onUpdateWaterTracker((prev) => addWaterBottles(prev, todayStr, 1 / 3));
 
   const handleSetTarget = (newTarget: number) => {
     onUpdateWaterTracker((prev) => ({
@@ -38,7 +39,7 @@ export const WaterTrackerSection: React.FC<WaterTrackerSectionProps> = ({
 
   // Build bottle visualization (at least max of targetBottles and currentBottles)
   const displaySlots = Math.max(targetBottles, currentBottles);
-  const bottleSlots = Array.from({ length: displaySlots }, (_, i) => i < currentBottles);
+  const bottleSlots = Array.from({ length: Math.ceil(displaySlots - 0.01) }, (_, i) => i < currentBottles - 0.01);
 
   return (
     <div className="space-y-6">
@@ -53,7 +54,7 @@ export const WaterTrackerSection: React.FC<WaterTrackerSectionProps> = ({
           </h2>
           <p className="text-xs text-[#7A7167] mt-0.5 font-light">
             {isNl
-              ? 'Eén tik per 750 ml fles. Rustig, overzichtelijk en zonder schuldgevoel.'
+              ? 'Eén tik per fles (750 ml) of glas (250 ml). Rustig, overzichtelijk en zonder schuldgevoel.'
               : 'One tap per 750 ml bottle. Calm, factual, and pressure-free.'}
           </p>
         </div>
@@ -128,7 +129,7 @@ export const WaterTrackerSection: React.FC<WaterTrackerSectionProps> = ({
             <div className="text-sm font-serif text-[#2C2825] pt-1">
               <span className="text-2xl font-normal text-[#1A5276] mr-1">{stats.todayVolumeL} L</span>
               <span className="text-xs text-[#7A7167]">
-                ({currentBottles} {currentBottles === 1 ? (isNl ? 'fles' : 'bottle') : (isNl ? 'flessen' : 'bottles')} van 750 ml)
+                ({formatBottles(currentBottles)} {currentBottles === 1 ? (isNl ? 'fles' : 'bottle') : (isNl ? 'flessen' : 'bottles')} van 750 ml)
               </span>
             </div>
           </div>
@@ -145,15 +146,25 @@ export const WaterTrackerSection: React.FC<WaterTrackerSectionProps> = ({
               <span>{isNl ? '+ 1 Fles (750 ml)' : '+ 1 Bottle (750 ml)'}</span>
             </button>
 
+            <button
+              type="button"
+              id="btn-add-water-glass"
+              onClick={handleAddGlass}
+              className="flex-1 sm:flex-none flex items-center justify-center gap-2 min-h-[48px] px-6 py-3 rounded-2xl border border-[#1B4F72] bg-[#FFFFFF] text-[#1B4F72] text-sm font-medium hover:bg-[#EBF5FB] transition cursor-pointer active:scale-98"
+            >
+              <Plus className="w-4 h-4" />
+              <span>{isNl ? '+ 1 Glas (250 ml)' : '+ 1 Glass (250 ml)'}</span>
+            </button>
+
             {currentBottles > 0 && (
               <button
                 type="button"
                 onClick={handleRemoveBottle}
                 className="flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 rounded-2xl border border-[#DCD3C4] bg-[#FFFFFF] text-xs text-[#7A7167] hover:text-[#2C2825] hover:border-[#8C7654] transition cursor-pointer"
-                title={isNl ? 'Per ongeluk geklikt? Verwijder laatste fles' : 'Accidental tap? Remove last bottle'}
+                title={isNl ? 'Per ongeluk geklikt? Haalt het laatste glas of de laatste fles weg' : 'Accidental tap? Remove the last glass or bottle'}
               >
                 <Minus className="w-3.5 h-3.5" />
-                <span>{isNl ? 'Laatste fles wissen' : 'Remove last bottle'}</span>
+                <span>{isNl ? 'Laatste wissen' : 'Remove last'}</span>
               </button>
             )}
           </div>
@@ -171,7 +182,7 @@ export const WaterTrackerSection: React.FC<WaterTrackerSectionProps> = ({
           <div className="p-3 rounded-xl bg-[#FFFFFF] border border-[#EFE8DC]">
             <div className="text-[11px] text-[#8C8377]">{isNl ? 'Vandaag' : 'Today'}</div>
             <div className="text-base font-serif text-[#2C2825] mt-0.5">{stats.todayVolumeL} L</div>
-            <div className="text-[10px] text-[#7A7167]">{currentBottles} / {targetBottles} {isNl ? 'flessen' : 'bottles'}</div>
+            <div className="text-[10px] text-[#7A7167]">{formatBottles(currentBottles)} / {targetBottles} {isNl ? 'flessen' : 'bottles'}</div>
           </div>
 
           <div className="p-3 rounded-xl bg-[#FFFFFF] border border-[#EFE8DC]">
@@ -207,7 +218,7 @@ export const WaterTrackerSection: React.FC<WaterTrackerSectionProps> = ({
                   }`}
                 >
                   <div className="text-[10px] text-[#8C8377] font-medium">{dayName}</div>
-                  <div className="text-xs font-semibold text-[#2C2825] mt-1">{d.bottles}</div>
+                  <div className="text-xs font-semibold text-[#2C2825] mt-1">{formatBottles(d.bottles)}</div>
                   <div className="text-[9px] text-[#7A7167]">{d.volumeL}L</div>
                 </div>
               );
