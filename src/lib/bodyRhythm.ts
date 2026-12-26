@@ -4,9 +4,11 @@
  * Alles is een schatting en wordt ook zo getoond.
  */
 
-export type BodySign = 'ovaries' | 'cravings' | 'pimples' | 'bloating' | 'breasts' | 'tired' | 'moody' | 'cramps' | 'discharge';
+export type BodySign = 'ovaries' | 'cravings' | 'pimples' | 'bloating' | 'breasts' | 'tired' | 'moody' | 'cramps' | 'discharge' | 'fine' | 'energetic';
 
 export const BODY_SIGNS: { id: BodySign; label: string }[] = [
+  { id: 'fine', label: 'Gewoon oké, niks speciaals' },
+  { id: 'energetic', label: 'Goed / veel energie' },
   { id: 'ovaries', label: 'Eierstokken voelbaar' },
   { id: 'cravings', label: 'Snoepdrang / meer honger' },
   { id: 'pimples', label: 'Puistjes' },
@@ -148,7 +150,12 @@ export function toggleSign(state: BodyRhythmState | undefined, date: string, sig
   const days = [...(state?.days || [])];
   const i = days.findIndex((d) => d.date === date);
   const cur = i >= 0 ? days[i] : { date, signs: [] as BodySign[] };
-  const signs = cur.signs.includes(sign) ? cur.signs.filter((s) => s !== sign) : [...cur.signs, sign];
+  let signs = cur.signs.includes(sign) ? cur.signs.filter((s) => s !== sign) : [...cur.signs, sign];
+  // "Gewoon oké" sluit klachten uit, en omgekeerd ('energetic' mag bij allebei).
+  if (!cur.signs.includes(sign)) {
+    if (sign === 'fine') signs = signs.filter((s) => s === 'fine' || s === 'energetic');
+    else if (sign !== 'energetic') signs = signs.filter((s) => s !== 'fine');
+  }
   const next = { ...cur, signs };
   if (i >= 0) days[i] = next; else days.push(next);
   return { days: days.filter((d) => d.periodFeel || d.signs.length).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 400) };

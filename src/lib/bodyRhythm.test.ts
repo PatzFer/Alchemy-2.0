@@ -52,3 +52,12 @@ test('wat komt er nog: fases met datum in deze cyclus', async () => {
   assert.equal(later.day, 3);
   assert.equal(upcomingPhases(later)[0].date, '2027-01-28');
 });
+
+test('gewoon oké en klachten sluiten elkaar uit', () => {
+  let st = toggleSign(undefined, '2026-12-26', 'tired');
+  st = toggleSign(st, '2026-12-26', 'fine');
+  assert.deepEqual(st.days[0].signs, ['fine']);
+  st = toggleSign(st, '2026-12-26', 'energetic');
+  st = toggleSign(st, '2026-12-26', 'pimples');
+  assert.deepEqual(st.days[0].signs, ['energetic', 'pimples']);
+});
