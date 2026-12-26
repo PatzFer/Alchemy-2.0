@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Moon } from 'lucide-react';
 import type { WellbeingState } from '../../types';
-import { BODY_SIGNS, daysUntil, estimateRhythm, periodStarts, phaseSegments, setPeriodFeel, toggleSign, upcomingPhases, type RhythmPhaseId } from '../../lib/bodyRhythm';
+import { SIGN_GROUPS, daysUntil, estimateRhythm, periodStarts, phaseSegments, setPeriodFeel, toggleSign, upcomingPhases, type RhythmPhaseId } from '../../lib/bodyRhythm';
 import { getAstronomicalMoonPhase } from '../../lib/celestialUtils';
 import { formatDateNl } from '../../lib/styleGuide';
 
@@ -18,6 +18,7 @@ const shift = (d: string, n: number) => { const [y, m, dd] = d.split('-').map(Nu
 /** Geschat lijfritme met een hormoonspiraal: jij duidt aan wanneer het als je regels voelt. */
 export const BodyRhythmCard: React.FC<Props> = ({ wellbeing, today, onUpdateWellbeing }) => {
   const [day, setDay] = useState(today);
+  const [openGroup, setOpenGroup] = useState<string | null>(null);
   const state = wellbeing.bodyRhythm;
   const est = estimateRhythm(state, today);
   const entry = (state?.days || []).find((d) => d.date === day);
@@ -83,10 +84,28 @@ export const BodyRhythmCard: React.FC<Props> = ({ wellbeing, today, onUpdateWell
         </button>
         <p className="text-xs text-[var(--text-secondary)]">Wat voel je {day === today ? 'vandaag' : `op ${formatDateNl(day)}`}?</p>
         <div className="flex flex-wrap gap-1.5">
-          {BODY_SIGNS.map((s) => (
-            <button key={s.id} type="button" className={`rhythm-sign ${chip(Boolean(entry?.signs.includes(s.id)))}`} onClick={() => update((st) => toggleSign(st, day, s.id))}>{s.label}</button>
-          ))}
+          {SIGN_GROUPS.map((g) => {
+            const picked = g.signs.filter((x) => entry?.signs.includes(x.id));
+            const open = openGroup === g.id;
+            return (
+              <button key={g.id} type="button" data-group={g.id} aria-expanded={open} onClick={() => setOpenGroup(open ? null : g.id)}
+                className={`rhythm-group rounded-full border px-3 py-1.5 text-xs ${open ? 'border-[var(--accent-secondary)] bg-[var(--surface-2)] text-[var(--text-primary)]' : picked.length ? 'border-[var(--border-strong)] text-[var(--text-primary)]' : 'border-[var(--border-subtle)] text-[var(--text-secondary)]'}`}>
+                {g.title}{picked.length ? ` · ${g.single ? picked[0].label : picked.length}` : ''} {open ? '▴' : '▾'}
+              </button>
+            );
+          })}
         </div>
+        {SIGN_GROUPS.filter((g) => g.id === openGroup).map((g) => (
+          <div key={g.id} className="space-y-1.5 rounded-2xl bg-[var(--surface-2)] p-3">
+            {g.single && <p className="text-[11px] text-[var(--text-secondary)]">Kies er één.</p>}
+            <div className="flex flex-wrap gap-1.5">
+              {g.signs.map((x) => (
+                <button key={x.id} type="button" className={`rhythm-sign ${chip(Boolean(entry?.signs.includes(x.id)))}`} onClick={() => update((st) => toggleSign(st, day, x.id))}>{x.label}</button>
+              ))}
+            </div>
+            {g.id === 'blood' && <p className="text-[11px] text-[var(--text-secondary)]">Licht of echt bloed? Dan telt die dag vanzelf als "voelt als mijn regels".</p>}
+          </div>
+        ))}
         <p className="text-[11px] text-[var(--text-secondary)]">Maan nu: {moon.phaseNameNl.toLowerCase()}. Valt je gevoel vaak samen met volle maan, dan zie je dat hier na een paar keer vanzelf.</p>
       </div>
 

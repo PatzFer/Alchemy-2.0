@@ -1,4 +1,4 @@
-import { estimateRhythm } from '../lib/bodyRhythm';
+import { estimateRhythm, signLabel } from '../lib/bodyRhythm';
 import { piecesForAi, wardrobePieces } from '../lib/wardrobe';
 import { tasteRulesFromProfile } from '../lib/foodTaste';
 import { totalsForDay } from '../lib/nutritionTargets';
@@ -183,7 +183,7 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
       bodyRhythm: (() => {
         const est = isPersonal ? estimateRhythm(wellbeing?.bodyRhythm, todayStr) : null;
         if (!est) return undefined;
-        const recentSigns = [...new Set((wellbeing?.bodyRhythm?.days || []).filter((d) => d.date >= addDaysKey(todayStr, -3)).flatMap((d) => d.signs))];
+        const recentSigns = [...new Set((wellbeing?.bodyRhythm?.days || []).filter((d) => d.date >= addDaysKey(todayStr, -3)).flatMap((d) => d.signs.map(signLabel)))];
         return {
           phase: `${est.phase.name} (${est.phase.season})`, day: est.day, cycleLength: est.length, nextPeriodAround: est.nextStart,
           certainty: est.certainty, meaning: est.phase.meaning, planning: est.phase.plan, movement: est.phase.move, food: est.phase.food,

@@ -53,11 +53,14 @@ test('wat komt er nog: fases met datum in deze cyclus', async () => {
   assert.equal(upcomingPhases(later)[0].date, '2027-01-28');
 });
 
-test('gewoon oké en klachten sluiten elkaar uit', () => {
-  let st = toggleSign(undefined, '2026-12-26', 'tired');
-  st = toggleSign(st, '2026-12-26', 'fine');
-  assert.deepEqual(st.days[0].signs, ['fine']);
+test('één keuze per groep bij bloed en algemeen; echt bloed telt als regels', () => {
+  let st = toggleSign(undefined, '2026-12-26', 'fine');
+  st = toggleSign(st, '2026-12-26', 'tired');
   st = toggleSign(st, '2026-12-26', 'energetic');
-  st = toggleSign(st, '2026-12-26', 'pimples');
-  assert.deepEqual(st.days[0].signs, ['energetic', 'pimples']);
+  assert.deepEqual(st.days[0].signs, ['tired', 'energetic']);
+  st = toggleSign(st, '2026-12-26', 'bleed_spot');
+  assert.equal(st.days[0].periodFeel, undefined);
+  st = toggleSign(st, '2026-12-26', 'bleed_full');
+  assert.deepEqual(st.days[0].signs, ['tired', 'energetic', 'bleed_full']);
+  assert.equal(st.days[0].periodFeel, true);
 });

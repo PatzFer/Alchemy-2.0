@@ -4,21 +4,61 @@
  * Alles is een schatting en wordt ook zo getoond.
  */
 
-export type BodySign = 'ovaries' | 'cravings' | 'pimples' | 'bloating' | 'breasts' | 'tired' | 'moody' | 'cramps' | 'discharge' | 'fine' | 'energetic';
+export type BodySign = string;
 
-export const BODY_SIGNS: { id: BodySign; label: string }[] = [
-  { id: 'fine', label: 'Gewoon oké, niks speciaals' },
-  { id: 'energetic', label: 'Goed / veel energie' },
-  { id: 'ovaries', label: 'Eierstokken voelbaar' },
-  { id: 'cravings', label: 'Snoepdrang / meer honger' },
-  { id: 'pimples', label: 'Puistjes' },
-  { id: 'bloating', label: 'Opgeblazen' },
-  { id: 'breasts', label: 'Gevoelige borsten' },
-  { id: 'cramps', label: 'Lichte krampjes' },
-  { id: 'tired', label: 'Moe' },
-  { id: 'moody', label: 'Prikkelbaar / gevoelig' },
-  { id: 'discharge', label: 'Meer afscheiding' },
+export interface SignGroup { id: string; title: string; single?: boolean; signs: { id: BodySign; label: string }[] }
+
+/** Groepjes; bij 'single' kies je er één per dag. Oude ids blijven geldig. */
+export const SIGN_GROUPS: SignGroup[] = [
+  { id: 'blood', title: 'Bloed', single: true, signs: [
+    { id: 'bleed_none', label: 'Geen bloed' },
+    { id: 'bleed_spot', label: 'Een beetje bruin of roze' },
+    { id: 'bleed_light', label: 'Licht bloedverlies' },
+    { id: 'bleed_full', label: 'Echt bloed, zoals vroeger' },
+  ] },
+  { id: 'overall', title: 'Algemeen', single: true, signs: [
+    { id: 'energetic', label: 'Goed / veel energie' },
+    { id: 'fine', label: 'Gewoon oké' },
+    { id: 'meh', label: 'Wat minder' },
+    { id: 'bad', label: 'Slechte dag' },
+  ] },
+  { id: 'belly', title: 'Buik en onderlijf', signs: [
+    { id: 'ovaries', label: 'Eierstokken voelbaar' },
+    { id: 'cramps', label: 'Lichte krampjes' },
+    { id: 'heavy', label: 'Zwaar of drukkend onderin' },
+    { id: 'bloating', label: 'Opgeblazen' },
+    { id: 'backache', label: 'Rugpijn onderin' },
+    { id: 'discharge', label: 'Meer afscheiding' },
+    { id: 'eggwhite', label: 'Afscheiding helder en rekbaar' },
+  ] },
+  { id: 'body', title: 'Lijf', signs: [
+    { id: 'breasts', label: 'Gevoelige borsten' },
+    { id: 'pimples', label: 'Puistjes' },
+    { id: 'headache', label: 'Hoofdpijn' },
+    { id: 'tired', label: 'Moe' },
+    { id: 'badsleep', label: 'Slecht geslapen' },
+    { id: 'warm', label: 'Warm of zweterig' },
+  ] },
+  { id: 'mind', title: 'Gevoel en hoofd', signs: [
+    { id: 'moody', label: 'Prikkelbaar / kort lontje' },
+    { id: 'teary', label: 'Gevoelig / snel huilen' },
+    { id: 'anxious', label: 'Onrustig of angstig' },
+    { id: 'withdraw', label: 'Wil me terugtrekken' },
+    { id: 'social', label: 'Sociaal, zin in mensen' },
+    { id: 'clear', label: 'Helder hoofd, creatief' },
+    { id: 'libido_up', label: 'Zin in seks' },
+    { id: 'libido_down', label: 'Geen zin in seks' },
+  ] },
+  { id: 'food', title: 'Eten', signs: [
+    { id: 'cravings', label: 'Snoepdrang / zoetekauw' },
+    { id: 'hungry', label: 'Meer honger dan anders' },
+    { id: 'salty', label: 'Zin in zout' },
+    { id: 'lowappetite', label: 'Weinig honger' },
+  ] },
 ];
+
+export const BODY_SIGNS = SIGN_GROUPS.flatMap((g) => g.signs);
+export const signLabel = (id: string) => BODY_SIGNS.find((s) => s.id === id)?.label ?? id;
 
 export interface BodyRhythmDay {
   date: string; // YYYY-MM-DD
@@ -151,12 +191,11 @@ export function toggleSign(state: BodyRhythmState | undefined, date: string, sig
   const i = days.findIndex((d) => d.date === date);
   const cur = i >= 0 ? days[i] : { date, signs: [] as BodySign[] };
   let signs = cur.signs.includes(sign) ? cur.signs.filter((s) => s !== sign) : [...cur.signs, sign];
-  // "Gewoon oké" sluit klachten uit, en omgekeerd ('energetic' mag bij allebei).
-  if (!cur.signs.includes(sign)) {
-    if (sign === 'fine') signs = signs.filter((s) => s === 'fine' || s === 'energetic');
-    else if (sign !== 'energetic') signs = signs.filter((s) => s !== 'fine');
-  }
-  const next = { ...cur, signs };
+  // In een groep met één keuze vervangt een nieuwe keuze de vorige.
+  const group = SIGN_GROUPS.find((g) => g.signs.some((x) => x.id === sign));
+  if (group?.single && !cur.signs.includes(sign)) signs = signs.filter((s) => s === sign || !group.signs.some((x) => x.id === s));
+  // Licht of echt bloed: dan voelt die dag vanzelf als je regels.
+  const next = { ...cur, signs, ...((sign === 'bleed_light' || sign === 'bleed_full') && signs.includes(sign) ? { periodFeel: true } : {}) };
   if (i >= 0) days[i] = next; else days.push(next);
   return { days: days.filter((d) => d.periodFeel || d.signs.length).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 400) };
 }
