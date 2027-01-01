@@ -42,6 +42,7 @@ export const WardrobePanel: React.FC<Props> = ({ personalStyle, onUpdateStyle, w
         pieces: piecesForAi(pieces), occasion: [occasion, occasionText.trim()].filter(Boolean).join(': '), mood, today, season: seasonNl(),
         bodyRhythm: est ? `waarschijnlijk ${est.phase.name.toLowerCase()} (dag ${est.day})` : undefined,
         style: styleSummary(personalStyle, wellbeing), avoidIds: avoid,
+        styleNotes: (personalStyle.styleNotes || []).slice(0, 10).map((n) => n.text),
       }));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Dat lukte niet.');
@@ -106,6 +107,19 @@ export const WardrobePanel: React.FC<Props> = ({ personalStyle, onUpdateStyle, w
           </div>
         )}
       </section>
+
+      {(personalStyle.styleNotes || []).length > 0 && (
+        <section id="style-notes" className="space-y-2 rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-5">
+          <h3 className="font-serif text-lg text-[var(--text-primary)]">Je stijl-notities</h3>
+          <p className="text-xs text-[var(--text-secondary)]">Uit je kladblok. Jarvis houdt er rekening mee bij je outfits.</p>
+          {(personalStyle.styleNotes || []).map((n) => (
+            <div key={n.id} className="flex items-start gap-2 text-xs text-[var(--text-primary)]">
+              <span className="flex-1">{n.text}</span>
+              <button type="button" aria-label="Notitie weg" className="text-[var(--text-muted)]" onClick={() => onUpdateStyle({ ...personalStyle, styleNotes: (personalStyle.styleNotes || []).filter((x) => x.id !== n.id) })}><Trash2 className="h-3.5 w-3.5" /></button>
+            </div>
+          ))}
+        </section>
+      )}
 
       <WardrobeCleanup personalStyle={personalStyle} onUpdateStyle={onUpdateStyle} today={today} onAskJarvis={onAskJarvis} />
 

@@ -95,6 +95,8 @@ export interface AppState {
   intentions?: DailyIntention[];
   /** Zondagse terugblikken (Privé), nieuwste eerst. */
   weekReviews?: WeekReview[];
+  /** Kladblok (Privé): vrij schrijven. */
+  notebook?: import('./notebook').NotebookPage[];
   /** Slimme herinneringen (belasting, kwartaal, kleerkast): wat je ermee deed. */
   lifeReminders?: import('./lifeReminders').LifeReminderState;
   dailyRituals?: DailyRitual[];
@@ -422,6 +424,7 @@ export function loadState(): AppState {
       marilunaOfferings: deduplicatedOfferings,
       brain: parsed.brain ? { ...DEFAULT_BRAIN_STATE, ...parsed.brain } : DEFAULT_BRAIN_STATE,
       weekReviews: Array.isArray(parsed.weekReviews) ? parsed.weekReviews : [],
+      notebook: Array.isArray(parsed.notebook) ? parsed.notebook : [],
       dailyRituals: Array.isArray(parsed.dailyRituals) ? parsed.dailyRituals : [],
       lifeReminders: parsed.lifeReminders && typeof parsed.lifeReminders === 'object' ? parsed.lifeReminders : {},
     };

@@ -1673,6 +1673,8 @@ export default function App() {
 
         {(currentTab === 'prive' || currentTab === 'mylife' || currentTab === 'meals' || currentTab === 'nutrition') && (
           <PriveDomainView
+            notebook={state.notebook || []}
+            onUpdateNotebook={(pages) => setState((prev) => ({ ...prev, notebook: pages }))}
             lifeReminders={state.lifeReminders}
             onUpdateLifeReminders={(next) => setState((prev) => ({ ...prev, lifeReminders: next }))}
             onOpenCheckIn={(date?: string) => { setCheckInDate(date); setIsMorningModalOpen(true); }}
@@ -1737,6 +1739,8 @@ export default function App() {
 
         {currentTab === 'cycle' && (
           <PriveDomainView
+            notebook={state.notebook || []}
+            onUpdateNotebook={(pages) => setState((prev) => ({ ...prev, notebook: pages }))}
             lifeReminders={state.lifeReminders}
             onUpdateLifeReminders={(next) => setState((prev) => ({ ...prev, lifeReminders: next }))}
             onOpenCheckIn={(date?: string) => { setCheckInDate(date); setIsMorningModalOpen(true); }}
@@ -1800,6 +1804,8 @@ export default function App() {
 
         {currentTab === 'wellbeing' && (
           <PriveDomainView
+            notebook={state.notebook || []}
+            onUpdateNotebook={(pages) => setState((prev) => ({ ...prev, notebook: pages }))}
             lifeReminders={state.lifeReminders}
             onUpdateLifeReminders={(next) => setState((prev) => ({ ...prev, lifeReminders: next }))}
             onOpenCheckIn={(date?: string) => { setCheckInDate(date); setIsMorningModalOpen(true); }}

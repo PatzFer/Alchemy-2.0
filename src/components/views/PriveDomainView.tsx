@@ -1,3 +1,5 @@
+import { NotebookView } from './NotebookView';
+import type { NotebookPage } from '../../lib/notebook';
 import { checkInOn } from '../../lib/checkIn';
 import React, { useState } from 'react';
 import { useHistoryState } from '../../lib/useHistoryState';
@@ -24,6 +26,7 @@ import {
   ArrowLeft,
   Bell,
   BellOff,
+  PenLine,
 } from 'lucide-react';
 import {
   LifeProfile,
@@ -96,6 +99,8 @@ interface PriveDomainViewProps {
   /** Private thoughts and notes (from Quick Capture or moved out of Mariluna). */
   ideas?: Idea[];
   onSaveIdea?: (idea: Partial<Idea>) => void;
+  notebook?: NotebookPage[];
+  onUpdateNotebook?: (pages: NotebookPage[]) => void;
   onArchiveIdea?: (ideaId: string) => void;
   onDeleteIdea?: (ideaId: string) => void;
   initialSubTab?: PriveSubTab;
@@ -152,6 +157,8 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
   onSaveDailyCheckIn,
   ideas = [],
   onSaveIdea,
+  notebook = [],
+  onUpdateNotebook,
   onArchiveIdea,
   onDeleteIdea,
   lifeReminders,
@@ -276,7 +283,7 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
         ) : (
           <div className="flex items-center gap-3">
             <button type="button" id="prive-back" onClick={() => setActiveSubTab('overview')} aria-label="Terug naar Privé" className="rounded-full border border-[#39776D] p-2 hover:bg-[#245047] cursor-pointer"><ArrowLeft className="h-4 w-4" /></button>
-            <h1 className="font-serif text-2xl font-normal tracking-tight">{({ overview: 'Privé', rhythm: 'Ritme', wellbeing: 'Gezondheid', nutrition: 'Voeding', style: 'Stijl & kledingcheck', goals: 'Doelen', notes: 'Gedachten', routines: 'Routines', reminders: 'Onthoud ik' } as Record<string, string>)[activeSubTab] ?? 'Privé'}</h1>
+            <h1 className="font-serif text-2xl font-normal tracking-tight">{({ overview: 'Privé', rhythm: 'Ritme', wellbeing: 'Gezondheid', nutrition: 'Voeding', style: 'Stijl & kledingcheck', goals: 'Doelen', notes: 'Gedachten', notebook: 'Kladblok', routines: 'Routines', reminders: 'Onthoud ik' } as Record<string, string>)[activeSubTab] ?? 'Privé'}</h1>
           </div>
         )}
       </header>
@@ -314,6 +321,7 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
               { id: 'style', label: 'Stijl & kledingcheck', hint: 'wat je flatteert', icon: Shirt },
               { id: 'nutrition', label: 'Voeding', hint: 'recepten, weekmenu', icon: Utensils },
               { id: 'goals', label: 'Doelen', hint: 'wat je wil bereiken', icon: Target },
+              { id: 'notebook', label: 'Kladblok', hint: notebook.length ? `${notebook.length} ${notebook.length === 1 ? 'blad' : 'bladen'}` : 'gewoon schrijven, ook met je pen', icon: PenLine },
               { id: 'notes', label: 'Gedachten', hint: `${ideas.filter((idea) => idea.realm === 'personal' && idea.status !== 'archived').length} bewaard`, icon: Lightbulb },
               { id: 'routines', label: 'Routines', hint: `${lifeProfile.routines.length} vaste dingen`, icon: User },
               { id: 'reminders', label: 'Onthoud ik', hint: 'datums, verzekeringen', icon: Bell },
@@ -328,6 +336,10 @@ export const PriveDomainView: React.FC<PriveDomainViewProps> = ({
           </div>
           <p className="px-2 text-center text-[11px] text-[var(--text-muted)]">Water en je check-in staan elke dag op Vandaag. Hier bewaar je de rest.</p>
         </div>
+      )}
+
+      {activeSubTab === 'notebook' && (
+        <NotebookView pages={notebook} onUpdatePages={(p) => onUpdateNotebook?.(p)} onSaveIdea={onSaveIdea} onSaveTask={onSaveTask} personalStyle={personalStyle} onUpdateStyle={onUpdateStyle} />
       )}
 
       {activeSubTab === 'notes' && (

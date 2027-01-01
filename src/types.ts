@@ -513,6 +513,8 @@ export interface PersonalStyleState {
   wardrobe?: import('./lib/wardrobe').WardrobeItem[];
   /** Notities en draagdagen per stuk (ook voor stukken uit een check). */
   wardrobeMeta?: Record<string, import('./lib/wardrobe').WardrobeMeta>;
+  /** Stijl-notities uit je kladblok (ideeën om kleren te vinden of te dragen). */
+  styleNotes?: { id: string; text: string; date: string }[];
   learnedFeedback?: StyleLearnedFeedback[];
   activeMood?: string;
   selectedOccasion?: string;
