@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, PenLine, Plus, Sparkles, Trash2, X } from 'lucide-react';
+import { Check, Loader2, PenLine, Plus, Sparkles, Trash2, X } from 'lucide-react';
+import { requestNotebookScan } from '../../lib/aiService';
 import type { Idea, PersonalStyleState, Task } from '../../types';
 import { DESTINATION_LABEL, addPick, newPage, pageTitle, pickTitle, savePage, type NotebookPage, type PickDestination } from '../../lib/notebook';
 import { localDateKey } from '../meals/FoodDayPanel';
@@ -38,8 +39,19 @@ export const NotebookView: React.FC<Props> = ({ pages, onUpdatePages, onSaveIdea
   const selected = page.text.slice(sel.start, sel.end).trim();
   const chunk = selected || page.text.trim();
 
-  const send = (to: PickDestination) => {
-    const text = chunk;
+  const [scan, setScan] = useState<{ text: string; to: PickDestination; why?: string }[] | null>(null);
+  const [scanBusy, setScanBusy] = useState(false);
+  const [scanError, setScanError] = useState<string | null>(null);
+  useEffect(() => { setScan(null); setScanError(null); }, [page.id]);
+  const runScan = async () => {
+    setScanBusy(true); setScanError(null);
+    try { setScan(await requestNotebookScan(page.text, (page.picks || []).map((p) => p.text))); }
+    catch (e) { setScanError(e instanceof Error ? e.message : 'Dat lukte niet.'); }
+    finally { setScanBusy(false); }
+  };
+
+  const send = (to: PickDestination, given?: string) => {
+    const text = (given ?? chunk).trim();
     if (!text) return;
     const today = localDateKey();
     const title = pickTitle(text);
@@ -50,7 +62,9 @@ export const NotebookView: React.FC<Props> = ({ pages, onUpdatePages, onSaveIdea
     } else {
       onUpdateStyle({ ...personalStyle, styleNotes: [{ id: `sn-${Date.now()}`, text: text.slice(0, 400), date: today }, ...(personalStyle.styleNotes || [])].slice(0, 60) });
     }
-    write(addPick({ ...page, updatedAt: new Date().toISOString() }, text, to, new Date().toISOString()));
+    const next = addPick({ ...page, updatedAt: new Date().toISOString() }, text, to, new Date().toISOString());
+    write(next);
+    if (given) setScan((items) => (items || []).filter((i) => i.text !== given));
     setPicking(false);
     setDone(`✓ Naar ${DESTINATION_LABEL[to]}: "${title}"`);
     setTimeout(() => setDone(null), 4000);
@@ -112,6 +126,37 @@ export const NotebookView: React.FC<Props> = ({ pages, onUpdatePages, onSaveIdea
             <Sparkles className="h-4 w-4" /> {selected ? 'Dit is iets' : 'Dit is iets (hele blad)'}
           </button>
         )}
+      </div>
+
+      <div id="notebook-scan" className="space-y-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs text-[var(--text-secondary)]">Klaar met schrijven? Jarvis leest mee en stelt voor wat ergens anders hoort. Jij beslist.</p>
+          <button type="button" id="notebook-scan-go" disabled={scanBusy || page.text.trim().length < 10} onClick={runScan}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-strong)] px-3 py-2 text-xs text-[var(--text-primary)] disabled:opacity-40">
+            {scanBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5 text-[var(--accent-secondary)]" />} {scanBusy ? 'Jarvis leest…' : 'Jarvis, wat zit erin?'}
+          </button>
+        </div>
+        {scanError && <p className="text-xs text-[#C97A8A]">{scanError}</p>}
+        {scan && scan.length === 0 && <p className="text-xs text-[var(--text-secondary)]">Niets wat ergens anders moet. Gewoon fijn dat je het opschreef.</p>}
+        {scan && scan.map((it, i) => (
+          <div key={it.text} className="scan-item space-y-1.5 rounded-xl bg-[var(--surface-2)] p-3">
+            <p className="text-xs italic text-[var(--text-primary)]">"{it.text}"</p>
+            {it.why && <p className="text-[11px] text-[var(--text-secondary)]">{it.why}</p>}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {DEST.map((d) => (
+                <button key={d.id} type="button" onClick={() => setScan((items) => (items || []).map((x, j) => (j === i ? { ...x, to: d.id } : x)))}
+                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] ${it.to === d.id ? 'border-[var(--accent-secondary)] text-[var(--text-primary)]' : 'border-[var(--border-subtle)] text-[var(--text-secondary)]'}`}>
+                  <span className="h-1.5 w-1.5 rounded-full" style={{ background: d.dot }} />{DESTINATION_LABEL[d.id]}
+                </button>
+              ))}
+            </div>
+            <div className="flex gap-2">
+              <button type="button" className="scan-yes rounded-xl bg-[var(--text-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--surface-1)]" onClick={() => send(it.to, it.text)}>Ja, naar {DESTINATION_LABEL[it.to]}</button>
+              <button type="button" className="scan-no px-2 text-xs text-[var(--text-secondary)] underline" onClick={() => setScan((items) => (items || []).filter((_, j) => j !== i))}>Nee</button>
+            </div>
+          </div>
+        ))}
+        <p className="text-[10px] text-[var(--text-muted)]">Alleen als je op de knop tikt, leest Jarvis dit blad. Verder blijft je kladblok privé.</p>
       </div>
 
       {(page.picks || []).length > 0 && (

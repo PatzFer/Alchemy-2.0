@@ -530,6 +530,67 @@ export function sanitizeWeekFacts(raw: any) {
 }
 
 /**
+ * POST /api/brain/notebook-scan
+ * Kladblok: "Jarvis, wat zit erin?" Alleen op haar vraag; Jarvis stelt voor, zij beslist.
+ */
+router.post("/notebook-scan", requireAppAuth, requireAiRateLimit, async (req: Request, res: Response) => {
+  try {
+    const permissions = securityVault.getPermissions();
+    if (!permissions.allowPersonalDataToAI) {
+      return res.status(403).json({ error: 'Jarvis mag je Privé-gegevens nog niet gebruiken. Zet dat aan bij Instellingen.' });
+    }
+    if (permissions.activeAiProvider === 'local-rules') {
+      return res.status(503).json({ error: 'Jarvis staat op lokaal. Zet bij Instellingen een AI aan om je kladblok te laten lezen.' });
+    }
+    const text = typeof req.body?.text === 'string' ? req.body.text.trim().slice(0, 8000) : '';
+    if (text.length < 10) return res.status(422).json({ error: 'Schrijf eerst wat meer, dan kijk ik mee.' });
+    const already = textList(req.body?.already, 30, 300);
+    const PROMPT = `Je bent Jarvis, de nuchtere vriendin-assistent van Patz. Ze schreef vrij in haar kladblok. Zoek de stukjes die ze ergens anders wil bewaren. Zij beslist; jij stelt enkel voor.
+
+BESTEMMINGEN (kies er één per stukje)
+- "mariluna": idee, pitch, aanbod, workshop, content of klant-inzicht voor haar zaak Mariluna (spiritueel en wetenschappelijk).
+- "thought": een persoonlijk inzicht of gevoel dat ze wil onthouden (privé).
+- "task": iets wat ze privé moet doen (kort en concreet).
+- "task-mariluna": iets wat ze voor Mariluna moet doen.
+- "style": een idee over kleding, kleuren, outfits of wat ze wil zoeken of kopen om te dragen.
+
+REGELS
+- Neem het stukje LETTERLIJK over uit haar tekst (één tot drie zinnen), verander niets.
+- Enkel wat echt de moeite is; gewoon gezaag of een dagverslag hoeft nergens heen. Max 6 stukjes. Niets gevonden? Lege lijst.
+- Sla stukjes over die al in "already" staan.
+- why: max 10 woorden, je/jij, nuchter.
+
+STRIKT JSON: {"items":[{"text":"letterlijk stukje","to":"mariluna|thought|task|task-mariluna|style","why":"kort"}]}`;
+    const result = await requestConfiguredAiResponse([
+      { role: 'system', content: PROMPT },
+      { role: 'user', content: `already: ${JSON.stringify(already)}\n\nKladblok:\n${text}` },
+    ], {
+      provider: permissions.activeAiProvider,
+      geminiApiKey: process.env.GEMINI_API_KEY,
+      geminiModel: process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL,
+      openAiApiKey: process.env.OPENAI_API_KEY,
+      openAiModel: process.env.OPENAI_MODEL,
+      temperature: 0.2,
+      responseFormat: 'json',
+    });
+    if (!result.available || !result.text) {
+      const failure = formatAiFailureResponse(result.reason, { providerLabel: providerLabel(permissions.activeAiProvider), language: 'nl', target: 'query' });
+      return res.status(failure.statusCode).json({ error: failure.message, providerStatus: result.reason });
+    }
+    const parsed = parseAiJsonResponse<Record<string, unknown>>(result.text);
+    const allowed = new Set(['mariluna', 'thought', 'task', 'task-mariluna', 'style']);
+    const items = (Array.isArray(parsed?.items) ? parsed!.items as any[] : [])
+      .map((i) => ({ text: shortText(i?.text, 600), to: String(i?.to || ''), why: shortText(i?.why, 100) }))
+      .filter((i): i is { text: string; to: string; why: string | undefined } => Boolean(i.text) && allowed.has(i.to))
+      .slice(0, 6);
+    return res.json({ items });
+  } catch (err: unknown) {
+    console.error("Notebook scan error:", err instanceof Error ? err.name : "UnknownError");
+    return res.status(502).json({ error: 'Jarvis kon je kladblok nu niet lezen. Probeer zo nog eens.' });
+  }
+});
+
+/**
  * POST /api/brain/outfit
  * "Wat doe ik aan?": Jarvis kiest één outfit uit haar eigen kast (alleen tekst, geen foto's).
  */

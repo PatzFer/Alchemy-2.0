@@ -295,3 +295,16 @@ export async function requestOutfit(input: unknown): Promise<{ title: string; pi
   if (!res.ok || !payload || !Array.isArray(payload.pieceIds)) throw new Error(payload && typeof payload.error === 'string' ? payload.error : 'Jarvis kon nu geen outfit maken.');
   return payload;
 }
+
+/** Kladblok: Jarvis stelt voor wat eruit kan (zij beslist). */
+export async function requestNotebookScan(text: string, already: string[]): Promise<{ text: string; to: import('./notebook').PickDestination; why?: string }[]> {
+  let res: Response;
+  try {
+    res = await fetch('/api/brain/notebook-scan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, already }) });
+  } catch {
+    throw new Error('Geen verbinding. Probeer zo nog eens.');
+  }
+  const payload = await res.json().catch(() => null);
+  if (!res.ok || !payload || !Array.isArray(payload.items)) throw new Error(payload && typeof payload.error === 'string' ? payload.error : 'Jarvis kon je kladblok nu niet lezen.');
+  return payload.items;
+}
