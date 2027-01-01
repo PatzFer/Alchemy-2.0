@@ -105,10 +105,10 @@ export const NotebookView: React.FC<Props> = ({ pages, onUpdatePages, onSaveIdea
         />
       </div>
 
-      <div className="sticky bottom-20 z-20 space-y-2 lg:bottom-4">
-        {done && <p className="rounded-2xl bg-[var(--surface-raised)] px-4 py-2 text-xs text-[var(--text-primary)] shadow-lg">{done}</p>}
+      <div className="sticky bottom-24 z-40 mx-auto flex w-full max-w-md flex-col items-center space-y-2 lg:bottom-6">
+        {done && <p className="w-full rounded-2xl bg-[var(--surface-raised)] px-4 py-2 text-xs text-[var(--text-primary)] shadow-lg">{done}</p>}
         {picking ? (
-          <div id="notebook-dest" className="space-y-2 rounded-2xl border border-[var(--border-strong)] bg-[var(--surface-raised)] p-3 shadow-xl">
+          <div id="notebook-dest" className="w-full space-y-2 rounded-2xl border border-[var(--border-strong)] bg-[var(--surface-raised)] p-3 shadow-xl">
             <p className="text-xs text-[var(--text-secondary)]">{selected ? 'Waar gaat dit stukje naartoe?' : 'Niets geselecteerd: dan gaat het hele blad mee. Waarheen?'}</p>
             <p className="line-clamp-2 text-xs italic text-[var(--text-primary)]">"{chunk.slice(0, 160)}"</p>
             <div className="flex flex-wrap gap-1.5">
